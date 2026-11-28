@@ -3107,7 +3107,7 @@ html.glow-sun #taHud #taTimeBox::before {
 </style>
 <style id="ta-boss-css">
 /* ボス「答えはない」：黒鉄の大きな板。紫がかった闇をまとって中央に漂う */
-#viewMain .drift .word.ta-boss{left:var(--bx,50%)!important;top:var(--by,44%)!important;z-index:6;clip-path:none!important;border-radius:6px!important;font-size:1.55rem;font-weight:700;letter-spacing:.32em;padding:.5em 1.1em .5em 1.4em;
+#viewMain .drift .word.ta-boss{left:var(--bx,50%)!important;top:var(--by,44%)!important;z-index:6;clip-path:none!important;border-radius:6px!important;font-size:1.3rem;font-weight:700;letter-spacing:.32em;padding:.5em 1.1em .5em 1.4em;
  animation:taBossFloat 6.5s ease-in-out infinite!important;opacity:1;translate:-50% -50%;transform:none}   /* 中心合わせは translate で（出現時に大きさを変えても真ん中から広がるように） */
 /* 形：角の丸い板に、二重の縁・四隅の飾り金具・上下と左右の菱形の飾りをつけた紋章風（とげは付けない。SVGで描く） */
 #viewMain .drift .word.ta-metal.ta-boss:not(.got){background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 64' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%234b4460'/%3E%3Cstop offset='.22' stop-color='%23221d2e'/%3E%3Cstop offset='.5' stop-color='%230b0911'/%3E%3Cstop offset='.72' stop-color='%231b1626'/%3E%3Cstop offset='1' stop-color='%233e3752'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M14 2 H186 Q198 2 198 14 V50 Q198 62 186 62 H14 Q2 62 2 50 V14 Q2 2 14 2 Z' fill='url%28%23g%29' stroke='%23b49cff' stroke-width='1.6' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M16 7 H184 Q193 7 193 16 V48 Q193 57 184 57 H16 Q7 57 7 48 V16 Q7 7 16 7 Z' fill='none' stroke='rgba%28200%2C180%2C255%2C.45%29' stroke-width='1' vector-effect='non-scaling-stroke'/%3E%3Cg fill='none' stroke='%23d8c8ff' stroke-width='1.2' vector-effect='non-scaling-stroke' stroke-linecap='round'%3E%3Cpath d='M12 20 V12 H22'/%3E%3Cpath d='M188 20 V12 H178'/%3E%3Cpath d='M12 44 V52 H22'/%3E%3Cpath d='M188 44 V52 H178'/%3E%3Cpath d='M70 7 H92 M108 7 H130'/%3E%3Cpath d='M70 57 H92 M108 57 H130'/%3E%3C/g%3E%3Cg fill='%23d8c8ff'%3E%3Cpath d='M100 3.5 L104 7 L100 10.5 L96 7 Z'/%3E%3Cpath d='M100 53.5 L104 57 L100 60.5 L96 57 Z'/%3E%3Cpath d='M13 32 L17 28 L21 32 L17 36 Z'/%3E%3Cpath d='M187 32 L183 28 L179 32 L183 36 Z'/%3E%3C/g%3E%3Cg fill='none' stroke='rgba%28216%2C200%2C255%2C.6%29' stroke-width='1' vector-effect='non-scaling-stroke'%3E%3Cpath d='M24 32 H34'/%3E%3Cpath d='M176 32 H166'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat!important;border:0!important;box-shadow:none!important;overflow:visible!important;
@@ -6459,7 +6459,7 @@ function startFlood(gem){
   if(vxState) vortexRelease();
   $("drift").querySelectorAll(".word.vortex:not(.got)").forEach(v => { v.classList.add("got"); v.animate([{opacity:1},{opacity:0}], {duration:300, fill:"forwards"}).onfinish = () => v.remove(); });
   // 漂っていた言葉は消え、止まった時間の中に言葉が並ぶ
-  $("drift").querySelectorAll(".word:not(.special):not(.vortex):not(.sk-fall)").forEach(w => { w.classList.add("got"); w.animate([{opacity:1},{opacity:0}], {duration:300, fill:"forwards"}).onfinish = () => w.remove(); });
+  $("drift").querySelectorAll(".word:not(.special):not(.vortex):not(.sk-fall):not(.ta-boss)").forEach(w => { w.classList.add("got"); w.animate([{opacity:1},{opacity:0}], {duration:300, fill:"forwards"}).onfinish = () => w.remove(); });
   const cells = STOP_CELLS.map((_, i) => i).sort(() => Math.random() - .5).slice(0, STOP_WORDS);
   cells.forEach((c, i) => setTimeout(()=>{ if(flood) placeStill(c); }, 200 + i * 45));
   const bar = $("floodbar"); bar.style.setProperty('--ta-stop-duration',taFloodDurationMs()+'ms'); bar.hidden = false; bar.classList.remove("run"); void bar.offsetWidth; bar.classList.add("run"); layoutBars(); taUltimateLayout();
@@ -6908,7 +6908,7 @@ function shatter(src){
   const W = h.width, H = h.height, px = s.left + s.width/2 - h.left, py = s.top + s.height/2 - h.top;
   src.remove();
   // 漂っていた言葉は、割れる瞬間にふっと消える
-  field.querySelectorAll(".word:not(.got)").forEach(w => { w.classList.add("got"); w.animate([{opacity:1},{opacity:0}], {duration:220, fill:"forwards"}).onfinish = () => w.remove(); });
+  field.querySelectorAll(".word:not(.got):not(.ta-boss)").forEach(w => { w.classList.add("got"); w.animate([{opacity:1},{opacity:0}], {duration:220, fill:"forwards"}).onfinish = () => w.remove(); });
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   // 連鎖は割れているあいだ途切れさせない（一行が玉になるときに、そのまま続きから数える）
   clearTimeout(bumpCombo.h);
@@ -7175,6 +7175,11 @@ function taBossSpawn(hp=800){
 }
 function taBossRender(){
   if(!taBoss)return;const w=taBoss.w;
+  // 安全策：HPが残っているのに、ほかの処理（言霊を一斉に消す技など）でボスが消されたときは、撃破にせず元の場所に戻す
+  if((!w.isConnected||w.classList.contains('got'))&&+w.dataset.metalHp>0&&typeof taRunning!=='undefined'&&taRunning){
+   w.getAnimations().forEach(a=>{if(!a.animationName)a.cancel();});w.classList.remove('got');w.style.opacity='';w.style.pointerEvents='';
+   if(!w.isConnected)$("drift").append(w);
+  }
   const hp=w.isConnected&&!w.classList.contains('got')?Math.max(0,+w.dataset.metalHp||0):0;
   taBoss.fill.style.transform=`scaleX(${(hp/taBoss.max).toFixed(3)})`;
   if(hp<taBoss.last){
@@ -9455,7 +9460,7 @@ function pageIn(){
 }
 function setMode(m){ if(m===mode || storing || charging || shattering) return; if(glowUntil) endGlow(); if(sakuraOn) endSakura(); mode=m; track("mode/" + m, m === "black" ? "黒ユラへ" : "白ユラへ"); open=false; store.set("ta-yura-mode",m);
   // 時間が止まっているあいだは、止まった懐中時計は残し、並ぶ言葉だけを新しい世界の言葉に並べ直す
-  $("drift").querySelectorAll(".word").forEach(w=>{ if(!(flood && w.dataset.frozen)) w.remove(); }); render(); updateIkan(false);
+  $("drift").querySelectorAll(".word:not(.ta-boss)").forEach(w=>{ if(!(flood && w.dataset.frozen)) w.remove(); }); render(); updateIkan(false);
   if(flood) STOP_CELLS.map((_, i) => i).sort(() => Math.random() - .5).slice(0, STOP_WORDS).forEach((c, i) => setTimeout(()=>{ if(flood) placeStill(c); }, 120 + i * 40)); }
 
 slip.addEventListener("click", reveal);
