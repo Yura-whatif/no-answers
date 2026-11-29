@@ -35,6 +35,26 @@
   setInterval(()=>{const now=performance.now();for(const m of used){if(m.paused&&!saved.has(m)&&now-(pausedAt.get(m)||now)>4000)releaseOne(m);}},2000);
 })();
 </script>
+<script id="ta-audio-sleep">
+// 画面を離れたら音の仕組み（AudioContext）を眠らせる。音が止まっていても、動いたままだとスマホの音声処理が
+// 裏で回り続け、ゲームをやめたあとも端末が重くなったり電池が減ったりする。戻ったら起こす。
+(function(){
+  const list=[];window.__taAudioContexts=list;
+  for(const name of ['AudioContext','webkitAudioContext']){
+    const O=window[name];if(typeof O!=='function')continue;
+    try{
+      class W extends O{constructor(...a){super(...a);list.push(this);}}
+      window[name]=W;
+    }catch(_){}
+  }
+  const sleep=()=>{for(const c of list){try{if(c.state==='running')c.suspend().catch(()=>{});}catch(_){}}};
+  const wake=()=>{if(document.hidden)return;for(const c of list){try{if(c.state==='suspended')c.resume().catch(()=>{});}catch(_){}}};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)setTimeout(()=>{if(document.hidden)sleep();},120);else wake();});
+  window.addEventListener('pagehide',sleep);
+  window.addEventListener('pageshow',wake);
+  document.addEventListener('pointerdown',wake,{capture:true,passive:true});
+})();
+</script>
 <script id="ta-100-profiler">
 (function(){const buckets=Object.create(null);window.__ta100Profile={start:()=>performance.now(),end:function(name,t){const ms=performance.now()-t;let b=buckets[name];if(!b)b=buckets[name]={count:0,totalMs:0,maxMs:0,over16:0,over50:0};b.count++;b.totalMs+=ms;b.maxMs=Math.max(ms,b.maxMs);if(ms>=16.7)b.over16++;if(ms>=50)b.over50++},report:function(){const out={};for(const k in buckets){const b=buckets[k];out[k]={count:b.count,totalMs:+b.totalMs.toFixed(2),avgMs:+(b.totalMs/b.count).toFixed(3),maxMs:+b.maxMs.toFixed(2),over16:b.over16,over50:b.over50}}return out},reset:function(){for(const k in buckets)delete buckets[k]}}})();
 </script>
@@ -3129,8 +3149,8 @@ html.glow-sun #taHud #taTimeBox::before {
 #viewMain .drift .word.ta-boss.ta-boss-hit{animation:taBossFloat 6.5s ease-in-out infinite,taBossHit .42s ease-out!important}
 @keyframes taBossFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 @keyframes taBossAura{0%,100%{opacity:.75;scale:1 1}30%{opacity:1;scale:1.08 1.16}60%{opacity:.85;scale:1.04 .98}}
-@keyframes taBossHit{0%{filter:brightness(2.4);scale:1.07}35%{filter:brightness(1.6);scale:1.02}100%{filter:brightness(1);scale:1}}   /* 当たった光：明るさと大きさだけ（白いにじみは .ta-boss-sheen が出す） */   /* 当たったら白くはっきり光り、少し弾む */
-.ta-boss-flash{position:absolute;z-index:7;pointer-events:none;border-radius:12px;opacity:0;will-change:opacity;background:rgba(255,255,255,.3);box-shadow:0 0 8px 3px #fff,0 0 26px 10px rgba(255,255,255,.85),0 0 60px 22px rgba(210,185,255,.75),0 0 110px 30px rgba(170,130,255,.4)}
+@keyframes taBossHit{0%{scale:1.07}35%{scale:1.02}100%{scale:1}}   /* 軽量化：明るさのフィルターはやめ、白い板（.ta-boss-flash）の濃さで光らせる */   /* 当たった光：明るさと大きさだけ（白いにじみは .ta-boss-sheen が出す） */   /* 当たったら白くはっきり光り、少し弾む */
+.ta-boss-flash{position:absolute;z-index:7;pointer-events:none;border-radius:12px;opacity:0;will-change:opacity;background:rgba(255,255,255,.2);box-shadow:0 0 8px 3px #fff,0 0 26px 10px rgba(255,255,255,.85),0 0 60px 22px rgba(210,185,255,.75),0 0 110px 30px rgba(170,130,255,.4)}
 .ta-boss-sheen{position:fixed;z-index:60;pointer-events:none;border-radius:40%;opacity:0;will-change:opacity,transform;background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.95),rgba(225,205,255,.6) 38%,rgba(170,120,255,.22) 62%,transparent 74%)}
 .ta-boss-hp{position:absolute;left:50%;top:46px;z-index:190;display:flex;align-items:center;gap:8px;transform:translate(-50%,-8px);opacity:0;transition:opacity .5s,transform .5s;
  font-family:var(--mincho);color:#e9e0ff;font-size:12px;letter-spacing:.14em;white-space:nowrap;pointer-events:none;text-shadow:0 0 6px rgba(150,110,255,.8)}
@@ -7184,7 +7204,9 @@ function taBossRender(){
   const hp=w.isConnected&&!w.classList.contains('got')?Math.max(0,+w.dataset.metalHp||0):0;
   taBoss.fill.style.transform=`scaleX(${(hp/taBoss.max).toFixed(3)})`;
   if(hp<taBoss.last){
-   const dmg=taBoss.last-hp;taBoss.last=hp;
+   const dmg=taBoss.last-hp;const ph0=taBoss.last>taBoss.max*.5?0:taBoss.last>taBoss.max*.25?1:2;taBoss.last=hp;
+   // HPが半分・4分の1を切ったら、テレポートと文字変化の待ち時間をすぐ短いほうに切り替える
+   const ph1=hp>taBoss.max*.5?0:hp>taBoss.max*.25?1:2;if(hp>0&&ph1>ph0){if(!taBoss.warping)taBossScheduleWarp();taBossScheduleGlitch();}
    taBoss.ui.classList.remove('hit');void taBoss.ui.offsetWidth;taBoss.ui.classList.add('hit');
    if(hp>0)try{if(sfx.on&&sfx.bossZap)sfx.bossZap();}catch(_){}   // 倒した一撃は撃破の音だけ
    if(hp>0&&w.isConnected){   // ダメージの数字は出さない（当たった光と音だけ）
@@ -7249,7 +7271,7 @@ function fr0y(b){const fr=$("drift").getBoundingClientRect();return fr.top+fr.he
 const TA_BOSS_WHISPER_HI=['まだ、探している','答えがほしかった','聞かないで','まだ言えない','忘れないで'];
 const TA_BOSS_WHISPER_LO=['問いは、残る','言葉は、消えない','響きだけが、残る','いつか、わかる','忘れないで'];
 function taBossScheduleGlitch(){if(!taBoss)return;clearTimeout(taBoss.glitchTimer);const k=Math.max(0,+taBoss.w.dataset.metalHp||0)/taBoss.max;
- taBoss.glitchTimer=setTimeout(taBossGlitch,k>.5?9000+Math.random()*6000:k>.25?6000+Math.random()*4000:4000+Math.random()*3000);}
+ taBoss.glitchTimer=setTimeout(taBossGlitch,k>.5?9000+Math.random()*6000:k>.25?4000+Math.random()*3000:2600+Math.random()*2200);}
 function taBossGlitch(){
  const b=taBoss;if(!b)return;const w=b.w;const hp=+w.dataset.metalHp||0;
  if(!taRunning||taPaused||document.hidden||b.warping||hp<=0||w.classList.contains('got')||w.classList.contains('ta-boss-holo')){taBossScheduleGlitch();return;}
@@ -7271,7 +7293,7 @@ function taBossGlitch(){
    },hold);
  },75);
 }
-function taBossScheduleWarp(){if(!taBoss)return;clearTimeout(taBoss.warpTimer);taBoss.warpTimer=setTimeout(taBossWarp,8000+Math.random()*5000);}   // テレポート（8〜13秒ごと）
+function taBossScheduleWarp(){if(!taBoss)return;clearTimeout(taBoss.warpTimer);const k=Math.max(0,+taBoss.w.dataset.metalHp||0)/taBoss.max;taBoss.warpTimer=setTimeout(taBossWarp,k>.5?8000+Math.random()*5000:k>.25?5000+Math.random()*3000:3500+Math.random()*2500);}   // テレポート（HP半分まで8〜13秒、半分以下5〜8秒、4分の1以下3.5〜6秒ごと）
 function taBossWarp(){
  const b=taBoss;if(!b||!taRunning)return;
  if(flood||taNightActive()||document.hidden||taPaused||b.w.classList.contains('got')){taBossScheduleWarp();return;}
@@ -12365,7 +12387,7 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
  const clockCanvas=document.createElement('canvas');
  clockCanvas.className='ta-clock-face-canvas';
  field.append(clockCanvas);
- const clockCtx=clockCanvas.getContext('2d');
+ const clockCtx=clockCanvas.getContext('2d');clockCanvas.style.display='none';
  let paintedClock=null,paintedClockAt=0,paintedClockRelease=0;
  // Single viewport-space origin for the visible Canvas clock, stop veil and burst.
  // Project through the same elemental canvas rect as drawCompletedClock().
@@ -12451,12 +12473,14 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
   const fr=field.getBoundingClientRect(),hr=hero.getBoundingClientRect();
   const cw=Math.max(1,Math.round(fr.width)),ch=Math.max(1,Math.round(fr.height));
   const ratio=Math.min(window.devicePixelRatio||1,taClockMobile?1:2);   // スマホは等倍で描く（重なったときの処理落ち対策）
+  // 時計を出していないときは、毎コマの消し直しをせず、キャンバスごと隠す（画面全体の重ね合わせを1枚減らす）
+  if(!paintedClock){if(clockCanvas.style.display!=='none'){clockCtx.setTransform(1,0,0,1,0,0);clockCtx.clearRect(0,0,clockCanvas.width,clockCanvas.height);clockCanvas.style.display='none';}return;}
+  if(clockCanvas.style.display==='none')clockCanvas.style.display='';
   if(clockCanvas.width!==Math.round(cw*ratio)||clockCanvas.height!==Math.round(ch*ratio)){
    clockCanvas.width=Math.round(cw*ratio);clockCanvas.height=Math.round(ch*ratio);
   }
   clockCtx.setTransform(ratio,0,0,ratio,0,0);clockCtx.clearRect(0,0,cw,ch);
 
-  if(!paintedClock)return;
   const d=paintedClock;
   // Both canvases must refer to the actual on-screen position of the elemental
   // canvas, not an assumed viewport origin. On mobile the fixed FX layer can
@@ -12611,7 +12635,7 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
    const u1=unit(first),u2=unit(last);
    const len1=Math.min(52,Math.max(29,best.a*.65));
    const len2=Math.min(43,Math.max(23,best.b*.65));
-   paintedClock={x:dial.x,y:dial.y,u1,u2,len1,len2};paintedClockAt=performance.now();paintedClockRelease=0;clockCanvas.classList.remove('ta-clock-front');
+   paintedClock={x:dial.x,y:dial.y,u1,u2,len1,len2};paintedClockAt=performance.now();clockCanvas.style.display='';paintedClockRelease=0;clockCanvas.classList.remove('ta-clock-front');
    h.setAttribute('d',`M ${90+u1.x*len1} ${90+u1.y*len1} L 90 90 L ${90+u2.x*len2} ${90+u2.y*len2}`);
    const rotor=clockFx.querySelector('.clock-hand-rotor');
    if(rotor)rotor.style.transformOrigin='90px 90px';
@@ -12657,7 +12681,8 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
  // 装飾の軽さの段階を1か所にまとめる：長めの様子（taAdaptiveLevel）と直近の重さ（taFastLevel）の重い方。
  // 当たり判定・得点・時間・効果の範囲には使わない（見た目の数だけを減らす）。
  let taFastEma=16,taFastLevel=0;
- function taFxTier(){return Math.max(taAdaptiveLevel,taFastLevel);}
+ // ボス戦中のスマホは、最初から装飾を一段軽くしておく（火花の数を減らす・線の光のにじみをやめる。当たり判定や得点は同じ）
+ function taFxTier(){const t=Math.max(taAdaptiveLevel,taFastLevel);return (taMobileFx&&typeof taBoss!=='undefined'&&taBoss)?Math.max(1,t):t;}
  window.taFxTier=()=>taFxTier();
  // Stage 6: compound-skill load guard. Only decorative work is reduced.
  // Cross collection pulses, stop rewards, hit tests and +value UI remain intact.
@@ -14610,7 +14635,7 @@ const __ta100Start=window.__ta100Profile.start();try {
   if(!running){if(wasActive)clear();wasActive=false;fxWasDrawing=false;last=now;scheduleFxIdle(250);return;}
   wasActive=true;
   if(!hasFx){
-   if(fxWasDrawing){ctx.clearRect(0,0,canvas.width,canvas.height);clockCtx.clearRect(0,0,clockCanvas.width,clockCanvas.height);fxWasDrawing=false;}
+   if(fxWasDrawing){ctx.clearRect(0,0,canvas.width,canvas.height);clockCtx.clearRect(0,0,clockCanvas.width,clockCanvas.height);clockCanvas.style.display='none';fxWasDrawing=false;}
    last=now;scheduleFxIdle(110);return;
   }
   // Keep all simulation/collection events running; skip only costly visual paints.
@@ -15634,7 +15659,8 @@ window.taV54Report=function(){const p=window.__taV54Perf;return {
 </script>
 <style id="ta-endroll-style">
 /* エンドロール（試作）：全画面の重ね。背景は景色を第十夜から第一夜へさかのぼり、文字は1枚の巻物を動かすだけ（重いぼかしは使わない） */
-.ta-er{position:fixed;inset:0;z-index:20000;overflow:hidden;background:#000;color:#ece6d8;font-family:var(--mincho);opacity:0;transition:opacity .9s ease;touch-action:none;-webkit-user-select:none;user-select:none}
+.ta-er{position:fixed;inset:0;z-index:20000;overflow:hidden;background:#000;color:#ece6d8;font-family:var(--mincho);opacity:0;transition:opacity .9s ease;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ta-er img{pointer-events:none;-webkit-user-drag:none;-webkit-touch-callout:none}   /* 長押しで「画像を保存」が出ないように */
 .ta-er.on{opacity:1}
 .ta-er-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 2.6s ease;will-change:opacity,transform}
 .ta-er-bg.show{opacity:1}
@@ -15748,9 +15774,10 @@ const taEndRoll=(()=>{
   const c3=el('div','ta-er-c','夜は明け、\nまた夜がくる。');c3.style.whiteSpace='pre-line';
   const c4=el('div','ta-er-c','答えは、まだない。\nけれど、問い続けた言葉は\nここに残っている。');c4.style.whiteSpace='pre-line';
   root.append(c1,c2,c3,c4);
-  const thanks=el('div','ta-er-thanks','Thank you for playing'),hint=el('div','ta-er-hint','タップで閉じる');
+  const thanks=el('div','ta-er-thanks','Thank you\nfor playing');thanks.style.whiteSpace='pre-line';thanks.style.lineHeight='1.9',hint=el('div','ta-er-hint','タップで閉じる');
   const skip=el('button','ta-er-skip','スキップ ▸▸');skip.type='button';const fastTag=el('div','ta-er-fast','▸▸ 早送り');
   root.append(thanks,hint,fastTag,skip);
+  root.addEventListener('contextmenu',e=>e.preventDefault());
   document.body.append(root);
   requestAnimationFrame(()=>root.classList.add('on'));
   // 曲：Sora Vatum をゆっくり上げる
