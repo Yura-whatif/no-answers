@@ -7223,17 +7223,18 @@ function taBossRender(){
    taBoss.ui.classList.remove('hit');void taBoss.ui.offsetWidth;taBoss.ui.classList.add('hit');
    if(hp>0)try{if(sfx.on&&sfx.bossZap)sfx.bossZap();}catch(_){}   // 倒した一撃は撃破の音だけ
    if(hp>0&&w.isConnected){   // ダメージの数字は出さない（当たった光と音だけ）
-    w.classList.remove('ta-boss-hit');void w.offsetWidth;w.classList.add('ta-boss-hit');
+    // 負荷対策：クラスを付け直して強制的に配置を計算し直す方法をやめ、拡大の動きだけを直接かける
+    if(taBoss.hitA){try{taBoss.hitA.cancel();}catch(_){}}taBoss.hitA=w.animate([{scale:1.07},{scale:1.02,offset:.35},{scale:1}],{duration:420,easing:'ease-out'});
     // 板の上に白い閃光を重ねる（大きく当たったほど強く）。続けざまに当たっても重ならないよう、1枚を使い回す
-    const r=w.getBoundingClientRect(),sh=taBoss.sheen||(taBoss.sheen=document.createElement('span'));sh.className='ta-boss-sheen';
+    const r=w.getBoundingClientRect(),dr=w.parentElement.getBoundingClientRect(),sh=taBoss.sheen||(taBoss.sheen=document.createElement('span'));sh.className='ta-boss-sheen';   // 位置は書き換えの前にまとめて読む
     sh.style.left=(r.left+r.width/2)+'px';sh.style.top=(r.top+r.height/2)+'px';sh.style.width=(r.width+40)+'px';sh.style.height=(r.height+40)+'px';if(!sh.isConnected)document.body.append(sh);
-    sh.getAnimations().forEach(x=>x.cancel());const pk=Math.min(1,.75+dmg*.05);
-    sh.animate([{opacity:pk,transform:'translate(-50%,-50%) scale(.9)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.25)'}],{duration:360,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'});
+    if(sh._a){try{sh._a.cancel();}catch(_){}}const pk=Math.min(1,.75+dmg*.05);
+    sh._a=sh.animate([{opacity:pk,transform:'translate(-50%,-50%) scale(.9)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.25)'}],{duration:360,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'});
     // 白い縁の光：白い影を付けた板を一度だけ描いておき、濃さ（opacity）だけを変える（毎コマのぼかし直しをしない）
     const fl=taBoss.flash||(taBoss.flash=document.createElement('span'));fl.className='ta-boss-flash';
-    const dr=w.parentElement.getBoundingClientRect();   // ボスと同じ層（採集エリア）の中、ボスのすぐ手前に置く（画面の暗い幕の下に入らないように）
+    // ボスと同じ層（採集エリア）の中、ボスのすぐ手前に置く（画面の暗い幕の下に入らないように）
     fl.style.left=(r.left-dr.left+2)+'px';fl.style.top=(r.top-dr.top+2)+'px';fl.style.width=(r.width-4)+'px';fl.style.height=(r.height-4)+'px';if(fl.parentElement!==w.parentElement)w.parentElement.append(fl);
-    fl.getAnimations().forEach(x=>x.cancel());fl.animate([{opacity:1},{opacity:.7,offset:.35},{opacity:0}],{duration:420,easing:'ease-out',fill:'forwards'});}
+    if(fl._a){try{fl._a.cancel();}catch(_){}}fl._a=fl.animate([{opacity:1},{opacity:.7,offset:.35},{opacity:0}],{duration:420,easing:'ease-out',fill:'forwards'});}
   }
   // 体力が半分を切ったら、オーラが散って消える（ひびは出さない）
   if(taBoss&&taBoss.aura&&hp>0&&hp<=taBoss.max/2){taBoss.aura=false;w.classList.remove('ta-boss-aura');
@@ -7786,7 +7787,7 @@ const taTouchDevice = !!(window.matchMedia && matchMedia('(pointer:coarse)').mat
 let taPullActive = 0, taLastGulpAt = 0;
 function taHeavyGuard(extra=0){
   if(!taTouchDevice) return;
-  const n = extra + (typeof sakuraOn!=='undefined' && sakuraOn ? 1 : 0) + (document.querySelector('.glow-fx') ? 1 : 0) + (taPullActive > 1 ? 1 : 0) + (typeof flood!=='undefined' && flood ? 1 : 0) + (document.documentElement.classList.contains('ta-thunder-running') ? 1 : 0);   // 黄玉の魔法陣も重い演出に数える
+  const n = extra + (typeof taBoss!=='undefined' && taBoss ? 1 : 0) + (typeof sakuraOn!=='undefined' && sakuraOn ? 1 : 0) + (document.querySelector('.glow-fx') ? 1 : 0) + (taPullActive > 1 ? 1 : 0) + (typeof flood!=='undefined' && flood ? 1 : 0) + (document.documentElement.classList.contains('ta-thunder-running') ? 1 : 0);   // 黄玉の魔法陣も重い演出に数える
   if(n >= 2) document.documentElement.classList.add('ta-lowfx');
 }
 // 爆弾発言の爆発：触れると0.5秒白く発光して力をため（誘爆は短く）、そのあと爆発。爆発のあと1秒間は、
@@ -7934,14 +7935,15 @@ function taBombExplode(x, y, self, chained=false){
     sweep(true);
     // 爆発のあと1秒間は、範囲に入ってきた言霊も消す
     const until = performance.now() + LINGER;
-    const iv = setInterval(() => { if(!taRunning || performance.now() > until){ clearInterval(iv); return; } sweep(false); }, crowd ? 200 : 120);   // 重なっているときは、見回りの間隔を少しあける
+    const iv = setInterval(() => { if(!taRunning || performance.now() > until){ clearInterval(iv); return; } sweep(false); }, (crowd || (typeof taBoss!=='undefined' && taBoss)) ? 200 : 120);   // 重なっているときは、見回りの間隔を少しあける
   }, CHARGE);
 }
 function pullAll(x, y, self, eclipse=false, eclipseElement=null){
   track(eclipse ? "eclipse" : "pull", eclipse ? "蝕" : "引き寄せ");
-  taPullActive++;setTimeout(()=>{taPullActive=Math.max(0,taPullActive-1);},(eclipse?3000:PULL_MS)+1200);taHeavyGuard(eclipse?2:1);
+  taPullActive++;setTimeout(()=>{taPullActive=Math.max(0,taPullActive-1);},(eclipse?3000:(typeof taBoss!=='undefined'&&taBoss)?1100:PULL_MS)+1200);taHeavyGuard(eclipse?2:1);
   const field = $("drift"), fw = field.clientWidth || 300;
-  const duration = eclipse ? 3000 : PULL_MS;
+  const bossFight = typeof taBoss!=='undefined' && !!taBoss;   // ボス戦中の引き寄せは短く（1.5秒→1.1秒）、見張りも少し間をあける（重なったときの負荷対策）
+  const duration = eclipse ? 3000 : bossFight ? 1100 : PULL_MS;
   const eclipseIce=eclipse && eclipseElement==='ice';
   const eclipseFire=eclipse && eclipseElement==='fire';
   const ultimateId=eclipse?taUltimateShow("eclipse","置き忘れたもの"):null;if(eclipse)taSkillAnnounce("置き忘れたもの");
@@ -7956,7 +7958,7 @@ function pullAll(x, y, self, eclipse=false, eclipseElement=null){
   if(eclipse && typeof window.taEclipseRimStart === 'function'){
     window.taEclipseRimStart(x,y,R,eclipseElement,duration);
   }
-  const GROW = eclipse ? 1150 : 900, t0 = performance.now(), ease = q => 1 - Math.pow(1 - q, 2);   // 輪と吸い込む範囲は同じ速さで広がる
+  const GROW = eclipse ? 1150 : bossFight ? 700 : 900, t0 = performance.now(), ease = q => 1 - Math.pow(1 - q, 2);   // 輪と吸い込む範囲は同じ速さで広がる
   ring.animate([{transform:"translate(-50%,-50%) scale(0)", opacity:.3},{transform:"translate(-50%,-50%) scale(1)", opacity:1}], {duration:GROW, easing:"cubic-bezier(.5,1,.89,1)", fill:"forwards"});
   const snd = sfx.inhale(duration / 1000 + .3);
   let sum = 0, n = 0, pending = 0, open = true, done = false; const collected = [];
@@ -8006,8 +8008,8 @@ function pullAll(x, y, self, eclipse=false, eclipseElement=null){
     hits.sort((a, b) => a[0] - b[0]);
     const best = hits.length ? hits[0][1] : null;
     if(taTouchDevice && hits.length > 1){ const [, w2, r2] = hits[1]; setTimeout(() => { if(open && w2.isConnected && !w2.classList.contains("got")) suck(w2, r2); }, 55); }
-    if(best){ suck(best, hits[0][2]); nextAt = performance.now() + (document.documentElement.classList.contains('ta-thunder-running') ? 130 : taTouchDevice ? 95 : 70); }
-  }, document.documentElement.classList.contains('ta-thunder-running') ? 100 : taTouchDevice ? 70 : 40);   // スマホでは見張りの間隔を少し広げる（毎回すべての言霊の位置を測るため）
+    if(best){ suck(best, hits[0][2]); nextAt = performance.now() + (document.documentElement.classList.contains('ta-thunder-running') ? 130 : taTouchDevice ? (bossFight ? 110 : 95) : 70); }
+  }, document.documentElement.classList.contains('ta-thunder-running') ? 100 : taTouchDevice ? (bossFight ? 95 : 70) : 40);   // スマホでは見張りの間隔を少し広げる（毎回すべての言霊の位置を測るため）
   // 渦のあいだにも、言葉はいつもどおり湧く。ときどき（1〜2個）余分に湧くが、場所は渦の近くとは限らない
   const extra = 1 + (Math.random() < .5 ? 1 : 0);
   for(let i = 0; i < extra; i++) setTimeout(()=>{
@@ -9350,7 +9352,7 @@ function setTab(t){
 function showLib(on){
   // 時間が止まっているあいだは本棚へ行けない（本のボタンが小さく首を振る）
   if(on && (taRunning || taStarting || flood || shattering)){ const lb = $("libbtn"); lb.classList.remove("nope"); void lb.offsetWidth; lb.classList.add("nope"); return; }
-  libOpen = on; if(on){track("library", "本棚を開いた");if(sfx.on)sfx.unlock();}
+  libOpen = on; if(on){track("library", "本棚を開いた");if(sfx.on)sfx.unlock();try{window.taStars?.renderIfDirty();}catch(_){}}
   if(on) sfx.bgmStart(); else sfx.bgmStop();
   if(on){
     if(ikanTotal === null){   // 記録が始まる前から遊んでいた人は、これまでの進み具合から見積もる
@@ -11135,7 +11137,11 @@ const taWordMastery=(()=>{
   },750);
   setTimeout(()=>{title.remove();fxBusy=false;nextFx();},2700);
  };
- const add=(n=1)=>{if(!taRunning||taTutOn())return;const prev=level();count+=n;try{localStorage.setItem(KEY,String(count));}catch(_e){}render();if(level()>prev){const bar=document.getElementById('taWordMastery');if(bar){bar.classList.remove('ta-word-levelup');void bar.offsetWidth;bar.classList.add('ta-word-levelup');setTimeout(()=>bar.classList.remove('ta-word-levelup'),1000);}for(let lv=prev+1;lv<=level();lv++)fxQueue.push({lv,preview:false});nextFx();}};
+ // 負荷対策：言霊を拾うたびに端末の保存領域へ書かず、1.5秒ごとにまとめて書く（アプリを離れるときは、その場で書く）
+ let saveT=0;const save=()=>{saveT=0;try{localStorage.setItem(KEY,String(count));}catch(_e){}};
+ const saveSoon=()=>{if(!saveT)saveT=setTimeout(save,1500);};
+ window.addEventListener('pagehide',()=>{if(saveT){clearTimeout(saveT);save();}});document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveT){clearTimeout(saveT);save();}});
+ const add=(n=1)=>{if(!taRunning||taTutOn())return;const prev=level();count+=n;saveSoon();render();if(level()>prev){const bar=document.getElementById('taWordMastery');if(bar){bar.classList.remove('ta-word-levelup');void bar.offsetWidth;bar.classList.add('ta-word-levelup');setTimeout(()=>bar.classList.remove('ta-word-levelup'),1000);}for(let lv=prev+1;lv<=level();lv++)fxQueue.push({lv,preview:false});nextFx();}};
  let testLv=1;
  const testLevelUp=()=>{testLv=testLv>=10?2:testLv+1;fxQueue.push({lv:testLv,preview:true});nextFx();};
  const reset=()=>{count=0;fxQueue=[];try{localStorage.removeItem(KEY);}catch(_e){}render();};
@@ -11483,7 +11489,7 @@ const taStars=(()=>{
  }
  function award(g){if(state.earned.includes(g.id))return;state.earned.push(g.id);session.push(g.id);save();
   // 黄玉解放につながる「連鎖の芽 V」は、ほかの★の知らせより先に出す（何個も同時に獲得したとき、解放の知らせが遅れすぎないように）
-  if(g.id==='orbs4'||g.id==='tutorial')queue.unshift(g);else queue.push(g);notify();render();if(g.id==='orbs4'){window.taThunderUnlockPending=true;document.dispatchEvent(new CustomEvent('ta-thunder-unlocked'));}
+  if(g.id==='orbs4'||g.id==='tutorial')queue.unshift(g);else queue.push(g);notify();renderLater();if(g.id==='orbs4'){window.taThunderUnlockPending=true;document.dispatchEvent(new CustomEvent('ta-thunder-unlocked'));}
   if(g.id==='tutorial'){window.taSummonUnlockPending=true;document.dispatchEvent(new CustomEvent('ta-summon-unlocked'));}}
  // 練習の完了など、プレイの判定によらず★を渡す
  function awardById(id){const g=goals.find(x=>x.id===id);if(g)award(g);}
@@ -11570,9 +11576,13 @@ const taStars=(()=>{
    row.append(left,mark);box.append(row);
   });
  }
+ // 負荷対策：実績の一覧（約150個の部品）は、プレイ中に実績を取るたびに作り直さず、一覧を開いたときに作る
+ let starsDirty=false;
+ function renderLater(){const panel=document.getElementById('taGuideStarsPanel');if(panel&&!panel.hidden&&typeof libOpen!=='undefined'&&libOpen&&!(typeof taRunning!=='undefined'&&taRunning)){render();starsDirty=false;}else starsDirty=true;}
+ function renderIfDirty(){if(starsDirty){starsDirty=false;render();}}
  function demo(){clearEffects();session=[];draw();}
  function reset(){clearEffects();state={earned:[],plays:0,bestChain:0,bestScore:0,fire:0,ice:0,green:0,silver:0,words:0,totalTime:0};runColors={fire:0,ice:0,green:0};runSpecial={ultimateCross:0,ultimateEclipse:0,ultimateStop:0,gessen3:0,gessen4:0,gessen5:0,stop20:0};session=[];sessionStartStars=0;try{localStorage.removeItem(KEY);}catch(_e){}draw();render();const result=document.getElementById('taStarResult');if(result){result.hidden=true;result.textContent='';}}
- return{check,track,start,finish,render,demo,reset,playAwardSound,awardById,hasSessionAwards:()=>sessionStarTotal()>0,hasAward:id=>state.earned.includes(id)};
+ return{check,track,start,finish,render,renderIfDirty,demo,reset,playAwardSound,awardById,hasSessionAwards:()=>sessionStarTotal()>0,hasAward:id=>state.earned.includes(id)};
 })();
 window.taStars=taStars;
 
@@ -11657,7 +11667,9 @@ function taReplayCssAnimation(el,cls,keyframe){
   if(!el.classList.contains(cls)){el.classList.add(cls);return;}
   // 負荷対策：同じ欄の光り直しは0.09秒に1回まで（拾うたびに何十回も最初から光らせ直さない）
   const now=performance.now(),k='_taReplay_'+keyframe;if(el[k]&&now-el[k]<90)return;el[k]=now;
-  const anim=el.getAnimations().find(a=>a.animationName===keyframe);
+  // 負荷対策：getAnimations() は呼ぶたびに画面の様子を計算し直すので、一度見つけたアニメーションを覚えて使い回す
+  const kc='_taReplayA_'+keyframe;let anim=el[kc];
+  if(!anim||anim.playState==='idle'||!anim.effect||anim.effect.target!==el){anim=el.getAnimations().find(a=>a.animationName===keyframe);el[kc]=anim||null;}
   if(anim){anim.cancel();anim.play();}
 }
 function taFlashScoreFrame(){const frame=document.getElementById('taScoreBox');if(!frame)return;taReplayCssAnimation(frame,'ta-frame-flash','taFrameFlash');}
@@ -13432,7 +13444,7 @@ const __ta100Start=window.__ta100Profile.start();try {
  const TA_CROSS_ORB_POOL_LIMIT=64;
  function taTakeCrossOrb(){return taCrossOrbPool.pop()||document.createElement('span');}
  function taReturnCrossOrb(orb){
-  orb.getAnimations().forEach(a=>a.cancel());
+  const a0=orb._taAnim;orb._taAnim=null;if(a0){try{a0.cancel();}catch(_){}}   // 負荷対策：getAnimations() は呼ぶたびに画面の様子を計算し直すので、覚えておいたアニメーションだけを止める
   orb.remove();orb.removeAttribute('style');orb.className='orb';
   if(taCrossOrbPool.length<TA_CROSS_ORB_POOL_LIMIT)taCrossOrbPool.push(orb);
  }
@@ -13568,7 +13580,9 @@ const __ta100Start=window.__ta100Profile.start();try {
   }
   const n=taCrossVisualSequence++;
   // Deterministic 60% sampling: six visual pairs out of every ten hits.
-  if((n%10)>=6 || taCrossFlightActive+2>TA_CROSS_MAX_ACTIVE_ORBS)return;
+  // ボス戦中のスマホは、飛ぶ玉をさらに間引く（10回に3回・同時に24個まで）。得点と時間の入り方は同じ
+  const bossLite=taMobileFx&&typeof taBoss!=='undefined'&&!!taBoss;
+  if((n%10)>=(bossLite?3:6) || taCrossFlightActive+2>(bossLite?24:TA_CROSS_MAX_ACTIVE_ORBS))return;
   const wr=position?null:w.getBoundingClientRect(),sx=position?position.x:wr.left+wr.width/2,sy=position?position.y:wr.top+wr.height/2;
   const targets=taCrossTargets();
   for(let i=0;i<2;i++){
@@ -13588,6 +13602,7 @@ const __ta100Start=window.__ta100Profile.start();try {
     {transform:`translate(calc(-50% + ${dx*.48+bend}px),calc(-50% + ${dy*.48-35}px)) scale(1.05)`,opacity:1,offset:.55},
     {transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.45)`,opacity:0}
    ],{duration:TA_CROSS_FLIGHT_MS,easing:'ease-in-out',fill:'forwards'});
+   orb._taAnim=a;
    a.onfinish=cleanup;
    a.oncancel=cleanup;
   }
@@ -13719,6 +13734,7 @@ const __ta100Start=window.__ta100Profile.start();try {
   if(window.taCrossSlashForce!=null)crossSlash=!!window.taCrossSlashForce;
   const crossDirs=(crossLv5||crossSlash)?[a,b].map(f=>{const P=f.path,s0=P[0],z=P[P.length-1],l=Math.hypot(z.x-s0.x,z.y-s0.y)||1;return{x:(z.x-s0.x)/l,y:(z.y-s0.y)/l,type:f.type};}):null;
   let crossClip=null;if(crossSlash){try{const fr=field.getBoundingClientRect(),hr=hero.getBoundingClientRect();crossClip={x:fr.left-hr.left,y:fr.top-hr.top,w:fr.width,h:fr.height};}catch(_){}}
+  try{if(typeof taHeavyGuard==='function')taHeavyGuard(1);}catch(_){}   // クロス爆発も重い演出に数える（ボス戦中や、ほかの重い演出と重なったら先に飾りを減らす）
   crossBursts.push({lv5:crossLv5,slash:crossSlash,clip:crossClip,dirs:crossDirs,ultimateId,x:hit.x,y:hit.y,start:now,pulses:0,flashCollected:false,lastAfterCollect:0,whiteTraces:[a,b].map(f=>({points:taCrossBladePoints(f.path)})),rain:Array.from({length:taCompoundFxLevel()===2?12:(taMobileFx?18:105)},(_,i)=>{const depth=Math.random(),layer=depth<.48?0:depth<.84?1:2;return{x:Math.random(),y:Math.random(),depth:layer,speed:[.10,.17,.26][layer]*(.75+Math.random()*.5),drift:(Math.random()-.5)*[.016,.028,.045][layer],r:[.65,1.35,2.5][layer]*(.75+Math.random()*.65),delay:Math.random()*.85,twinkle:Math.random()*6.283,phase:Math.random()*6.283}}),shards:Array.from({length:taCompoundFxLevel()===2?9:(taMobileFx?12:30)},(_,i)=>({angle:i*Math.PI*2/(taMobileFx?12:30)+(Math.random()-.5)*.3,speed:110+Math.random()*250,size:1+Math.random()*3.5,kind:i%3}))});
   spark(hit.x,hit.y,'fire',taMobileFx?5:10);spark(hit.x,hit.y,'ice',taMobileFx?5:10);
   playElementSound('cross');
