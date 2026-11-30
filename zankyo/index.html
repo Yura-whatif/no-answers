@@ -478,7 +478,7 @@ html[data-yura="black"].ta-century-lit #viewMain>.hero.ta-active-visual>picture.
 @keyframes taUltimateBreathe{0%,100%{box-shadow:0 0 3px rgba(230,190,132,.12);border-color:var(--accent)}50%{box-shadow:0 0 13px 2px rgba(240,202,139,.48);border-color:rgba(255,229,170,.95)}}
 @media(prefers-reduced-motion:reduce){.ta-ultimate-label.visible:not(.leaving){animation:none}}
 /* A single compositor-only overlay for arena edge flashes. */
-.ta-arena-edge-flash{position:absolute;inset:0;z-index:210;pointer-events:none;border:3px solid rgba(255,236,192,.95);box-shadow:inset 0 0 15px rgba(255,224,166,.55),0 0 13px rgba(255,233,194,.35);border-radius:inherit;opacity:0;will-change:opacity}
+.ta-arena-edge-flash{position:absolute;inset:0;z-index:210;pointer-events:none;border:3px solid rgba(255,236,192,.95);box-shadow:inset 0 0 15px rgba(255,224,166,.55),0 0 13px rgba(255,233,194,.35);border-radius:inherit;opacity:0}
 
 /* Guide: same single-page book treatment as the score ranking */
 #paneRank .ta-guide-tabs{display:flex;justify-content:center;gap:8px;margin:5px auto 14px;flex-wrap:wrap}
@@ -705,12 +705,13 @@ body{background-color:var(--ground);color:var(--ink);font-family:var(--gothic);t
 .wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;padding-inline:16px;padding-block:14px 16px;display:flex;flex-direction:column;gap:14px}
 
 /* 全面の空気：キービジュアルを大きくぼかして敷く（白黒でクロスフェード） */
-.aura{position:fixed;inset:-60px;z-index:0;pointer-events:none}
-.aura i{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(48px) saturate(1.1);opacity:0;transition:opacity 1.2s ease}
+/* 負荷対策：ぼかしのはみ出し（画面外）までGPUに抱えさせないよう、外枠は画面ぴったりで切り抜き、中の絵だけ画面より60pxずつ大きく置く（見える絵は同じ） */
+.aura{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+.aura i{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(48px) saturate(1.1);opacity:0;transition:opacity 1.2s ease}
 .aura .w{background-image:url("../img/key-white.webp")}
 .aura .b{background-image:url("../img/key-black.webp")}
 /* 断片帳の書斎：ぼかした同じ絵を敷き、その上に書き物をするユラの情景をはっきり見せる */
-.aura .s{inset:60px;filter:none}
+.aura .s{inset:0;filter:none}
 .aura .s::before,.aura .s::after{content:"";position:absolute;background-image:url("../img/study.webp");background-repeat:no-repeat}
 .aura .s::before{inset:-40px;background-size:cover;background-position:center;filter:blur(36px) brightness(.32) saturate(1.1)}
 .aura .s::after{inset:0;background-size:max(100%,calc(100vh * 1.91 * 1.25)) auto;background-position:70% 38%;filter:brightness(.66) saturate(1.05);
@@ -2630,7 +2631,7 @@ html.ta-native-return-all.ta-native-return-800 #viewMain>.hero.ta-active-visual>
 </style>
 <style id="ta-kickframe-css">
 /* 第五夜：曲のバスドラムに合わせて、採集エリアの枠がほのかに光る（玉を使ったときの枠の光より弱く、外へは広げない。色は青白、章の枠も同じ拍で脈打つ） */
-.ta-kickframe{position:absolute;inset:0;z-index:188;pointer-events:none;border-radius:inherit;opacity:0;will-change:opacity;--kc:#dee9ff;
+.ta-kickframe{position:absolute;inset:0;z-index:188;pointer-events:none;border-radius:inherit;opacity:0;--kc:#dee9ff;
  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--kc) 82%,transparent),inset 0 0 16px 3px color-mix(in srgb,var(--kc) 46%,transparent)}
 /* どの章も青白く光る。加えて、枠に章の色がついている章では、章の色の枠の線とにじみを同じ拍で重ねて、枠そのものが脈打って見えるようにする
    （消灯している章は --ta-stage-strength が 0 なので、重ねる枠は見えない）。光の層の明るさを変えるだけなので軽い */
@@ -3093,7 +3094,7 @@ html.glow-sun #taHud #taTimeBox::before {
 @keyframes taBossFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 @keyframes taBossAura{0%,100%{opacity:.75;scale:1 1}30%{opacity:1;scale:1.08 1.16}60%{opacity:.85;scale:1.04 .98}}
 @keyframes taBossHit{0%{scale:1.07}35%{scale:1.02}100%{scale:1}}   /* 軽量化：明るさのフィルターはやめ、白い板（.ta-boss-flash）の濃さで光らせる */   /* 当たった光：明るさと大きさだけ（白いにじみは .ta-boss-sheen が出す） */   /* 当たったら白くはっきり光り、少し弾む */
-.ta-boss-flash{position:absolute;z-index:7;pointer-events:none;border-radius:12px;opacity:0;will-change:opacity;background:rgba(255,255,255,.2);box-shadow:0 0 8px 3px #fff,0 0 26px 10px rgba(255,255,255,.85),0 0 60px 22px rgba(210,185,255,.75),0 0 110px 30px rgba(170,130,255,.4)}
+.ta-boss-flash{position:absolute;z-index:7;pointer-events:none;border-radius:12px;opacity:0;background:rgba(255,255,255,.2);box-shadow:0 0 8px 3px #fff,0 0 26px 10px rgba(255,255,255,.85),0 0 60px 22px rgba(210,185,255,.75),0 0 110px 30px rgba(170,130,255,.4)}
 .ta-boss-sheen{position:fixed;z-index:60;pointer-events:none;border-radius:40%;opacity:0;will-change:opacity,transform;background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.95),rgba(225,205,255,.6) 38%,rgba(170,120,255,.22) 62%,transparent 74%)}
 .ta-boss-hp{position:absolute;left:50%;top:46px;z-index:190;display:flex;align-items:center;gap:8px;transform:translate(-50%,-8px);opacity:0;transition:opacity .5s,transform .5s;
  font-family:var(--mincho);color:#e9e0ff;font-size:12px;letter-spacing:.14em;white-space:nowrap;pointer-events:none;text-shadow:0 0 6px rgba(150,110,255,.8)}
@@ -7083,7 +7084,7 @@ const taBossBolts=(()=>{
   return {main:pts,branches};};
  const ensure=()=>{const hero=document.querySelector('#viewMain>.hero');if(!hero)return false;
   if(!cv||!cv.isConnected){cv=document.createElement('canvas');cv.className='ta-boss-bolts';hero.append(cv);cx=cv.getContext('2d');}
-  dpr=taTouchDevice?1:Math.min(2,devicePixelRatio||1);const w=hero.clientWidth,h=hero.clientHeight;if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}return true;};
+  if(cv.style.display)cv.style.display='';dpr=taTouchDevice?1:Math.min(2,devicePixelRatio||1);const w=hero.clientWidth,h=hero.clientHeight;if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}return true;};
  const draw=()=>{raf=0;if(!cv||!cx)return;cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);cx.setTransform(dpr,0,0,dpr,0,0);const t=performance.now();
   for(let k=bolts.length-1;k>=0;k--){const b=bolts[k],a=(t-b.born)/b.life;if(a>=1){bolts.splice(k,1);continue;}
    if(b.regen>0&&a>(b.next+1)/(b.regen+1)){b.next++;b.shape=gen(b.ax,b.ay,b.bx,b.by,b.rough,b.branchy);}
@@ -7091,7 +7092,7 @@ const taBossBolts=(()=>{
    const path=(pts,frac)=>{const n=Math.max(2,Math.round(pts.length*frac));cx.beginPath();cx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<n;i++)cx.lineTo(pts[i][0],pts[i][1]);};
    for(const [lw,al,col] of [[9,.16,'#7a3cff'],[3.6,.48,'#b98cff'],[1.4,1,'#f6efff']]){cx.globalAlpha=al*flick;cx.strokeStyle=col;cx.lineWidth=lw*b.width;cx.lineCap='round';cx.lineJoin='round';
     path(b.shape.main,grow);cx.stroke();if(grow>.6)for(const br of b.shape.branches){path(br,1);cx.lineWidth=lw*b.width*.6;cx.stroke();}}}
-  cx.globalAlpha=1;if(bolts.length)raf=requestAnimationFrame(draw);else cx.clearRect(0,0,cv.width,cv.height);};
+  cx.globalAlpha=1;if(bolts.length)raf=requestAnimationFrame(draw);else{cx.clearRect(0,0,cv.width,cv.height);cv.style.display='none';}};// 雷が無いあいだは隠して、GPUに透明な一枚を抱えさせない
  return {
   add(ax,ay,bx,by,{life=380,width=1,rough=.32,branchy=.8}={}){if(!ensure())return;bolts.push({ax,ay,bx,by,born:performance.now(),life,width,rough,branchy,regen:2,next:0,shape:gen(ax,ay,bx,by,rough,branchy)});if(!raf)raf=requestAnimationFrame(draw);},
   clear(){bolts.length=0;if(raf)cancelAnimationFrame(raf);raf=0;if(cv)cv.remove();cv=null;cx=null;}
@@ -14614,10 +14615,12 @@ const __ta100Start=window.__ta100Profile.start();try {
   // when there is no visible effect. This also reduces idle GPU heat buildup.
   const running=active();
   const hasFx=!!(gesture||traces.length||eclipseRims.length||particles.length||summonBursts.length||crossBursts.length||paintedClock||clockDial);
-  if(!running){if(wasActive)clear();wasActive=false;fxWasDrawing=false;last=now;scheduleFxIdle(250);return;}
+  if(!running){if(wasActive)clear();wasActive=false;fxWasDrawing=false;if(canvas.style.display!=='none')canvas.style.display='none';last=now;scheduleFxIdle(250);return;}
   wasActive=true;
   if(!hasFx){
    if(fxWasDrawing){ctx.clearRect(0,0,canvas.width,canvas.height);clockCtx.clearRect(0,0,clockCanvas.width,clockCanvas.height);clockCanvas.style.display='none';fxWasDrawing=false;}
+   // 演出が無いあいだは画面いっぱいの透明な一枚を隠して、GPUのメモリを背景に回す（重なった演出の後に背景が黒く欠けるのを防ぐ）
+   if(canvas.style.display!=='none')canvas.style.display='none';
    last=now;scheduleFxIdle(110);return;
   }
   // Keep all simulation/collection events running; skip only costly visual paints.
@@ -14627,7 +14630,7 @@ const __ta100Start=window.__ta100Profile.start();try {
   const taDenseCombo=taMobileFx&&crossBursts.length>0&&(summonBursts.length>0||traces.some(f=>f.type==='summon')||taCompoundLevel===2);
   const targetMs=taMobileFx?(crossBursts.length?50:40):(crossBursts.length?33:16);
   if(now-lastFxPaint<targetMs){scheduleFxIdle(Math.max(8,Math.ceil(targetMs-(now-lastFxPaint))));return;}
-  lastFxPaint=now;fxWasDrawing=true;window.__taFxPaintAt=now;const taPaintStart=taPerfEnabled?performance.now():0;
+  lastFxPaint=now;fxWasDrawing=true;if(canvas.style.display)canvas.style.display='';window.__taFxPaintAt=now;const taPaintStart=taPerfEnabled?performance.now():0;
   const dt=Math.min(.05,(now-last)/1000);last=now;
  const rect=hero.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,taMobileFx?1:(crossBursts.length?1.25:2)),vw=taVW(),vh=taVH(),cw=Math.max(1,Math.round(vw*dpr)),ch=Math.max(1,Math.round(vh*dpr));if(canvas.style.height!==vh+'px'){canvas.style.width=vw+'px';canvas.style.height=vh+'px';}if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}taFxSchedulerStats.canvasPixels=cw*ch;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,vw,vh);ctx.translate(rect.left,rect.top);drawCompletedClock(now);renderSummons(now);
  if(gesture&&performance.now()-gesture.started>=GESTURE_MAX_MS){const g=gesture;gesture=null;makeTrace(g)}
@@ -16543,6 +16546,46 @@ html.ta-tut.ta-tut-allow-fire .ta-items .ta-orb.fire,html.ta-tut.ta-tut-allow-ic
  // 練習中に×ボタンで終えたときも後片付けする
  setInterval(()=>{if(T.on&&T.step>=0&&!taRunning&&!taStarting)finish();},500);
  window.taTutorialStart=begin;window.taTutorialStop=()=>finish();
+})();
+</script>
+<style id="ta-bg-cover-css">#viewMain>.hero>picture.ta-bg-picture.ta-bg-covered{visibility:hidden!important}
+/* 見えている背景は演出とは別の板にして、演出が出入りするたびに背景まで描き直さない（描き直しが追いつかず背景が黒く欠けるのを防ぐ） */
+#viewMain>.hero>picture.ta-bg-picture.ta-bg-layer{will-change:transform}</style>
+<script id="ta-bg-cover">
+// 負荷対策：連鎖で背景が切り替わると、前の背景は不透明のまま下に積み重なっていく（第八夜の猛攻では5〜8枚）。
+// 見えないのに描き直しのたびに全部描かれ、画像の展開分もGPUのメモリを使うため、演出が重なると背景のタイルが捨てられて黒く欠けていた。
+// いちばん上の「落ち着いた不透明な背景」と、そのすぐ下の1枚（上が消えたときに見える分）だけ残し、それより下は visibility:hidden にする。
+// クラス・インライン指定が変わったとき、薄れ始め・薄れ終わりのときに、描く前（マイクロタスク）で判定し直す。透明度・切り替えの時間には触れない。
+// 見えている背景（ta-bg-layer）は専用の板に載せ、演出の出入りで背景のタイルが描き直されないようにする。
+(function(){
+ const hero=document.querySelector('#viewMain>.hero');if(!hero)return;
+ const pics=[...hero.querySelectorAll(':scope>picture.ta-bg-picture')];if(pics.length<3)return;
+ const CL='ta-bg-covered';let queued=false;
+ const op=p=>+getComputedStyle(p).opacity||0;
+ const settledOpaque=p=>{const cs=getComputedStyle(p);if(cs.opacity!=='1'||cs.display==='none'||cs.zIndex!=='auto')return false;
+  if(p.getAnimations().some(a=>a.playState!=='finished'&&a.playState!=='idle'))return false;   // 薄れ途中・切り替え途中は覆いに数えない
+  const im=p.querySelector('img');if(!im||!im.complete||!im.naturalWidth)return false;
+  const r=p.getBoundingClientRect(),h=hero.getBoundingClientRect();return r.width>0&&r.left<=h.left+1&&r.top<=h.top+1&&r.right>=h.right-1&&r.bottom>=h.bottom-1;};
+ function update(){queued=false;
+  let top=-1;for(let i=pics.length-1;i>=0;i--){if(settledOpaque(pics[i])){top=i;break;}}
+  let keep=top;if(top>0){for(let i=top-1;i>=0;i--){if(op(pics[i])>0){keep=i;break;}}}   // すぐ下で見えている1枚は残す
+  for(let i=0;i<pics.length;i++){const P=pics[i];const o=op(P);
+   // 覆われている／完全に透明で動いていない背景は描かない（透明でも重なり判定で余計な板ができるため）
+   const idle0=o===0&&!P.getAnimations().some(a=>a.playState!=='finished'&&a.playState!=='idle');
+   const hide=(top>0&&i<keep)||idle0;if(P.classList.contains(CL)!==hide)P.classList.toggle(CL,hide);
+   // 専用の板に載せるのは、いちばん上の落ち着いた背景だけ（下の1枚はその陰になって描き直されない）
+   const lay=i===top;if(P.classList.contains('ta-bg-layer')!==lay)P.classList.toggle('ta-bg-layer',lay);}
+ }
+ const q=()=>{if(!queued){queued=true;queueMicrotask(update);}};
+ const mo=new MutationObserver(q);
+ mo.observe(document.documentElement,{attributes:true,attributeFilter:['class','data-yura']});
+ mo.observe(hero,{attributes:true,attributeFilter:['class','style']});
+ pics.forEach(p=>{mo.observe(p,{attributes:true,attributeFilter:['class','style']});const im=p.querySelector('img');if(im)im.addEventListener('load',q);});
+ const onT=e=>{if(e.target&&e.target.classList&&e.target.classList.contains('ta-bg-picture'))q();};
+ ['transitionrun','transitionend','transitioncancel'].forEach(t=>hero.addEventListener(t,onT));
+ window.addEventListener('resize',q);setInterval(q,1500);   // 念のための見直し（取りこぼしがあっても1.5秒で正す）
+ q();
+ window.taBgCoverCheck=()=>{update();return pics.map(p=>p.className.replace('ta-bg-picture b ','')+(p.classList.contains(CL)?'(隠)':'')+'@'+op(p).toFixed(2));};
 })();
 </script>
 <script id="ta-lowfx-js">
