@@ -7262,6 +7262,7 @@ function taBossWarp(){
  const mx=Math.min(50,(wr.width/2+10)/fr.width*100),myTop=Math.min(50,(wr.height/2+78)/fr.height*100),myBot=Math.min(50,(wr.height/2+16)/fr.height*100);   // 上はゲージの下まで
  let nx,ny,tries=0;do{nx=mx+Math.random()*(100-2*mx);ny=myTop+Math.random()*(100-myTop-myBot);tries++;}while(Math.hypot((nx-b.bx)*fr.width,(ny-b.by)*fr.height)<Math.min(fr.width,fr.height)*.3&&tries<14);
  b.warping=true;
+ try{window.taBossBgWarp&&taBossBgWarp();}catch(_){}   // 背景も混線とともに別の景色へ（音なし）
  // 消える：走査線と色ずれをまとい、ちらつきながら横に裂けて薄れていく
  w.classList.add('ta-boss-holo');
  const slice=()=>{const t=Math.random()*70,h=8+Math.random()*30;return `inset(${t.toFixed(0)}% 0 ${Math.max(0,100-t-h).toFixed(0)}% 0)`;};
@@ -16546,6 +16547,77 @@ html.ta-tut.ta-tut-allow-fire .ta-items .ta-orb.fire,html.ta-tut.ta-tut-allow-ic
  // 練習中に×ボタンで終えたときも後片付けする
  setInterval(()=>{if(T.on&&T.step>=0&&!taRunning&&!taStarting)finish();},500);
  window.taTutorialStart=begin;window.taTutorialStop=()=>finish();
+})();
+</script>
+<style id="ta-boss-bg-css">
+/* ボス戦中は、背景を最初の夜（夜の書斎）に固定する。連鎖で灯る景色は裏で進んでも、ボスがいる間は見せない（倒すと元の景色に戻る） */
+:root.ta-boss-bg #viewMain#viewMain>.hero>picture.ta-bg-picture:not(.ta-dark-start),:root.ta-boss-bg #viewMain#viewMain>.hero>.ta-stage9-void{opacity:0!important;transition:opacity 1.2s ease-in-out!important}
+:root.ta-boss-bg #viewMain#viewMain>.hero>picture.ta-bg-picture.ta-dark-start{opacity:1!important}
+/* 混線：ボスのテレポートに合わせて、新しい景色が帯に切れて横にずれながら映り、入れ替わる。動かすのは位置と透明度だけ（描き直しなし） */
+#viewMain>.hero>.ta-bg-glitch{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit;visibility:hidden}
+#viewMain>.hero>.ta-bg-glitch.on{visibility:visible}
+#viewMain>.hero>.ta-bg-glitch>i{position:absolute;left:-16px;right:-16px;overflow:hidden;opacity:0;display:block}
+#viewMain>.hero>.ta-bg-glitch>i>img{position:absolute;left:16px;right:auto;bottom:auto;display:block;object-fit:cover;object-position:center center;max-width:none;opacity:1!important;transform:none!important;transition:none!important;filter:none!important}   /* .hero img の「薄く入る・少し拡大」を打ち消し、背景の絵と同じ位置・大きさにそろえる */
+/* 色ずれ：帯の端に赤と水色のにじみ（帯ごとに固定の絵なので、出し入れしても描き直さない） */
+#viewMain>.hero>.ta-bg-glitch>i.r::after,#viewMain>.hero>.ta-bg-glitch>i.c::after{content:"";position:absolute;inset:0;pointer-events:none}
+#viewMain>.hero>.ta-bg-glitch>i.r::after{background:linear-gradient(90deg,rgba(255,60,140,.30),rgba(255,60,140,0) 18%,rgba(255,60,140,0) 82%,rgba(255,60,140,.22))}
+#viewMain>.hero>.ta-bg-glitch>i.c::after{background:linear-gradient(90deg,rgba(60,230,255,.24),rgba(60,230,255,0) 22%,rgba(60,230,255,0) 78%,rgba(60,230,255,.30))}
+/* 走査線（固定の縞を重ねるだけ） */
+#viewMain>.hero>.ta-bg-glitch::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:repeating-linear-gradient(0deg,rgba(190,230,255,.16) 0 1px,transparent 1px 3px)}
+#viewMain>.hero>.ta-bg-glitch.scan::after{opacity:1}
+/* 切り替わって残った景色（専用の板に載せて、演出が出入りしても描き直さない）。その間は下の夜の書斎を描かない */
+#viewMain>.hero>.ta-bg-glitch>img.ta-bg-glitch-cur{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center;max-width:none;opacity:0!important;transform:none!important;transition:none!important;filter:none!important}
+#viewMain>.hero>.ta-bg-glitch.held>img.ta-bg-glitch-cur{opacity:1!important;will-change:transform}
+:root.ta-boss-bg.ta-boss-bg-alt #viewMain#viewMain>.hero>picture.ta-bg-picture.ta-dark-start{visibility:hidden!important}
+</style>
+<script id="ta-boss-bg">
+// ボス戦の背景：最初は最初の夜（夜の書斎）。ボスがテレポートするたびに、ホログラムの混線とともに別の景色へ切り替わり、そのまま残る（戻らない）。
+// ボスが消えていく間に新しい景色が帯に切れてちらつき、ボスが現れる瞬間に入れ替わって落ち着く。音は鳴らさない。
+// 帯に切った景色を横にずらす・出し入れするだけ（位置と透明度）なので描き直しは起きない。切り替わった景色は専用の板に載せる。
+(function(){
+ const root=document.documentElement;const hero=document.querySelector('#viewMain>.hero');if(!hero)return;
+ // 映す景色：同じ書斎の「別の時」。夜の書斎に近すぎる灯りの書斎・流星の夜は外し、燃える城（赤い空）と燃えた後（荒野の月）は多めに
+ const W8={'red_sky_castle':3,'wasteland_moon':3,'lantern_study':0,'meteor_night':0};
+ const srcs=[...hero.querySelectorAll(':scope>picture.ta-bg-picture img')].map(im=>im.getAttribute('src')).filter(Boolean)
+  .flatMap(u=>{const k=(u.split('/').pop()||'').split('.')[0];const n=k in W8?W8[k]:1;return Array(n).fill(u);});
+ const baseSrc=(hero.querySelector(':scope>picture.ta-bg-picture.ta-dark-start img')||{}).getAttribute?.('src')||null;
+ if(srcs.length<2)return;
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ const N=9;let box=null,cur=null,strips=[],imgs=[],timers=[],curSrc=null,nextSrc=null,nextReady=null;
+ const inBoss=()=>typeof taBoss!=='undefined'&&!!taBoss&&root.dataset.yura==='black';
+ function build(){if(box&&box.isConnected)return;box=document.createElement('div');box.className='ta-bg-glitch';box.setAttribute('aria-hidden','true');
+  cur=document.createElement('img');cur.className='ta-bg-glitch-cur';cur.alt='';box.appendChild(cur);
+  strips=[];imgs=[];for(let i=0;i<N;i++){const st=document.createElement('i');const im=document.createElement('img');im.alt='';st.appendChild(im);box.appendChild(st);strips.push(st);imgs.push(im);}
+  const pics=hero.querySelectorAll(':scope>picture.ta-bg-picture');pics[pics.length-1].after(box);}   // 景色のすぐ上・言葉や演出の下
+ // 次の景色を先に読んでおく（切り替わる瞬間に絵が欠けないように）
+ function prepare(){const now=curSrc||baseSrc;let u,g=0;do{u=srcs[Math.floor(Math.random()*srcs.length)];}while(u===now&&++g<30);nextSrc=u;
+  build();imgs.forEach(im=>{if(im.getAttribute('src')!==u)im.src=u;});nextReady=imgs[0].decode?imgs[0].decode().catch(()=>{}):Promise.resolve();}
+ function layout(){const W=hero.clientWidth,H=hero.clientHeight;if(!W||!H)return false;
+  let cuts=[0];for(let i=1;i<N;i++)cuts.push(Math.random());cuts.push(1);cuts.sort((a,b)=>a-b);   // 細い帯と太い帯をまぜる
+  strips.forEach((st,i)=>{const y=Math.round(cuts[i]*H),h=Math.max(2,Math.round(cuts[i+1]*H)-y);st.style.top=y+'px';st.style.height=h+'px';st.className=i%3===0?'r':i%3===1?'c':'';
+   const im=imgs[i];im.style.width=W+'px';im.style.height=H+'px';im.style.top=(-y)+'px';});return true;}
+ const show=(sel,amp)=>strips.forEach((st,i)=>{const on=sel(i);st.style.opacity=on?(on===true?'1':String(on)):'0';st.style.transform=on?`translate3d(${((Math.random()*2-1)*amp).toFixed(1)}px,0,0)`:'';});
+ const clearT=()=>{timers.forEach(clearTimeout);timers=[];};
+ function settle(src){   // 新しい景色を、そのまま残る背景にする
+  build();cur.src=src;curSrc=src;box.classList.add('on','held');box.classList.remove('scan');root.classList.add('ta-boss-bg-alt');show(()=>false,0);}
+ function reset(){clearT();curSrc=null;root.classList.remove('ta-boss-bg-alt');if(box){box.classList.remove('on','held','scan');show(()=>false,0);cur.removeAttribute('src');}}
+ // テレポートの始まりに呼ばれる（ボスが消える約0.52秒 → 0.54秒後に別の場所へ現れる）
+ function warp(){if(!inBoss())return;build();clearT();
+  const src=nextSrc||srcs[0];
+  if(reduce.matches||!layout()){timers.push(setTimeout(()=>{if(inBoss()){settle(src);prepare();}},540));return;}   // 動きを減らす設定では、現れる瞬間にそのまま切り替えるだけ
+  const pick=n=>{const set=new Set();while(set.size<n)set.add(Math.floor(Math.random()*N));return i=>set.has(i);};
+  // コマ割り [そのコマを始める時刻ms, 内容]。消えていく間は新しい景色が帯でちらつき、現れる瞬間（540ms）に入れ替わる
+  const seq=[
+   [0,()=>show(pick(2),12)],[90,()=>show(()=>false,0)],[170,()=>show(pick(3),16)],[250,()=>show(pick(1),22)],
+   [320,()=>show(pick(4),10)],[410,()=>show(()=>false,0)],[460,()=>show(pick(5),14)],
+   [540,()=>show(i=>i===2||i===6?.85:true,4)],[650,()=>show(pick(6),9)],[720,()=>show(i=>i!==4?true:.8,3)],
+   [800,()=>{settle(src);prepare();}]];
+  box.classList.add('on','scan');
+  for(const [t,f] of seq)timers.push(setTimeout(()=>{if(!inBoss()){reset();return;}f();},t));
+ }
+ window.taBossBgWarp=()=>{try{warp();}catch(_){}};
+ // ボスの登場・退場を見張る（0.4秒ごと。重い処理はしない）
+ let was=false;setInterval(()=>{const now=inBoss();if(now===was)return;was=now;root.classList.toggle('ta-boss-bg',now);if(now){reset();prepare();}else reset();},400);
 })();
 </script>
 <style id="ta-bg-cover-css">#viewMain>.hero>picture.ta-bg-picture.ta-bg-covered{visibility:hidden!important}
