@@ -1,6 +1,14 @@
 <!doctype html>
 <html lang="ja">
 <head>
+<script id="ta-viewport-cache">
+// 負荷対策：画面の幅・高さ（innerWidth / innerHeight）は、読むだけで画面全体の配置計算をその場で強いる。
+// 毎コマの演出で何度も読んでいたので、大きさが変わったとき（resize・回転・アドレスバーの出入り）だけ読み直して覚えておく。
+(function(){let w=0,h=0,ok=false;const up=()=>{w=window.innerWidth;h=window.innerHeight;ok=w>0&&h>0;};
+ window.addEventListener('resize',up,true);window.addEventListener('orientationchange',up,true);
+ try{if(window.visualViewport)window.visualViewport.addEventListener('resize',up);}catch(_){}
+ window.taVW=()=>{if(!ok)up();return w;};window.taVH=()=>{if(!ok)up();return h;};})();
+</script>
 <script id="ta-media-release">
 // Android のロック画面・通知に再生カードが残るのを防ぐ。一時停止しただけの音声要素でもカードは残るため、
 // 止まってしばらく経った音声要素や、画面を離れたときの音声要素は、中身（src）をいったん外して解放する。
@@ -5092,7 +5100,7 @@ const taCenturyDust=(()=>{
     }
     if(!canvas.isConnected)document.body.appendChild(canvas);
     // 描画領域はCSSピクセルに統一。毎回の高DPI画像生成を避ける。
-    const w=Math.max(1,window.innerWidth),h=Math.max(1,window.innerHeight);
+    const w=Math.max(1,taVW()),h=Math.max(1,taVH());
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     // 見た目の大きさも中身と同じにする（スマホでは 100vh が見えている高さより大きく、縦に引き伸ばされるため）
     if(canvas.style.height!==h+'px'){canvas.style.width=w+'px';canvas.style.height=h+'px';}
@@ -6292,7 +6300,7 @@ function stopVeil(on, src){
   const visualClock = window.taGetClockVisualCenter?.();
   if(on && visualClock)taClockVeilCenter={...visualClock};
   const center = taClockVeilCenter || visualClock;
-  const x = center ? center.x : c.left + c.width/2, y = center ? center.y : c.top + c.height/2, R = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 4;
+  const x = center ? center.x : c.left + c.width/2, y = center ? center.y : c.top + c.height/2, R = Math.ceil(Math.hypot(Math.max(x, taVW() - x), Math.max(y, taVH() - y))) + 4;
   const small = `circle(0px at ${x}px ${y}px)`, big = `circle(${R}px at ${x}px ${y}px)`;
   if(on){
     if(!v){ v = document.createElement("div"); v.className = "stopveil"; document.body.append(v); }
@@ -6814,7 +6822,7 @@ function enterVoid(abyss, vp, onDone){
     vp.add(5, x, y);                      // 一文オーブと同じデザインのオーブが、単語→違和感ポイントへ飛ぶ（1単語=5点、+Nは着弾時にポイント側で出す）
     const nowt = Date.now(); if(nowt - (enterVoid._snd || 0) > 70){ sfx.sharan(); enterVoid._snd = nowt; }   // なぞり連続時は音を間引く
   };
-  const vpOverlap = (px, py) => { const r = vp.rect(), x = px/100 * innerWidth, y = py/100 * innerHeight, m = 70; return x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m; };
+  const vpOverlap = (px, py) => { const r = vp.rect(), x = px/100 * taVW(), y = py/100 * taVH(), m = 70; return x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m; };
   const spawnOne = () => {
     if(!live || !abyss.isConnected) return;
     const w = document.createElement("button");
@@ -6935,7 +6943,7 @@ function shatter(src){
       if(dist < 1){ const a = R() * Math.PI * 2; dx = Math.cos(a); dy = Math.sin(a); } else { dx /= dist; dy /= dist; }
       const near = Math.max(0, 1 - dist / far), spread = (R() - .5) * .5, ca = Math.cos(spread), sa = Math.sin(spread);
       const ux = dx * ca - dy * sa, uy = dx * sa + dy * ca;
-      const travel = (Math.max(innerWidth, innerHeight) * (.32 + R() * .36)) * (.6 + near * .6);
+      const travel = (Math.max(taVW(), taVH()) * (.32 + R() * .36)) * (.6 + near * .6);
       // 手前へは視点を越えない範囲で（遠近の距離1000に対して最大およそ半分まで）
       const z = near > .3 ? 140 + R() * 340 * near : -160 + R() * 220, grav = 120 + R() * 220;
       const rx = (R() - .5) * (220 + near * 520), ry = (R() - .5) * (220 + near * 520), rz = (R() - .5) * (160 + near * 300);
@@ -9444,7 +9452,7 @@ function pageIn(){
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(reduce || !slip.animate){ return; }
   const r = slip.getBoundingClientRect();
-  if(r.bottom < 0 || r.top > innerHeight){ return; }
+  if(r.bottom < 0 || r.top > taVH()){ return; }
   const L = document.createElement("div"); L.className = "turnlayer";
   L.style.perspectiveOrigin = (r.left + r.width*.35) + "px " + (r.top + r.height/2) + "px";
   const box = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
@@ -12367,8 +12375,8 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
   if(!paintedClock)return null;
   const fr=field.getBoundingClientRect(),hr=hero.getBoundingClientRect();
   const er=canvas.getBoundingClientRect();
-  const fxX=er.left+(hr.left+paintedClock.x)*er.width/(window.innerWidth||1);
-  const fxY=er.top+(hr.top+paintedClock.y)*er.height/(window.innerHeight||1);
+  const fxX=er.left+(hr.left+paintedClock.x)*er.width/(taVW()||1);
+  const fxY=er.top+(hr.top+paintedClock.y)*er.height/(taVH()||1);
   const cr=clockCanvas.getBoundingClientRect();
   // drawCompletedClock paints at (fx - field origin), then the clock canvas
   // maps that local coordinate to its own screen rectangle.
@@ -12456,8 +12464,8 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
   // canvas, not an assumed viewport origin. On mobile the fixed FX layer can
   // have a different visual offset from the viewport coordinate system.
   const elementalRect=canvas.getBoundingClientRect();
-  const scaleFXx=elementalRect.width/(window.innerWidth||elementalRect.width||1);
-  const scaleFXy=elementalRect.height/(window.innerHeight||elementalRect.height||1);
+  const scaleFXx=elementalRect.width/(taVW()||elementalRect.width||1);
+  const scaleFXy=elementalRect.height/(taVH()||elementalRect.height||1);
   const scaleClockX=fr.width/(cw||1),scaleClockY=fr.height/(ch||1);
   const actualX=elementalRect.left+(hr.left+d.x)*scaleFXx;
   const actualY=elementalRect.top+(hr.top+d.y)*scaleFXy;
@@ -13688,7 +13696,7 @@ const __ta100Start=window.__ta100Profile.start();try {
  //   （1〜3秒の斬線の長さは、その回で言霊を消す円の大きさに合わせる）／3.2秒：十字の斬線が画面の端まで走り、切り口がずれて光る
  //   Lv5：最後の延長のあいだ、十字の切り口が残り火のように光り続ける
  function taDrawCrossSlash(b,t){
-  const S=taMobileFx?.78:1,FULL=Math.hypot(innerWidth,innerHeight);
+  const S=taMobileFx?.78:1,FULL=Math.hypot(taVW(),taVH());
   const col=d=>d.type==='fire'?['rgba(255,110,55,.55)','#ffd2a6']:['rgba(80,180,255,.55)','#cdeeff'];
   // 刃：中心が太く、両端が鋭い。start〜cur まで伸びていく
   const blade=(d,L,prog,fade,core)=>{
@@ -13959,8 +13967,8 @@ taBorderGlow(g);if(g.type==='summon'){if(!taGreenTouchesInfinity(g.points))summo
    // hero.left/top directly (which can differ after responsive scaling).
    const hr=hero.getBoundingClientRect();
    const er=canvas.getBoundingClientRect();
-   const eclipseX=er.left+(hr.left+center.x)*er.width/(window.innerWidth||1);
-   const eclipseY=er.top+(hr.top+center.y)*er.height/(window.innerHeight||1);
+   const eclipseX=er.left+(hr.left+center.x)*er.width/(taVW()||1);
+   const eclipseY=er.top+(hr.top+center.y)*er.height/(taVH()||1);
    pullAll(eclipseX,eclipseY,null,true,g.type);
  }else if(isTap&&!soumatouTap&&(!clockDial||clockDial.type!==g.type)){clockDialFx(pts[0],g.type)}
  // 文字を消せる範囲（紅・蒼共通）：Lv1・2は従来どおり、Lv3から1段ごとに少しずつ広げる。見た目の演出は変えない。
@@ -14621,7 +14629,7 @@ const __ta100Start=window.__ta100Profile.start();try {
   if(now-lastFxPaint<targetMs){scheduleFxIdle(Math.max(8,Math.ceil(targetMs-(now-lastFxPaint))));return;}
   lastFxPaint=now;fxWasDrawing=true;window.__taFxPaintAt=now;const taPaintStart=taPerfEnabled?performance.now():0;
   const dt=Math.min(.05,(now-last)/1000);last=now;
- const rect=hero.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,taMobileFx?1:(crossBursts.length?1.25:2)),vw=window.innerWidth,vh=window.innerHeight,cw=Math.max(1,Math.round(vw*dpr)),ch=Math.max(1,Math.round(vh*dpr));if(canvas.style.height!==vh+'px'){canvas.style.width=vw+'px';canvas.style.height=vh+'px';}if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}taFxSchedulerStats.canvasPixels=cw*ch;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,vw,vh);ctx.translate(rect.left,rect.top);drawCompletedClock(now);renderSummons(now);
+ const rect=hero.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,taMobileFx?1:(crossBursts.length?1.25:2)),vw=taVW(),vh=taVH(),cw=Math.max(1,Math.round(vw*dpr)),ch=Math.max(1,Math.round(vh*dpr));if(canvas.style.height!==vh+'px'){canvas.style.width=vw+'px';canvas.style.height=vh+'px';}if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}taFxSchedulerStats.canvasPixels=cw*ch;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,vw,vh);ctx.translate(rect.left,rect.top);drawCompletedClock(now);renderSummons(now);
  if(gesture&&performance.now()-gesture.started>=GESTURE_MAX_MS){const g=gesture;gesture=null;makeTrace(g)}
  const paused=false; // Elemental traces remain active during time-stop.
 
@@ -16188,6 +16196,10 @@ html.ta-night-bonus #viewMain>.hero #combo .cpause{background:transparent!import
  background:linear-gradient(105deg,transparent 0 38%,rgba(255,255,255,.85) 47%,rgba(255,255,255,.95) 50%,transparent 60%) no-repeat;
  background-size:260% 100%;background-position:160% 0;animation:taMetalSheen 3.4s ease-in-out infinite;animation-delay:var(--ta-metal-delay,0s)}
 @keyframes taMetalSheen{0%,62%{background-position:160% 0}86%,100%{background-position:-60% 0}}
+/* 負荷対策：光の筋は、言葉の板を毎コマ塗り直す（背景位置の動き）のではなく、幅の広い光の帯を横に滑らせる（transform）。
+   動きは同じ（帯の幅は板の2.6倍、背景位置 160%→-60% と同じ位置を通る）。爆弾発言（熾火の光）とボス（別の飾り）はそのまま */
+html:not(.ta-lowfx) #viewMain .drift .word.ta-metal:not(.bomb):not(.ta-boss):not(.got)::after{inset:0 auto 0 0;width:260%;background-size:100% 100%;background-position:0 0;animation-name:taMetalSheenT;transform:translateX(-98.4615%)}
+@keyframes taMetalSheenT{0%,62%{transform:translateX(-98.4615%)}86%,100%{transform:translateX(36.9231%)}}
 /* HP3：金（真鍮） */
 #viewMain .drift .word.ta-metal.ta-metal-gold:not(.got){
  --m-face:linear-gradient(180deg,#fff6d6 0%,#f3d68a 16%,#d4a945 42%,#a87c22 50%,#d2a644 62%,#f2d78e 86%,#fff3cf 100%);
