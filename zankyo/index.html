@@ -9,6 +9,26 @@
  try{if(window.visualViewport)window.visualViewport.addEventListener('resize',up);}catch(_){}
  window.taVW=()=>{if(!ok)up();return w;};window.taVH=()=>{if(!ok)up();return h;};})();
 </script>
+<script id="ta-fx-gate">
+// 負荷対策：同じ種類の大きな光・火花が同時に出すぎないようにする（ボス戦の猛攻で何重にも重なると、描き直しとGPUのメモリが一気に増えて背景が欠ける）。
+// 数は「いつ消えるか」で数える。途中で消されても数が残り続けることはない（時間がたてば自然に空く）
+(function(){const live=Object.create(null);
+ window.taFxRoom=(kind,want,cap,ms)=>{const now=performance.now();const L=(live[kind]||[]).filter(t=>t>now);const k=Math.max(0,Math.min(want,cap-L.length));for(let i=0;i<k;i++)L.push(now+ms);live[kind]=L;return k;};
+ // 遊び場全体を照らす光（hero-flash）は1枚だけ。光っている最中に次が来たら、その1枚を新しい位置・色で、今の明るさから光らせ直す
+ let hf=null,hfAnim=null,hfKeys=null;
+ // 今の明るさは、進み具合と節目の値から計算する（見た目を読むと、その場で再計算が起きて重い）
+ const curOp=()=>{try{const pr=hfAnim.effect.getComputedTiming().progress;if(pr==null||!hfKeys)return 0;const n=hfKeys.length;const off=hfKeys.map((k,i)=>k.offset!=null?k.offset:i/(n-1));
+  for(let i=1;i<n;i++)if(pr<=off[i]){const a=off[i-1],z=off[i];const t=z>a?(pr-a)/(z-a):1;return (hfKeys[i-1].opacity||0)+((hfKeys[i].opacity||0)-(hfKeys[i-1].opacity||0))*t;}
+  return hfKeys[n-1].opacity||0;}catch(_){return 0;}};
+ window.taHeroFlash=(hero,cls,fx,fy,keys,opts)=>{if(!hero)return null;let from=0;
+  if(hf&&hf.isConnected&&hf.parentNode===hero&&hfAnim&&hfAnim.playState==='running'){from=curOp();try{hfAnim.cancel();}catch(_){}}
+  else{if(hf&&hf.isConnected)hf.remove();hf=document.createElement('div');hero.append(hf);}
+  hf.className='hero-flash'+(cls?' '+cls:'');hf.style.setProperty('--fx',fx+'px');hf.style.setProperty('--fy',fy+'px');
+  const k=keys.map(x=>Object.assign({},x));if(from>(k[0].opacity||0))k[0].opacity=from;   // 光の途中で暗く落ちないように
+  const o=Object.assign({},opts);if(from>0)o.delay=0;
+  const a=hf.animate(k,o);hfAnim=a;hfKeys=k;const me=hf;a.onfinish=()=>{if(hfAnim===a){hfAnim=null;me.remove();if(hf===me)hf=null;}};return a;};
+})();
+</script>
 <script id="ta-media-release">
 // Android のロック画面・通知に再生カードが残るのを防ぐ。一時停止しただけの音声要素でもカードは残るため、
 // 止まってしばらく経った音声要素や、画面を離れたときの音声要素は、中身（src）をいったん外して解放する。
@@ -5057,9 +5077,8 @@ function gemBurst(r, f, lite, isClock=false){
   // 絵全体が一瞬あたたかく光る
   const hero = document.querySelector(".hero");
   // 軽く済ませたいとき（時間停止の解除）は、絵そのものに効果をかけず、上に光を重ねる
-  if(hero && lite){ const h = hero.getBoundingClientRect(), hf = document.createElement("div"); hf.className = "hero-flash";
-    hf.style.setProperty("--fx", (cx - h.left) + "px"); hf.style.setProperty("--fy", (cy - h.top) + "px"); hero.append(hf);
-    hf.animate([{opacity:0},{opacity:.45, offset:.3},{opacity:0}], {duration:1100, delay:250, easing:"ease-out", fill:"both"}).onfinish = () => hf.remove(); }
+  if(hero && lite){ const h = hero.getBoundingClientRect();
+    taHeroFlash(hero, "", cx - h.left, cy - h.top, [{opacity:0},{opacity:.45, offset:.3},{opacity:0}], {duration:1100, delay:250, easing:"ease-out", fill:"both"}); }
   else if(hero) hero.animate([{filter:"brightness(1)"},{filter:"brightness(1.35) saturate(1.15)", offset:.3},{filter:"brightness(1)"}], {duration:1100, delay:250, easing:"ease-out"});
 }
 // 霧：言葉のあった場所に、淡くぼやけた靄の粒をいくつか生み、広がりながら消す
@@ -5285,7 +5304,7 @@ function comboBurst(n){
     {transform:`scale(${tier === 3 ? 2 : tier === 2 ? 1.6 : 1.5})`,offset:.34},
     {transform:"scale(1)",offset:1}
   ],{duration:tier===3?650:420,easing:"cubic-bezier(.16,.8,.25,1)"});
-  const count = tier === 3 ? 0 : tier === 2 ? 12 : 8;
+  const count = taFxRoom("spark", tier === 3 ? 0 : tier === 2 ? 12 : 8, 32, 580);   // 火花は画面全体で同時に32粒まで（爆弾の火花と共通）
   for(let i=0;i<count;i++){
     const a=2*Math.PI*i/count+(Math.random()-.5)*.2;
     const dist=(tier===3?112:tier===2?51:39)*(0.8+Math.random()*.4);
@@ -7215,8 +7234,7 @@ function taBossDefeat(){
      a.onfinish=()=>w.remove();});}catch(_){}
    try{window.taSongUnlock&&taSongUnlock(TA_LAST_NIGHT);}catch(_){}   // 最後の夜をクリア
    setTimeout(()=>{if(taRunning&&window.taEndRoll)taEndRoll.start({final:true});},4600);}
-  const msg=document.createElement('div');msg.className='ta-boss-down';msg.textContent='答えはない、を越えた';document.querySelector('#viewMain>.hero')?.append(msg);
-  msg.animate([{opacity:0,scale:1.4,filter:'blur(4px)'},{opacity:1,scale:1,filter:'blur(0)',offset:.25},{opacity:1,offset:.75},{opacity:0}],{duration:2600,easing:'ease-out',fill:'forwards'}).onfinish=()=>msg.remove();
+  // 撃破のときの「答えはない、を越えた」の文字は出さない（演出だけで見せる）
   const fld=$("drift");fld.animate([{translate:'0 0'},{translate:'6px -4px'},{translate:'-5px 3px'},{translate:'2px -1px'},{translate:'0 0'}],{duration:420});
   b.ui.classList.add('down');setTimeout(()=>b.ui.remove(),1400);
 }
@@ -7860,19 +7878,22 @@ function taBombExplode(x, y, self, chained=false){
     // 広がる大きさは爆発の範囲（R）に合わせる。誘爆が重なるときは、採集エリアを照らす光と2本目の輪を省く
     {
       const S = (R * 2) / 40;   // 40px の光を、範囲の直径まで広げる倍率
-      const f = document.createElement("span"); f.className = "vx-flash ta-bomb-red"; f.style.left = x + "px"; f.style.top = y + "px"; document.body.append(f);
-      f.animate([{transform:"scale(.6)", opacity:1},{transform:`scale(${(S*.85).toFixed(2)})`, opacity:.92, offset:.35},{transform:`scale(${(S*1.3).toFixed(2)})`, opacity:0}], {duration:820, easing:"cubic-bezier(.2,.7,.3,1)", fill:"forwards"}).onfinish = () => f.remove();
-      (crowd ? [0] : [0, 130]).forEach(d => { const r = document.createElement("span"); r.className = "vx-ring ta-bomb-red"; r.style.left = x + "px"; r.style.top = y + "px"; document.body.append(r);
+      // 同時に広がる大きな光は2つまで・輪は4本まで（vortexFlash と共通の枠）
+      if(taFxRoom("vxflash", 1, 2, 820)){ const f = document.createElement("span"); f.className = "vx-flash ta-bomb-red"; f.style.left = x + "px"; f.style.top = y + "px"; document.body.append(f);
+      f.animate([{transform:"scale(.6)", opacity:1},{transform:`scale(${(S*.85).toFixed(2)})`, opacity:.92, offset:.35},{transform:`scale(${(S*1.3).toFixed(2)})`, opacity:0}], {duration:820, easing:"cubic-bezier(.2,.7,.3,1)", fill:"forwards"}).onfinish = () => f.remove(); }
+      const rings = crowd ? [0] : [0, 130];
+      rings.slice(0, taFxRoom("vxring", rings.length, 4, 900)).forEach(d => { const r = document.createElement("span"); r.className = "vx-ring ta-bomb-red"; r.style.left = x + "px"; r.style.top = y + "px"; document.body.append(r);
         r.animate([{transform:"scale(1)", opacity:1},{transform:`scale(${S.toFixed(2)})`, opacity:0}], {duration:760, delay:d, easing:"cubic-bezier(.2,.7,.3,1)", fill:"both"}).onfinish = () => r.remove(); });
       const hero = document.querySelector("#viewMain>.hero");
-      if(hero && !crowd){ const h = hero.getBoundingClientRect(), hf = document.createElement("div"); hf.className = "hero-flash ta-bomb-red";
-        hf.style.setProperty("--fx", (x - h.left) + "px"); hf.style.setProperty("--fy", (y - h.top) + "px"); hero.append(hf);
-        hf.animate([{opacity:0},{opacity:.9, offset:.12},{opacity:0}], {duration:780, easing:"ease-out", fill:"forwards"}).onfinish = () => hf.remove(); }
+      if(hero && !crowd){ const h = hero.getBoundingClientRect();
+        taHeroFlash(hero, "ta-bomb-red", x - h.left, y - h.top, [{opacity:0},{opacity:.9, offset:.12},{opacity:0}], {duration:780, easing:"ease-out", fill:"forwards"}); }
     }
     // 効果が続く1秒のあいだ、範囲の縁がほのかに燃えて残る
-    const zone = document.createElement("span"); zone.className = "ta-bomb-zone"; Object.assign(zone.style,{left:(x-R)+"px",top:(y-R)+"px",width:(R*2)+"px",height:(R*2)+"px"}); document.body.append(zone);
-    zone.animate([{opacity:0},{opacity:.8,offset:.15},{opacity:.55,offset:.7},{opacity:0}],{duration:LINGER+200,easing:"ease-out",fill:"forwards"}).onfinish=()=>zone.remove();
-    const nSp = crowd ? 6 : document.documentElement.classList.contains("ta-lowfx") ? 8 : 16;
+    // 燃え残る範囲の縁は3つまで（それ以上は、すでに燃えている縁で十分見える）
+    if(taFxRoom("bombzone", 1, 3, LINGER + 200)){ const zone = document.createElement("span"); zone.className = "ta-bomb-zone"; Object.assign(zone.style,{left:(x-R)+"px",top:(y-R)+"px",width:(R*2)+"px",height:(R*2)+"px"}); document.body.append(zone);
+    zone.animate([{opacity:0},{opacity:.8,offset:.15},{opacity:.55,offset:.7},{opacity:0}],{duration:LINGER+200,easing:"ease-out",fill:"forwards"}).onfinish=()=>zone.remove(); }
+    // 火花は、画面全体で同時に32粒まで（爆弾が重なったときだけ減る）
+    const nSp = taFxRoom("spark", crowd ? 6 : document.documentElement.classList.contains("ta-lowfx") ? 8 : 16, 32, 660);
     for(let i=0;i<nSp;i++){ const a = Math.random()*Math.PI*2, d = R*(.45+Math.random()*.6), sp = document.createElement("span"); sp.className = "ta-bomb-spark"; sp.style.left = x + "px"; sp.style.top = y + "px"; document.body.append(sp);
       sp.animate([{transform:"translate(0,0) scale(1)",opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+14}px) scale(.3)`,opacity:0}],{duration:420+Math.random()*220,easing:"cubic-bezier(.1,.7,.3,1)",fill:"forwards"}).onfinish=()=>sp.remove(); }
     if(!(typeof taTouchDevice!=='undefined' && taTouchDevice)) field.animate([{transform:"translate(0,0)"},{transform:"translate(3px,-2px)"},{transform:"translate(-2px,2px)"},{transform:"translate(0,0)"}],{duration:200,easing:"ease-out"});
@@ -8440,14 +8461,14 @@ const VX_MAX = 6000;   // 渦の光が満ちるまでの時間
 // 光が満ちきった瞬間：中心から白い閃光が弾け、光の輪が広がり、絵全体が一瞬明るくなる
 function vortexFlash(el){
   const c = el.getBoundingClientRect(), cx = c.left + c.width/2, cy = c.top + c.height/2;
-  const f = document.createElement("span"); f.className = "vx-flash"; f.style.left = cx + "px"; f.style.top = cy + "px"; document.body.append(f);
-  f.animate([{transform:"scale(.6)", opacity:1},{transform:"scale(9)", opacity:.9, offset:.35},{transform:"scale(14)", opacity:0}], {duration:900, easing:"cubic-bezier(.2,.7,.3,1)", fill:"forwards"}).onfinish = () => f.remove();
-  [0, 140].forEach(d => { const r = document.createElement("span"); r.className = "vx-ring"; r.style.left = cx + "px"; r.style.top = cy + "px"; document.body.append(r);
+  // 同時に広がる大きな光は2つまで・輪は4本まで（それ以上重なっても見え方はほぼ変わらず、重さだけ増えるため）
+  if(taFxRoom("vxflash", 1, 2, 900)){ const f = document.createElement("span"); f.className = "vx-flash"; f.style.left = cx + "px"; f.style.top = cy + "px"; document.body.append(f);
+  f.animate([{transform:"scale(.6)", opacity:1},{transform:"scale(9)", opacity:.9, offset:.35},{transform:"scale(14)", opacity:0}], {duration:900, easing:"cubic-bezier(.2,.7,.3,1)", fill:"forwards"}).onfinish = () => f.remove(); }
+  [0, 140].slice(0, taFxRoom("vxring", 2, 4, 1040)).forEach(d => { const r = document.createElement("span"); r.className = "vx-ring"; r.style.left = cx + "px"; r.style.top = cy + "px"; document.body.append(r);
     r.animate([{transform:"scale(1)", opacity:1},{transform:"scale(10)", opacity:0}], {duration:900, delay:d, easing:"cubic-bezier(.2,.7,.3,1)", fill:"both"}).onfinish = () => r.remove(); });
   const hero = document.querySelector(".hero");
-  if(hero){ const h = hero.getBoundingClientRect(), hf = document.createElement("div"); hf.className = "hero-flash";
-    hf.style.setProperty("--fx", (cx - h.left) + "px"); hf.style.setProperty("--fy", (cy - h.top) + "px"); hero.append(hf);
-    hf.animate([{opacity:0},{opacity:1, offset:.12},{opacity:0}], {duration:850, easing:"ease-out", fill:"forwards"}).onfinish = () => hf.remove(); }
+  if(hero){ const h = hero.getBoundingClientRect();
+    taHeroFlash(hero, "", cx - h.left, cy - h.top, [{opacity:0},{opacity:1, offset:.12},{opacity:0}], {duration:850, easing:"ease-out", fill:"forwards"}); }
   sfx.burst();
 }
 let vxState = null;   // {el, n, pend, timer, t0}
@@ -14634,7 +14655,7 @@ const __ta100Start=window.__ta100Profile.start();try {
   if(now-lastFxPaint<targetMs){scheduleFxIdle(Math.max(8,Math.ceil(targetMs-(now-lastFxPaint))));return;}
   lastFxPaint=now;fxWasDrawing=true;if(canvas.style.display)canvas.style.display='';window.__taFxPaintAt=now;const taPaintStart=taPerfEnabled?performance.now():0;
   const dt=Math.min(.05,(now-last)/1000);last=now;
- const rect=hero.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,taMobileFx?1:(crossBursts.length?1.25:2)),vw=taVW(),vh=taVH(),cw=Math.max(1,Math.round(vw*dpr)),ch=Math.max(1,Math.round(vh*dpr));if(canvas.style.height!==vh+'px'){canvas.style.width=vw+'px';canvas.style.height=vh+'px';}if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}taFxSchedulerStats.canvasPixels=cw*ch;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,vw,vh);ctx.translate(rect.left,rect.top);drawCompletedClock(now);renderSummons(now);
+ const rect=hero.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,taMobileFx?(crossBursts.length?.75:1):(crossBursts.length?1.25:2)),vw=taVW(),vh=taVH(),cw=Math.max(1,Math.round(vw*dpr)),ch=Math.max(1,Math.round(vh*dpr));if(canvas.style.height!==vh+'px'){canvas.style.width=vw+'px';canvas.style.height=vh+'px';}if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}taFxSchedulerStats.canvasPixels=cw*ch;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,vw,vh);ctx.translate(rect.left,rect.top);drawCompletedClock(now);renderSummons(now);
  if(gesture&&performance.now()-gesture.started>=GESTURE_MAX_MS){const g=gesture;gesture=null;makeTrace(g)}
  const paused=false; // Elemental traces remain active during time-stop.
 
@@ -15750,11 +15771,11 @@ window.taV54Report=function(){const p=window.__taV54Perf;return {
  const set=v=>{if(Math.abs(v-shown)<.01&&!(v===0&&shown!==0))return;shown=v;const e=frameEl();if(e){if(v===0&&anim){anim.cancel();anim=null;}e.style.opacity=v.toFixed(3);}};
  // 1回の打撃の光：0→強さ（0.03秒）→ exp(-経過/0.13) で 0.6秒かけて消える（もとの毎コマ計算と同じ曲線を点で写す）
  const KF=[0,.03,.06,.09,.13,.18,.24,.32,.42,.52,.63].map((x,i)=>{const d=x-ATTACK;const e=d<0?(d+ATTACK)/ATTACK:Math.exp(-d/TAU);return {o:i===10?0:e,off:x/.63};});
- let anim=null,next=0;
+ let anim=null,next=0,lastAt=-9,lastStr=0;
  const kick=(at,str,t)=>{const e=frameEl();if(!e)return;shown=-1;e.style.opacity='0';
   // 重なった打撃は、強いほう（ふつうは新しいほう）が勝つ（もとの「大きいほうを採る」と同じ見え方）
-  if(anim&&anim.playState==='running'){const cur=+getComputedStyle(e).opacity||0;if(cur>str*.98)return;}
-  if(anim)anim.cancel();
+  if(anim&&anim.playState==='running'){const d=t-lastAt;const cur=lastStr*(d<0?(d+ATTACK)/ATTACK:Math.exp(-d/TAU));if(cur>str*.98)return;}   // 今の明るさは計算で出す（見た目を読むと、そのたびに再計算が起きる）
+  if(anim)anim.cancel();lastAt=at;lastStr=str;
   anim=e.animate(KF.map(k=>({opacity:+(k.o*str*.9).toFixed(3),offset:+k.off.toFixed(4)})),{duration:630,easing:'linear'});   // 毎コマ計算では頂点の直後しか拾えなかった分、少し控えめにそろえる
   try{anim.currentTime=Math.max(0,(t-(at-ATTACK))*1000);}catch(_){}
   anim.onfinish=()=>{if(anim&&anim.playState==='finished')anim=null;};};
@@ -16576,10 +16597,10 @@ html.ta-tut.ta-tut-allow-fire .ta-items .ta-orb.fire,html.ta-tut.ta-tut-allow-ic
 #viewMain>.hero>.ta-bg-glitch>i>img{position:absolute;left:16px;right:auto;bottom:auto;display:block;object-fit:cover;object-position:center center;max-width:none;opacity:1!important;transform:none!important;transition:none!important;filter:none!important}   /* .hero img の「薄く入る・少し拡大」を打ち消し、背景の絵と同じ位置・大きさにそろえる */
 /* 色ずれ：帯の端に赤と水色のにじみ（帯ごとに固定の絵なので、出し入れしても描き直さない） */
 #viewMain>.hero>.ta-bg-glitch>i.r::after,#viewMain>.hero>.ta-bg-glitch>i.c::after{content:"";position:absolute;inset:0;pointer-events:none}
-#viewMain>.hero>.ta-bg-glitch>i.r::after{background:linear-gradient(90deg,rgba(255,60,140,.30),rgba(255,60,140,0) 18%,rgba(255,60,140,0) 82%,rgba(255,60,140,.22))}
-#viewMain>.hero>.ta-bg-glitch>i.c::after{background:linear-gradient(90deg,rgba(60,230,255,.24),rgba(60,230,255,0) 22%,rgba(60,230,255,0) 78%,rgba(60,230,255,.30))}
+#viewMain>.hero>.ta-bg-glitch>i.r::after{background:linear-gradient(90deg,rgba(255,60,140,.14),rgba(255,60,140,0) 14%,rgba(255,60,140,0) 86%,rgba(255,60,140,.10))}
+#viewMain>.hero>.ta-bg-glitch>i.c::after{background:linear-gradient(90deg,rgba(60,230,255,.11),rgba(60,230,255,0) 16%,rgba(60,230,255,0) 84%,rgba(60,230,255,.14))}
 /* 走査線（固定の縞を重ねるだけ） */
-#viewMain>.hero>.ta-bg-glitch::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:repeating-linear-gradient(0deg,rgba(190,230,255,.16) 0 1px,transparent 1px 3px)}
+#viewMain>.hero>.ta-bg-glitch::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:repeating-linear-gradient(0deg,rgba(190,230,255,.08) 0 1px,transparent 1px 3px)}
 #viewMain>.hero>.ta-bg-glitch.scan::after{opacity:1}
 /* 切り替わって残った景色（専用の板に載せて、演出が出入りしても描き直さない）。その間は下の夜の書斎を描かない */
 #viewMain>.hero>.ta-bg-glitch>img.ta-bg-glitch-cur{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center;max-width:none;opacity:0!important;transform:none!important;transition:none!important;filter:none!important}
@@ -16623,10 +16644,11 @@ html.ta-tut.ta-tut-allow-fire .ta-items .ta-orb.fire,html.ta-tut.ta-tut-allow-ic
   if(reduce.matches||!layout()){timers.push(setTimeout(()=>{if(inBoss()){settle(src);prepare();}},540));return;}   // 動きを減らす設定では、現れる瞬間にそのまま切り替えるだけ
   const pick=n=>{const set=new Set();while(set.size<n)set.add(Math.floor(Math.random()*N));return i=>set.has(i);};
   // コマ割り [そのコマを始める時刻ms, 内容]。消えていく間は新しい景色が帯でちらつき、現れる瞬間（540ms）に入れ替わる
+  // 乱れは控えめに：帯のずれは小さく、うっすら重なってから入れ替わる（チカチカと消える空白のコマは入れない）
+  const soft=(n,op)=>{const f=pick(n);return i=>f(i)?op:false;};
   const seq=[
-   [0,()=>show(pick(2),12)],[90,()=>show(()=>false,0)],[170,()=>show(pick(3),16)],[250,()=>show(pick(1),22)],
-   [320,()=>show(pick(4),10)],[410,()=>show(()=>false,0)],[460,()=>show(pick(5),14)],
-   [540,()=>show(i=>i===2||i===6?.85:true,4)],[650,()=>show(pick(6),9)],[720,()=>show(i=>i!==4?true:.8,3)],
+   [0,()=>show(soft(2,.45),5)],[130,()=>show(soft(3,.55),6)],[260,()=>show(soft(4,.65),5)],
+   [400,()=>show(soft(5,.8),4)],[540,()=>show(i=>i===3?.9:true,2)],[680,()=>show(()=>true,1)],
    [800,()=>{settle(src);prepare();}]];
   box.classList.add('on','scan');
   for(const [t,f] of seq)timers.push(setTimeout(()=>{if(!inBoss()){reset();return;}f();},t));
@@ -16653,7 +16675,8 @@ html.ta-tut.ta-tut-allow-fire .ta-items .ta-orb.fire,html.ta-tut.ta-tut-allow-ic
  const settledOpaque=p=>{const cs=getComputedStyle(p);if(cs.opacity!=='1'||cs.display==='none'||cs.zIndex!=='auto')return false;
   if(p.getAnimations().some(a=>a.playState!=='finished'&&a.playState!=='idle'))return false;   // 薄れ途中・切り替え途中は覆いに数えない
   const im=p.querySelector('img');if(!im||!im.complete||!im.naturalWidth)return false;
-  const r=p.getBoundingClientRect(),h=hero.getBoundingClientRect();return r.width>0&&r.left<=h.left+1&&r.top<=h.top+1&&r.right>=h.right-1&&r.bottom>=h.bottom-1;};
+  // 背景の絵はどれも遊び場いっぱい（inset:0・object-fit:cover）。位置を読むと配置の計算を強いるので、大きさの変わる変形がないことだけ確かめる
+  const tf=cs.transform;return tf==='none'||/^matrix\(1, 0, 0, 1,/.test(tf);};
  function update(){queued=false;
   let top=-1;for(let i=pics.length-1;i>=0;i--){if(settledOpaque(pics[i])){top=i;break;}}
   let keep=top;if(top>0){for(let i=top-1;i>=0;i--){if(op(pics[i])>0){keep=i;break;}}}   // すぐ下で見えている1枚は残す
