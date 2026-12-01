@@ -4762,6 +4762,13 @@ const store = {
   get(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
+// 負荷対策：言葉を拾うたびに変わる記録（最大連鎖・玉の熟練度）は、端末への書き込みを1秒に1回にまとめる。
+// 画面が隠れるとき・閉じるときは、すぐに書き込む（記録は失われない）
+const taLaterStore=(()=>{const pend=new Map();let tid=0;
+  const flush=()=>{tid=0;for(const [k,f] of pend){try{localStorage.setItem(k,f());}catch(_){}}pend.clear();};
+  const now=()=>{if(tid){clearTimeout(tid);}flush();};
+  addEventListener('pagehide',now);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')now();});
+  return {set(k,f){pend.set(k,f);if(!tid)tid=setTimeout(flush,1000);},flush:now};})();
 let mode = store.get("ta-yura-mode","white");
 let read = store.get("ta-yura-read",[]);
 let prog = store.get("ta-yura-prog", {});              // 作品ごとに、何行目まで言葉にしたか（0〜3）
@@ -5443,6 +5450,9 @@ function comboStepBonus(n){
 
   if(reduce || !comboRect.width || !scoreRect.width){taFlashScoreFrame();land();return;}
   const makeWave=(x,y,startScale,endScale,duration,delay,opacity)=>{
+    // 負荷対策：連鎖の輪は同時に3つまで。輪は小さな板を何倍にも広げて見せるので、1つごとに画面いっぱいの重ね描きになる。
+    // 交差爆発の一掃で連鎖の節目が立て続けに来ても、輪が何重にも積み重ならないようにする（得点の入り方は変わらない）
+    if(!taFxRoom('combowave',1,3,duration+delay))return;
     const ring=document.createElement('span');
     ring.className='ta-combo-wave';
     ring.style.left=x+'px';ring.style.top=y+'px';
@@ -6145,7 +6155,7 @@ function bumpCombo(){
   $("combo").classList.remove("ta-skill-grace");
   if(combo>taSessionMaxCombo) taSessionMaxCombo=combo;
   if(window.taStars){window.taStars.track('words');window.taStars.check();}if(typeof taWordMastery!=='undefined')taWordMastery.add(1);
-  if(combo > maxCombo){ maxCombo = combo; store.set("ta-yura-maxcombo", maxCombo); }
+  if(combo > maxCombo){ maxCombo = combo; taLaterStore.set("ta-yura-maxcombo", ()=>JSON.stringify(maxCombo)); }
   const m = comboMult(combo), el = $("combo"), prevX = el.classList.contains("x3") ? 3 : el.classList.contains("x2") ? 2 : 1;
   $("cbn").textContent = combo; $("cbx").textContent = "";
   // Only milestone counts animate; replay even if the next milestone arrives quickly.
@@ -11320,7 +11330,7 @@ const taMastery=(()=>{
  const masteryPendingPulse=new Set();
  function flushMastery(){
   masteryFlushRaf=0;
-  try{localStorage.setItem(KEY,JSON.stringify(xp));}catch(_e){}
+  taLaterStore.set(KEY,()=>JSON.stringify(xp));   // 書き込みは1秒に1回にまとめる
   renderData();
   for(const k of masteryPendingPulse)pulse(k,false);
   masteryPendingPulse.clear();
@@ -13557,7 +13567,8 @@ const __ta100Start=window.__ta100Profile.start();try {
   // Deterministic 60% sampling: six visual pairs out of every ten hits.
   // ボス戦中のスマホは、飛ぶ玉をさらに間引く（10回に3回・同時に24個まで）。得点と時間の入り方は同じ
   const bossLite=taMobileFx&&typeof taBoss!=='undefined'&&!!taBoss;
-  if((n%10)>=(bossLite?3:6) || taCrossFlightActive+2>(bossLite?24:TA_CROSS_MAX_ACTIVE_ORBS))return;
+  // スマホでは、ふだんも少し間引く（10回に5回・同時に32個まで）。得点と時間の入り方は同じ
+  if((n%10)>=(bossLite?3:taMobileFx?5:6) || taCrossFlightActive+2>(bossLite?24:taMobileFx?32:TA_CROSS_MAX_ACTIVE_ORBS))return;
   const wr=position?null:w.getBoundingClientRect(),sx=position?position.x:wr.left+wr.width/2,sy=position?position.y:wr.top+wr.height/2;
   const targets=taCrossTargets();
   for(let i=0;i<2;i++){
