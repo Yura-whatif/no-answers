@@ -13,6 +13,12 @@
 // 負荷対策：同じ種類の大きな光・火花が同時に出すぎないようにする（ボス戦の猛攻で何重にも重なると、描き直しとGPUのメモリが一気に増えて背景が欠ける）。
 // 数は「いつ消えるか」で数える。途中で消されても数が残り続けることはない（時間がたてば自然に空く）
 (function(){const live=Object.create(null);
+ // 本棚の「成長の記録」は、本棚を開いているときだけ書き換える。閉じている間は最新の中身だけ覚えておき、開いたときにまとめて反映する
+ // （言葉を拾うたびに、見えない記録欄を丸ごと作り直していた：交差爆発の一掃で1回に百数十個の部品を何十回も作り直していた）
+ const recPend=new Map();
+ const recApply=(el,html)=>{if(el.__taHtml!==html){el.__taHtml=html;el.innerHTML=html;}};
+ window.taRecordLazy=(el,makeHtml)=>{if(!el)return;let open=false;try{open=typeof libOpen!=='undefined'&&libOpen;}catch(_){}if(open){recPend.delete(el);recApply(el,makeHtml());}else recPend.set(el,makeHtml);};
+ window.taRecordFlush=()=>{for(const [el,f] of recPend){try{recApply(el,f());}catch(_){}}recPend.clear();};
  window.taFxRoom=(kind,want,cap,ms)=>{const now=performance.now();const L=(live[kind]||[]).filter(t=>t>now);const k=Math.max(0,Math.min(want,cap-L.length));for(let i=0;i<k;i++)L.push(now+ms);live[kind]=L;return k;};
  // 遊び場全体を照らす光（hero-flash）は1枚だけ。光っている最中に次が来たら、その1枚を新しい位置・色で、今の明るさから光らせ直す
  let hf=null,hfAnim=null,hfKeys=null;
@@ -9327,7 +9333,7 @@ function setTab(t){
 function showLib(on){
   // 時間が止まっているあいだは本棚へ行けない（本のボタンが小さく首を振る）
   if(on && (taRunning || taStarting || flood || shattering)){ const lb = $("libbtn"); lb.classList.remove("nope"); void lb.offsetWidth; lb.classList.add("nope"); return; }
-  libOpen = on; if(on){track("library", "本棚を開いた");if(sfx.on)sfx.unlock();try{window.taStars?.renderIfDirty();}catch(_){}}
+  libOpen = on; if(on){track("library", "本棚を開いた");if(sfx.on)sfx.unlock();try{window.taStars?.renderIfDirty();}catch(_){}try{window.taRecordFlush?.();}catch(_){}}
   if(on) sfx.bgmStart(); else sfx.bgmStop();
   if(on){
     if(ikanTotal === null){   // 記録が始まる前から遊んでいた人は、これまでの進み具合から見積もる
@@ -11048,7 +11054,7 @@ const taWordMastery=(()=>{
   fill.style.width=(lv===10?100:Math.max(0,Math.min(100,(count-base)/(next-base)*100)))+'%';
   badge.textContent=lv===10?'MAX':'Lv'+lv;
   const record=document.getElementById('taWordMasteryRecord');
-  if(record){const remaining=lv===10?'MAX':(next-count).toLocaleString('ja-JP')+'個';record.innerHTML=`<div class="ta-growth-head"><strong>言霊</strong><b>${lv===10?'MAX':'Lv'+lv+' / 10'}</b></div><div class="ta-growth-track"><i style="width:${lv===10?100:Math.max(0,Math.min(100,(count-base)/(next-base)*100))}%"></i></div><div class="ta-growth-meta"><span>${lv===10?'累計 '+count.toLocaleString('ja-JP')+'個':count.toLocaleString('ja-JP')+' / '+next.toLocaleString('ja-JP')+'個'}</span><span>${lv===10?'MAX':'次まで '+remaining}</span></div><div class="ta-growth-effect">言霊発生数増加・得点増加・時間増加・連鎖猶予増加・白銀玉強化</div>`;}
+  if(record){const remaining=lv===10?'MAX':(next-count).toLocaleString('ja-JP')+'個';taRecordLazy(record,()=>`<div class="ta-growth-head"><strong>言霊</strong><b>${lv===10?'MAX':'Lv'+lv+' / 10'}</b></div><div class="ta-growth-track"><i style="width:${lv===10?100:Math.max(0,Math.min(100,(count-base)/(next-base)*100))}%"></i></div><div class="ta-growth-meta"><span>${lv===10?'累計 '+count.toLocaleString('ja-JP')+'個':count.toLocaleString('ja-JP')+' / '+next.toLocaleString('ja-JP')+'個'}</span><span>${lv===10?'MAX':'次まで '+remaining}</span></div><div class="ta-growth-effect">言霊発生数増加・得点増加・時間増加・連鎖猶予増加・白銀玉強化</div>`);}
  };
  const nextFx=()=>{
   if(fxBusy||!fxQueue.length)return;
@@ -11149,7 +11155,7 @@ const taMastery=(()=>{
   for(const k of Object.keys(xp)){if(!bar.querySelector('.ta-orb.'+(k==='green'?'summon':k)))continue;if(!bar.querySelector('.ta-mastery-'+k)){missing=true;break;}}
   if(missing){render();return;}
   const record=document.getElementById('taOrbMasteryRecord');
-  if(record)taSetHtmlIfChanged(record,taRecordHtml());
+  if(record)taRecordLazy(record,taRecordHtml);   // 本棚を開いているときだけ書き換える
   for(const k of Object.keys(xp)){
    const badge=bar.querySelector('.ta-mastery-'+k);if(!badge)continue;
    // ゲージは次のLvまでの進み具合
@@ -11160,7 +11166,7 @@ const taMastery=(()=>{
  };
  const render=()=>{
   const bar=document.querySelector('#viewMain>.ta-items');if(!bar)return;
-  const record=document.getElementById('taOrbMasteryRecord');if(record)taSetHtmlIfChanged(record,taRecordHtml());
+  const record=document.getElementById('taOrbMasteryRecord');if(record)taRecordLazy(record,taRecordHtml);
   // Yellow orb consumes three stocked silver charges after achievement unlock.
   const thunderCostButton=bar.querySelector('.ta-orb.thunder');
   if(thunderCostButton){
