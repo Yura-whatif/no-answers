@@ -1537,6 +1537,8 @@ header > .hdr-r{grid-column:3;grid-row:1}
 [data-yura="black"] .pen .quill{display:block}
 [data-yura="black"] .pen .body{fill:color-mix(in srgb,var(--ink) 75%,transparent)}
 @keyframes penIdle{0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg) translateY(-1px)}}
+/* 負荷対策：このゲームでは句の欄（#slip>.lines）は常に隠れていて、ペンは見えない。見えないのに揺れ続けて毎コマ再計算を起こしていたので止める */
+#slip>.lines #pen{animation:none!important}
 @keyframes penWrite{0%,100%{transform:rotate(-2deg) translateY(0)}50%{transform:rotate(3deg) translateY(-2px)}}
 .ln.locked p{visibility:hidden}
 .ln.locked:not(.next)::before{content:"";position:absolute;left:0;right:30%;top:50%;height:1px;background:repeating-linear-gradient(to right,var(--line) 0 6px,transparent 6px 11px)}
@@ -3039,11 +3041,9 @@ html.glow-sun #taHud #taTimeBox::before {
 #taNightStageLabel{position:absolute;z-index:30;top:12px;right:12px;pointer-events:none;color:#f7fbff;font-size:15px;letter-spacing:.12em;font-weight:600;opacity:0;visibility:hidden;white-space:nowrap}
 #taHud #taTimeBox,#taHud #taScoreBox{position:relative}
 #taAccelerationLabel,#taScoreLevelLabel{position:absolute;right:7px;top:3px;z-index:3;color:#f7fbff;font-size:10px;letter-spacing:.015em;font-weight:600;opacity:0;visibility:hidden;pointer-events:none;white-space:nowrap}
-#taNightStageLabel.ta-night-hud-visible,#taAccelerationLabel.ta-night-hud-visible,#taScoreLevelLabel.ta-night-hud-visible{visibility:visible;animation:taNightHudBreathO 4s ease-in-out infinite;animation-delay:0s;text-shadow:0 0 3px rgba(240,249,255,.35),0 0 8px rgba(235,248,255,.18)}
-/* 光の呼吸は、強い光だけを重ねた写し（::after）の濃さで表す。text-shadow を毎コマ変えると毎コマ配置の計算が起きるため */
-#taNightStageLabel.ta-night-hud-visible::after,#taAccelerationLabel.ta-night-hud-visible::after,#taScoreLevelLabel.ta-night-hud-visible::after{content:attr(data-t);position:absolute;left:0;top:0;color:transparent;pointer-events:none;text-shadow:0 0 7px rgba(255,255,255,.85),0 0 16px rgba(228,247,255,.64);animation:taNightHudGlow 4s ease-in-out infinite;will-change:opacity}
-@keyframes taNightHudBreathO{0%,100%{opacity:.53}50%{opacity:1}}
-@keyframes taNightHudGlow{0%,100%{opacity:0}50%{opacity:1}}
+#taNightStageLabel.ta-night-hud-visible,#taAccelerationLabel.ta-night-hud-visible,#taScoreLevelLabel.ta-night-hud-visible{visibility:visible;opacity:1;text-shadow:0 0 3px rgba(240,249,255,.35),0 0 8px rgba(235,248,255,.18)}
+/* 明るめで固定（呼吸のように明滅する動きはやめた。動かし続けると毎コマ見た目の再計算が起きるため）。強い光は、文字の写し（::after）に重ねる */
+#taNightStageLabel.ta-night-hud-visible::after,#taAccelerationLabel.ta-night-hud-visible::after,#taScoreLevelLabel.ta-night-hud-visible::after{content:attr(data-t);position:absolute;left:0;top:0;color:transparent;pointer-events:none;text-shadow:0 0 7px rgba(255,255,255,.85),0 0 16px rgba(228,247,255,.64)}
 </style>
 <style id="ta-night-echo-style">
 /* Separate the quiet night announcement from the typographic ripple at the HUD. */
@@ -8011,9 +8011,10 @@ function orbsFromCollected(items, cx, cy, eclipse=false){
     const o=document.createElement('span');o.className='orb ta-aggregated-reward'+(eclipse?' ta-eclipse-aggregated-reward':'');
     const moonBoost=taMemoryBoost() || taFeelingBoost();
     taStyleRewardOrb(o,isTime,moonBoost);
-    document.body.append(o);
+    document.body.append(o);o.style.left='0px';o.style.top='0px';   // 位置は transform で動かす（left/top を毎コマ書くと、そのたびに配置計算が走る）
     const ang=(i/batches.length)*Math.PI*2-Math.PI/2;
     const ox=cx+Math.cos(ang)*30,oy=cy+Math.sin(ang)*30;
+    o.style.transform='translate3d('+cx.toFixed(1)+'px,'+cy.toFixed(1)+'px,0) scale(.4)';   // 最初のコマから出発点に置く（左上に一瞬見えないように）
     const dur=1050,t0=performance.now();
     // 着地点（得点・時間の表示）は動かないので、位置は最初に一度だけ測る（毎コマ測ると、そのたびに画面全体の配置計算が走る）
     const target0=$(isTime?'taTime':'taScore'),r0=target0?target0.getBoundingClientRect():null;
@@ -8025,9 +8026,8 @@ function orbsFromCollected(items, cx, cy, eclipse=false){
       const u=Math.max(0,Math.min(1,(e-.08)/.92));
       const px=q<.2?cx+(ox-cx)*q/.2:(1-u)*(1-u)*ox+2*(1-u)*u*mx+u*u*tx;
       const py=q<.2?cy+(oy-cy)*q/.2:(1-u)*(1-u)*oy+2*(1-u)*u*my+u*u*ty;
-      o.style.left=px+'px';o.style.top=py+'px';
       // 従来の月明かり2倍報酬玉を超えない最大1.6倍。
-      o.style.transform='scale('+Math.min(1.6,q<.2?.4+q*6:Math.max(.45,1.6-q))+')';
+      o.style.transform='translate3d('+px.toFixed(1)+'px,'+py.toFixed(1)+'px,0) scale('+Math.min(1.6,q<.2?.4+q*6:Math.max(.45,1.6-q))+')';
       o.style.opacity=q>.9?(1-q)*10:1;
       if(q<1)requestAnimationFrame(step);
       else{
@@ -11591,7 +11591,8 @@ function taScoreDraw(now){
   }
   taScoreLast=now;
   const el=document.getElementById('taScore');
-  if(el){const nextScoreText=taScoreFormat(taShownScore);if(el.textContent!==nextScoreText)el.textContent=nextScoreText;}
+  // 負荷対策：数え上げの間は毎コマ書くので、文字の節を作り直さず中身だけ書き換える
+  if(el){const nextScoreText=taScoreFormat(taShownScore);const tn=el.firstChild;if(tn&&tn.nodeType===3&&!tn.nextSibling){if(tn.data!==nextScoreText)tn.data=nextScoreText;}else if(el.textContent!==nextScoreText)el.textContent=nextScoreText;}
   if(Math.abs(taScore-taShownScore)>.001)taScoreAnim=requestAnimationFrame(taScoreDraw);
 }
 
@@ -11777,7 +11778,8 @@ function taRender(){if(taSeconds>TA_TIME_MAX){taSessionTimeGain=Math.max(0,taSes
   taSilverMusic.setHeartbeatDuck(taRunning && seconds>0 && seconds<=3);
   const count=countdown?Math.ceil(seconds):null;
   const nextTimeText=seconds.toFixed(1);
-  if(timeEl.textContent!==nextTimeText)timeEl.textContent=nextTimeText;
+  // 負荷対策：文字の節を作り直さず、中身だけ書き換える（textContent だと節の入れ替えで見た目の再計算も起きる）
+  {const tn=timeEl.firstChild;if(tn&&tn.nodeType===3&&!tn.nextSibling){if(tn.data!==nextTimeText)tn.data=nextTimeText;}else if(timeEl.textContent!==nextTimeText)timeEl.textContent=nextTimeText;}
   timeEl.classList.toggle('ta-countdown',countdown);
   const timeFrame=document.getElementById('taTimeBox');
   if(timeFrame)timeFrame.classList.toggle('ta-countdown-frame',countdown);
@@ -13267,7 +13269,7 @@ if(w.classList.contains('ta-metal')){const fl=type==='fire'?taMastery.level('fir
   }
   taIceVisualActive++;
   const orb=document.createElement('span');orb.className='ta-ice-time-orb';if(glowRemain>0)orb.classList.add('ta-reward-boost');
-  document.body.append(orb);orb.style.opacity='0';
+  document.body.append(orb);orb.style.opacity='0';orb.style.left='0px';orb.style.top='0px';   // 位置は transform で動かす（毎コマの配置計算を避ける）
   const ang=Math.random()*Math.PI*2,spread=26+Math.random()*18;
   const ox=sx+Math.cos(ang)*spread,oy=sy+Math.sin(ang)*spread;
   const dur=900+Math.random()*250,t0=performance.now()+1000;
@@ -13280,8 +13282,7 @@ if(w.classList.contains('ta-metal')){const fl=type==='fire'?taMastery.level('fir
    const u=Math.max(0,Math.min(1,(e-.08)/.92));
    const px=q<.2?sx+(ox-sx)*(q/.2):(1-u)*(1-u)*ox+2*(1-u)*u*mx+u*u*tx;
    const py=q<.2?sy+(oy-sy)*(q/.2):(1-u)*(1-u)*oy+2*(1-u)*u*my+u*u*ty;
-   orb.style.left=px+'px';orb.style.top=py+'px';
-   orb.style.transform=`scale(${q<.2?.4+q*6:Math.max(.45,1.6-q)})`;
+   orb.style.transform=`translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0) scale(${q<.2?.4+q*6:Math.max(.45,1.6-q)})`;
    orb.style.opacity=q>.9?(1-q)*10:1;
    if(q<1){requestAnimationFrame(step);return;}
    orb.remove();taIceVisualActive=Math.max(0,taIceVisualActive-1);
@@ -15517,9 +15518,12 @@ function makeFrame(kind,idx){
  g=ctx.createRadialGradient(31,24,0,31,24,20);g.addColorStop(0,'rgba(255,255,255,.72)');g.addColorStop(.38,'rgba(255,255,255,.18)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(30,25,18,9,-.55,0,Math.PI*2);ctx.fill();
  return c;
 }
+// 負荷対策：玉が見えているかは IntersectionObserver に知らせてもらう（変わったときだけ届く）。
+// checkVisibility はその場で見た目の計算を強いるため、アニメーションが動いている間は毎回まるごと再計算になっていた
+const orbVisIO=('IntersectionObserver' in window)?new IntersectionObserver(es=>{for(const e of es){const s=states.find(x=>x.button===e.target);if(s){s.vis=e.isIntersecting&&e.boundingClientRect.width>0;s.visIO=true;}}}):null;
 function setup(){document.querySelectorAll('#viewMain>.ta-items .ta-orb.fire,#viewMain>.ta-items .ta-orb.ice,#viewMain>.ta-items .ta-orb.summon,#viewMain>.ta-items .ta-orb.thunder').forEach(button=>{
  if(button.querySelector('canvas.ta-sphere-surface'))return;
- const kind=button.classList.contains('fire')?'fire':button.classList.contains('ice')?'ice':button.classList.contains('thunder')?'thunder':'summon';const canvas=document.createElement('canvas');canvas.className='ta-sphere-surface';canvas.width=canvas.height=SIZE;canvas.setAttribute('aria-hidden','true');button.insertBefore(canvas,button.firstChild);states.push({button,kind,ctx:canvas.getContext('2d'),last:-1});
+ const kind=button.classList.contains('fire')?'fire':button.classList.contains('ice')?'ice':button.classList.contains('thunder')?'thunder':'summon';const canvas=document.createElement('canvas');canvas.className='ta-sphere-surface';canvas.width=canvas.height=SIZE;canvas.setAttribute('aria-hidden','true');button.insertBefore(canvas,button.firstChild);const st={button,kind,ctx:canvas.getContext('2d'),last:-1};states.push(st);if(orbVisIO)orbVisIO.observe(button);
 });}
 let prepared=false;
 function prepare(){if(prepared)return;prepared=true;setup();let kindIndex=0,frameIndex=0;const names=Object.keys(kinds);
@@ -15549,7 +15553,7 @@ function tick(now){
   // Hidden orbs do not need repeated canvas uploads to the GPU.
   // 負荷対策：表示されているかの確認（画面の再計算を伴う）は0.4秒ごとにまとめる
   // 表示されているか（非表示＝箱がない）を、位置の計算をせずに確かめる（checkVisibility は見た目の計算だけで済む）
-  if(!s.visAt||now-s.visAt>400){s.visAt=now;s.vis=s.button.checkVisibility?s.button.checkVisibility():s.button.getClientRects().length>0;}
+  if(!s.visIO&&(!s.visAt||now-s.visAt>400)){s.visAt=now;s.vis=s.button.checkVisibility?s.button.checkVisibility():s.button.getClientRects().length>0;}   // 知らせが届くまでの間だけ
   if(!s.vis)continue;
   const frame=s.button.disabled?0:idx;
   if(frame===s.last||!atlas[s.kind][frame])continue;
@@ -15743,17 +15747,29 @@ window.taV54Report=function(){const p=window.__taV54Perf;return {
  let el=null,raf=0,idx=0,lastT=-1,shown=0;
  const frameEl=()=>{if(el&&el.isConnected)return el;const host=document.querySelector('#viewMain>.hero');if(!host)return null;el=document.createElement('div');el.className='ta-kickframe';el.setAttribute('aria-hidden','true');host.appendChild(el);return el;};
  const now=()=>{try{return (typeof taCenturyMusic!=='undefined'&&taRunning&&!document.hidden&&taNightNumber>=TA_LAST_NIGHT)?taCenturyMusic.playingAt('Waltz_for_the_Midnight_Throne'):-1;}catch(_){return -1;}};
- const set=v=>{if(Math.abs(v-shown)<.01&&!(v===0&&shown!==0))return;shown=v;const e=frameEl();if(e)e.style.opacity=v.toFixed(3);};
+ const set=v=>{if(Math.abs(v-shown)<.01&&!(v===0&&shown!==0))return;shown=v;const e=frameEl();if(e){if(v===0&&anim){anim.cancel();anim=null;}e.style.opacity=v.toFixed(3);}};
+ // 1回の打撃の光：0→強さ（0.03秒）→ exp(-経過/0.13) で 0.6秒かけて消える（もとの毎コマ計算と同じ曲線を点で写す）
+ const KF=[0,.03,.06,.09,.13,.18,.24,.32,.42,.52,.63].map((x,i)=>{const d=x-ATTACK;const e=d<0?(d+ATTACK)/ATTACK:Math.exp(-d/TAU);return {o:i===10?0:e,off:x/.63};});
+ let anim=null,next=0;
+ const kick=(at,str,t)=>{const e=frameEl();if(!e)return;shown=-1;e.style.opacity='0';
+  // 重なった打撃は、強いほう（ふつうは新しいほう）が勝つ（もとの「大きいほうを採る」と同じ見え方）
+  if(anim&&anim.playState==='running'){const cur=+getComputedStyle(e).opacity||0;if(cur>str*.98)return;}
+  if(anim)anim.cancel();
+  anim=e.animate(KF.map(k=>({opacity:+(k.o*str*.9).toFixed(3),offset:+k.off.toFixed(4)})),{duration:630,easing:'linear'});   // 毎コマ計算では頂点の直後しか拾えなかった分、少し控えめにそろえる
+  try{anim.currentTime=Math.max(0,(t-(at-ATTACK))*1000);}catch(_){}
+  anim.onfinish=()=>{if(anim&&anim.playState==='finished')anim=null;};};
  const frame=()=>{
   const t=now();
   if(t<0){set(0);raf=0;return;}
-  if(t<lastT-1)idx=0;lastT=t;   // 曲がくり返して頭に戻ったら一覧も頭から
+  if(t<lastT-1){idx=0;next=0;}lastT=t;   // 曲がくり返して頭に戻ったら一覧も頭から
   while(idx<T.length&&T[idx]<t-SPAN)idx++;
-  let a=0;for(let i=idx;i<T.length&&T[i]<=t+ATTACK;i++){const d=t-T[i];const e=d<0?(d+ATTACK)/ATTACK:Math.exp(-d/TAU);if(e*S[i]>a)a=e*S[i];}
-  set(a<.01?0:a);
+  if(next<idx)next=idx;
+  // 負荷対策：光り方（立ち上がり0.03秒→なめらかに減衰）を、打つたびに1本の透明度アニメーションとして渡す。
+  // 毎コマ透明度を書き換えると、大きな光の枠をそのたびに描き直すことになるため（アニメーションなら描き直しなしで動く）
+  while(next<T.length&&T[next]<=t+ATTACK){if(T[next]>=t-.05)kick(T[next],S[next],t);next++;}
   raf=requestAnimationFrame(frame);
  };
- setInterval(()=>{if(!raf&&now()>=0){idx=0;lastT=-1;raf=requestAnimationFrame(frame);}},500);
+ setInterval(()=>{if(!raf&&now()>=0){idx=0;next=0;lastT=-1;raf=requestAnimationFrame(frame);}},500);
 })();
 </script>
 <style id="ta-endroll-style">
