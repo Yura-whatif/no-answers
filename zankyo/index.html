@@ -16597,8 +16597,8 @@ html.ta-tut.ta-tut-allow-fire .ta-items .ta-orb.fire,html.ta-tut.ta-tut-allow-ic
 #viewMain>.hero>.ta-bg-glitch>i>img{position:absolute;left:16px;right:auto;bottom:auto;display:block;object-fit:cover;object-position:center center;max-width:none;opacity:1!important;transform:none!important;transition:none!important;filter:none!important}   /* .hero img の「薄く入る・少し拡大」を打ち消し、背景の絵と同じ位置・大きさにそろえる */
 /* 色ずれ：帯の端に赤と水色のにじみ（帯ごとに固定の絵なので、出し入れしても描き直さない） */
 #viewMain>.hero>.ta-bg-glitch>i.r::after,#viewMain>.hero>.ta-bg-glitch>i.c::after{content:"";position:absolute;inset:0;pointer-events:none}
-#viewMain>.hero>.ta-bg-glitch>i.r::after{background:linear-gradient(90deg,rgba(255,60,140,.14),rgba(255,60,140,0) 14%,rgba(255,60,140,0) 86%,rgba(255,60,140,.10))}
-#viewMain>.hero>.ta-bg-glitch>i.c::after{background:linear-gradient(90deg,rgba(60,230,255,.11),rgba(60,230,255,0) 16%,rgba(60,230,255,0) 84%,rgba(60,230,255,.14))}
+#viewMain>.hero>.ta-bg-glitch>i.r::after{background:linear-gradient(90deg,rgba(255,60,140,.07),rgba(255,60,140,0) 12%,rgba(255,60,140,0) 88%,rgba(255,60,140,.05))}
+#viewMain>.hero>.ta-bg-glitch>i.c::after{background:linear-gradient(90deg,rgba(60,230,255,.05),rgba(60,230,255,0) 12%,rgba(60,230,255,0) 88%,rgba(60,230,255,.07))}
 /* 走査線（固定の縞を重ねるだけ） */
 #viewMain>.hero>.ta-bg-glitch::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:repeating-linear-gradient(0deg,rgba(190,230,255,.08) 0 1px,transparent 1px 3px)}
 #viewMain>.hero>.ta-bg-glitch.scan::after{opacity:1}
@@ -16644,11 +16644,12 @@ html.ta-tut.ta-tut-allow-fire .ta-items .ta-orb.fire,html.ta-tut.ta-tut-allow-ic
   if(reduce.matches||!layout()){timers.push(setTimeout(()=>{if(inBoss()){settle(src);prepare();}},540));return;}   // 動きを減らす設定では、現れる瞬間にそのまま切り替えるだけ
   const pick=n=>{const set=new Set();while(set.size<n)set.add(Math.floor(Math.random()*N));return i=>set.has(i);};
   // コマ割り [そのコマを始める時刻ms, 内容]。消えていく間は新しい景色が帯でちらつき、現れる瞬間（540ms）に入れ替わる
-  // 乱れは控えめに：帯のずれは小さく、うっすら重なってから入れ替わる（チカチカと消える空白のコマは入れない）
-  const soft=(n,op)=>{const f=pick(n);return i=>f(i)?op:false;};
+  // 乱れはごく控えめに：帯ごとにずらしたり先に見せたりはしない（処理落ちに見えるため）。
+  // 景色全体がうっすら重なりながら濃くなり、ボスが現れる瞬間に入れ替わる。ノイズは走査線と、細い帯1本がわずかに揺れる程度
+  const whole=(op,amp)=>{const j=amp?Math.floor(Math.random()*N):-1;strips.forEach((st,i)=>{st.style.opacity=String(op);st.style.transform=i===j?`translate3d(${((Math.random()<.5?-1:1)*amp).toFixed(1)}px,0,0)`:'';});};
   const seq=[
-   [0,()=>show(soft(2,.45),5)],[130,()=>show(soft(3,.55),6)],[260,()=>show(soft(4,.65),5)],
-   [400,()=>show(soft(5,.8),4)],[540,()=>show(i=>i===3?.9:true,2)],[680,()=>show(()=>true,1)],
+   [0,()=>whole(.12,0)],[130,()=>whole(.26,2)],[260,()=>whole(.42,0)],
+   [400,()=>whole(.62,2)],[540,()=>whole(1,0)],
    [800,()=>{settle(src);prepare();}]];
   box.classList.add('on','scan');
   for(const [t,f] of seq)timers.push(setTimeout(()=>{if(!inBoss()){reset();return;}f();},t));
