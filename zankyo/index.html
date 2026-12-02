@@ -19,7 +19,9 @@
  const recApply=(el,html)=>{if(el.__taHtml!==html){el.__taHtml=html;el.innerHTML=html;}};
  window.taRecordLazy=(el,makeHtml)=>{if(!el)return;let open=false;try{open=typeof libOpen!=='undefined'&&libOpen;}catch(_){}if(open){recPend.delete(el);recApply(el,makeHtml());}else recPend.set(el,makeHtml);};
  window.taRecordFlush=()=>{for(const [el,f] of recPend){try{recApply(el,f());}catch(_){}}recPend.clear();};
- window.taFxRoom=(kind,want,cap,ms)=>{const now=performance.now();const L=(live[kind]||[]).filter(t=>t>now);const k=Math.max(0,Math.min(want,cap-L.length));for(let i=0;i<k;i++)L.push(now+ms);live[kind]=L;return k;};
+ // スマホのボス戦だけ少し軽く：同時に出せる数の上限を6割に（大きな光・輪・火花・連鎖の輪）
+ const coarse=matchMedia('(pointer:coarse)');
+ window.taFxRoom=(kind,want,cap,ms)=>{if(coarse.matches&&typeof taBoss!=='undefined'&&taBoss)cap=Math.max(1,Math.round(cap*.6));const now=performance.now();const L=(live[kind]||[]).filter(t=>t>now);const k=Math.max(0,Math.min(want,cap-L.length));for(let i=0;i<k;i++)L.push(now+ms);live[kind]=L;return k;};
  // 遊び場全体を照らす光（hero-flash）は1枚だけ。光っている最中に次が来たら、その1枚を新しい位置・色で、今の明るさから光らせ直す
  let hf=null,hfAnim=null,hfKeys=null;
  // 今の明るさは、進み具合と節目の値から計算する（見た目を読むと、その場で再計算が起きて重い）
@@ -2751,12 +2753,14 @@ html.ta-direct-stage01-return #viewMain>.hero.ta-active-visual>picture.ta-bg-pic
 #viewMain>.ta-items .ta-mastery-ice b{border-color:#70a9ce;color:#dcf4ff;text-shadow:0 0 6px #65caff88}
 #viewMain>.ta-items .ta-mastery-green b{border-color:#76b58c;color:#e2ffe8;text-shadow:0 0 6px #80e9a188}
 #viewMain>.ta-items .ta-mastery-badge.ta-mastery-gain .ta-mastery-track{animation:taMasteryGain .48s ease-out}
+#viewMain>.ta-items .ta-mastery-badge.ta-mastery-gain2 .ta-mastery-track{animation:taMasteryGain2 .48s ease-out}
 @keyframes taMasteryGain{0%{border-color:#fff;box-shadow:0 0 4px #fff9,0 0 13px #fff9}45%{border-color:#fff3cb;box-shadow:0 0 8px #ffe2a5,0 0 16px #ffcf8988}100%{box-shadow:inset 0 1px 3px #000b,0 1px 2px #0008}}
+@keyframes taMasteryGain2{0%{border-color:#fff;box-shadow:0 0 4px #fff9,0 0 13px #fff9}45%{border-color:#fff3cb;box-shadow:0 0 8px #ffe2a5,0 0 16px #ffcf8988}100%{box-shadow:inset 0 1px 3px #000b,0 1px 2px #0008}}
 #viewMain>.ta-items .ta-mastery-badge.ta-mastery-levelup b{animation:taMasteryLevelPulse .72s ease-out both}
 #viewMain>.ta-items .ta-mastery-badge.ta-mastery-levelup .ta-mastery-track{animation:taMasteryGain .95s ease-out}
 @keyframes taMasteryLevelPulse{0%{transform:scale(1);filter:brightness(1)}38%{transform:scale(1.38);filter:brightness(2.2);box-shadow:0 0 18px #ffebaa}100%{transform:scale(1);filter:brightness(1);box-shadow:0 2px 6px #000b}}
 @media(max-width:480px){#viewMain>.ta-items .ta-mastery-badge b{font-size:9px;min-width:23px;padding:2px 3px}}
-@media(prefers-reduced-motion:reduce){#viewMain>.ta-items .ta-mastery-badge.ta-mastery-gain .ta-mastery-track,#viewMain>.ta-items .ta-mastery-badge.ta-mastery-levelup b{animation:none}}
+@media(prefers-reduced-motion:reduce){#viewMain>.ta-items .ta-mastery-badge.ta-mastery-gain2 .ta-mastery-track,#viewMain>.ta-items .ta-mastery-badge.ta-mastery-gain .ta-mastery-track,#viewMain>.ta-items .ta-mastery-badge.ta-mastery-levelup b{animation:none}}
 </style>
 <style id="ta-level-orb-flash-fix">
 /* Independent of button disabled state, canvas rendering and hidden ornament layers. */
@@ -7374,7 +7378,9 @@ function spawnLoop(){
     const dCh = taDensityChapter();
     // 第五夜からは言霊を多めに：第五〜七夜は同時に1個多く、第八夜からは2個多く。出る間隔は第五夜0.85倍から一夜ごとに縮み、第十夜で0.7倍
     const nN = taRunning && typeof taNightNumber==='number' ? Math.min(taNightNumber, 10) : 1, n5 = nN >= 5;
-    const target = taRunning ? (matchMedia("(pointer:coarse)").matches ? TA_DENSITY_MOBILE[dCh] : TA_DENSITY_PC[dCh]) + (nN >= 8 ? 2 : n5 ? 1 : 0) : 4;
+    let target = taRunning ? (matchMedia("(pointer:coarse)").matches ? TA_DENSITY_MOBILE[dCh] : TA_DENSITY_PC[dCh]) + (nN >= 8 ? 2 : n5 ? 1 : 0) : 4;
+    // スマホのボス戦だけ少し軽く：同時に漂う言葉を2個少なく（第八夜の上乗せ分を戻す）。PCはそのまま
+    if(taRunning && typeof taBoss!=='undefined' && taBoss && matchMedia("(pointer:coarse)").matches) target = Math.max(4, target - 2);
     const now = performance.now();
     // At <=1 remaining word, bring forward the next single spawn without clustering.
     if(taRunning && count<=1 && nextNaturalSpawnAt>now+260)nextNaturalSpawnAt=now+110;
@@ -11213,9 +11219,11 @@ const taMastery=(()=>{
  const pulse=(k,up)=>{
   const bar=document.querySelector('#viewMain>.ta-items');if(!bar)return;
   const badge=bar.querySelector('.ta-mastery-'+k);if(!badge)return;
-  const cls=up?'ta-mastery-levelup':'ta-mastery-gain';
-  // 負荷対策：アニメーションのやり直しには、位置の計算（offsetWidth）ではなく見た目の計算だけを使う（結果は同じ）
-  badge.classList.remove(cls);void getComputedStyle(badge).animationName;badge.classList.add(cls);
+  const cls=up?'ta-mastery-levelup':(badge.classList.contains('ta-mastery-gain')?'ta-mastery-gain2':'ta-mastery-gain');
+  // 負荷対策：ふだんの光は、同じ動きの2つの名前を交互に付け替えてやり直す（見た目の再計算をその場で強いない）。Lvアップのときだけ従来どおり
+  if(up){badge.classList.remove(cls);void getComputedStyle(badge).animationName;}
+  else badge.classList.remove(cls==='ta-mastery-gain'?'ta-mastery-gain2':'ta-mastery-gain');
+  badge.classList.add(cls);
   clearTimeout(badge._masteryPulseTimer);
   badge._masteryPulseTimer=setTimeout(()=>badge.classList.remove(cls),up?1050:520);
  };
@@ -13662,7 +13670,7 @@ const __ta100Start=window.__ta100Profile.start();try {
  // 20語近くを1コマで消すと、そのコマだけ0.1〜0.3秒止まっていた）。各回は位置を先に1回で読み、消している間は読み直さない
  const TA_CROSS_CORE_R=60,TA_CROSS_CORE_DMG=15;   // クロス爆発の中心：交差点から60px以内の言霊（金属・ボス）には15ダメージ
  function taCrossCollectChunked(b,hits,hr,cutBeat){
-  const PER=taMobileFx?5:8;
+  const PER=taMobileFx?3:8;   // スマホは1コマ3語ずつ（まとめて消すときに1コマが長く止まらないように）
   const run=(start)=>{
    if(!active())return;
    const part=hits.slice(start,start+PER);
@@ -14444,9 +14452,14 @@ taBorderGlow(g);if(g.type==='summon'){if(!taGreenTouchesInfinity(g.points))summo
  // 言葉を1つ消すたびに「位置を読む→書き換える→また読む」が起きて画面の再計算が何度も走るのを防ぐ。
  // 読んだ値はこのコマの処理の間だけ使い、終わったら元に戻す（このコマの中では位置は変わらないので、結果は同じ）。
  const taRectNative=Element.prototype.getBoundingClientRect;
+ // 負荷対策：同じコマの中で読んだ位置は覚えておき、次に読むときは使い回す（技の当たり判定と、タップの処理で同じ言葉の位置を2回読み、
+ // その間に言葉を消すと画面の再計算がもう一度走っていた）。コマの中では言葉の位置は変わらないので、結果は同じ
+ const taFR={k:null,m:new Map()};
+ const taFrameRect=el=>{const k=document.timeline&&document.timeline.currentTime!=null?document.timeline.currentTime:-1;if(k===-1)return taRectNative.call(el);
+  if(taFR.k!==k){taFR.k=k;taFR.m.clear();}let r=taFR.m.get(el);if(!r){r=taRectNative.call(el);taFR.m.set(el,r);}return r;};
  function taDrainPrimeRects(){
   const pinned=[];
-  const pin=el=>{if(!el||!el.isConnected||Object.prototype.hasOwnProperty.call(el,'getBoundingClientRect'))return;const r=taRectNative.call(el);
+  const pin=el=>{if(!el||!el.isConnected||Object.prototype.hasOwnProperty.call(el,'getBoundingClientRect'))return;const r=taFrameRect(el);
    el.getBoundingClientRect=function(){return this.isConnected?r:taRectNative.call(this);};pinned.push(el);};
   for(let i=0;i<taHitQueue.length&&i<7;i++)pin(taHitQueue[i].w);
   for(const id of ['taTime','taScore','taTimeBox'])pin(document.getElementById(id));
@@ -14488,7 +14501,7 @@ const __ta100Start=window.__ta100Profile.start();try {
   // Finish all layout reads before collecting or modifying any word.
   for(const w of field.querySelectorAll('.word')){
    if(!valid(w)||w.dataset.taQueuedHit||w.dataset.taElementClaim)continue;
-   const r=w.getBoundingClientRect();if(!r.width||!r.height)continue;
+   const r=taFrameRect(w);if(!r.width||!r.height)continue;
    const x=r.left+r.width/2-hr.left,y=r.top+r.height/2-hr.top;
    const extra=Math.min(20,r.width*.24);
    for(const c of candidates){
@@ -15580,7 +15593,8 @@ function scheduleOrbTick(delay){
 function tick(now){
  if(document.hidden){scheduleOrbTick(300);return;}
  const quality=(typeof taAdaptiveLevel==='number'?taAdaptiveLevel:0);
- const interval=quality>=2?110:quality===1?75:INTERVAL;
+ // 玉の模様は0.125秒ごとにしか変わらない（9秒で72コマ）。それより細かく起きても描くものがないので、変わる間隔に合わせる（見た目は同じ）
+ const interval=quality>=2?160:Math.max(125,INTERVAL);
  if(now-last<interval){scheduleOrbTick(interval-(now-last));return;}
  last=now;
  scheduleOrbTick(interval);
