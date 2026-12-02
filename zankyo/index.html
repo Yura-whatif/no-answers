@@ -16221,19 +16221,23 @@ html.ta-active-moon.ta-final-night #viewMain>.hero .ta-moon{opacity:0!important;
 #viewMain>.hero.ta-cine-on #combo{z-index:189;background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}   /* 黒帯の上では枠を消して文字だけに */
 #viewMain>.hero .ta-story-cine{position:absolute;inset:0;z-index:187;pointer-events:none;overflow:hidden;border-radius:inherit}
 /* 黒帯が出ても枠が隠れないように：玉の枠の光・バスドラムの光は帯より手前（z-index:188）に置き、
-   帯の下に隠れる「枠の内側の縁取り」は、帯の部分にだけ同じ縁取りを描き直す（真ん中は元の縁取りのまま） */
-#viewMain>.hero .ta-story-cine::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;
- box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 85%,transparent),inset 0 0 34px color-mix(in srgb,var(--accent) 45%,transparent);
- -webkit-mask:linear-gradient(#000 0 13%,transparent 13% 87%,#000 87% 100%);mask:linear-gradient(#000 0 13%,transparent 13% 87%,#000 87% 100%)}
-#viewMain>.hero.rush .ta-story-cine::after{opacity:.7}
-html.ta-silver-music-started:not(.ta-800-lit) #viewMain>.hero.rush .ta-story-cine::after{box-shadow:inset 0 0 0 1.5px rgba(236,247,255,.94),inset 0 0 34px rgba(184,216,245,.5)}
-html.ta-800-lit #viewMain>.hero .ta-story-cine::after,html.ta-300-gold-fading:not(.ta-silver-music-started) #viewMain>.hero .ta-story-cine::after{opacity:0}
-#viewMain>.hero .ta-story-cine-bar{position:absolute;left:0;right:0;height:13%;background:#030305;opacity:0;transition:opacity 1.2s ease-in-out}
+   帯の下に隠れる「枠の内側の縁取り」は、帯の部分にだけ同じ縁取りを描き直す（真ん中は元の縁取りのまま）。
+   負荷対策：画面全体に「型抜き（mask）」をかけた1枚で描くと、帯が出ている間ずっと画面全体を別に合成し直すことになるので、
+   帯それぞれの中に、採集エリアと同じ高さの縁取りを置き、帯の外にはみ出た分を切り落として描く（見え方は同じ） */
+#viewMain>.hero .ta-story-cine-bar::after{content:"";position:absolute;left:0;right:0;height:769.2308%;pointer-events:none;opacity:0;
+ box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 85%,transparent),inset 0 0 34px color-mix(in srgb,var(--accent) 45%,transparent)}
+#viewMain>.hero .ta-story-cine-bar.top::after{top:0}
+#viewMain>.hero .ta-story-cine-bar.bottom::after{bottom:0}
+#viewMain>.hero.rush .ta-story-cine-bar::after{opacity:.7}
+html.ta-silver-music-started:not(.ta-800-lit) #viewMain>.hero.rush .ta-story-cine-bar::after{box-shadow:inset 0 0 0 1.5px rgba(236,247,255,.94),inset 0 0 34px rgba(184,216,245,.5)}
+html.ta-800-lit #viewMain>.hero .ta-story-cine-bar::after,html.ta-300-gold-fading:not(.ta-silver-music-started) #viewMain>.hero .ta-story-cine-bar::after{opacity:0}
+#viewMain>.hero .ta-story-cine-bar{position:absolute;left:0;right:0;height:13%;background:#030305;opacity:0;transition:opacity 1.2s ease-in-out;overflow:hidden}
 #viewMain>.hero .ta-story-cine-bar{display:flex;align-items:center;justify-content:center}
 #viewMain>.hero .ta-story-cine-bar.top{top:0}
 #viewMain>.hero .ta-story-cine-bar.bottom{bottom:0}
-/* 時が止まっている間は画面全体が反転するので、帯だけ反転し返して黒帯のまま見せる */
-html.ta-stopveil-on #viewMain>.hero .ta-story-cine{filter:invert(1) hue-rotate(180deg)}
+/* 時が止まっている間は画面全体が反転するので、帯だけ反転し返して黒帯のまま見せる
+   （反転し返すのは上下の帯だけ。画面全体の大きさの重ねにかけると、時止めの間ずっと画面全体を余分に合成し直すため） */
+html.ta-stopveil-on #viewMain>.hero .ta-story-cine-bar{filter:invert(1) hue-rotate(180deg)}
 /* 帯の上の連鎖も、時間停止の反転を打ち消して帯と同じ黒地に見せる */
 html.ta-stopveil-on #viewMain>.hero.ta-cine-on #combo{filter:invert(1) hue-rotate(180deg)}
 #viewMain>.hero.ta-cine-on #combo .cpause{background:transparent!important}
@@ -16321,12 +16325,14 @@ header>.ta-yura-say.out{opacity:0;filter:blur(3px);transition:opacity 1.2s ease,
 
 /* 奥義名（上の帯）は章の文字より小さめ */
 #viewMain>.hero .ta-story-cine-bar.top .ta-story-cine-text{font-size:clamp(15px,4.1vw,22px);letter-spacing:.36em;padding-left:.36em}
-#viewMain>.hero .ta-story-cine-bar.top .ta-story-cine-text.out{letter-spacing:.5em}
+#viewMain>.hero .ta-story-cine-bar.top .ta-story-cine-text.out{transform:scaleX(1.1)}
 #viewMain>.hero .ta-story-cine.on .ta-story-cine-bar{opacity:1}
 #viewMain>.hero .ta-story-cine-text{font:500 clamp(20px,5.4vw,30px)/1 var(--mincho);letter-spacing:.42em;padding-left:.42em;color:#efe6d4;white-space:nowrap;
- opacity:0;filter:blur(6px);transition:opacity 1.4s ease,filter 1.4s ease,letter-spacing 2.2s ease}
+ opacity:0;filter:blur(6px);transition:opacity 1.4s ease,filter 1.4s ease}
 #viewMain>.hero .ta-story-cine-text.in{opacity:1;filter:blur(0)}
-#viewMain>.hero .ta-story-cine-text.out{opacity:0;filter:blur(7px);letter-spacing:.6em;transition:opacity 1.8s ease,filter 1.8s ease,letter-spacing 2s ease}
+/* 消えるときに文字の間がふわっと広がる動きは、文字の間隔（letter-spacing）を毎コマ変えると毎コマ文字を組み直して描き直すので、
+   横に少し伸ばす動き（transform）で見せる。ぼかしながら消えていく途中なので、見え方はほぼ同じで、描き直しなしで動く */
+#viewMain>.hero .ta-story-cine-text.out{opacity:0;filter:blur(7px);transform:scaleX(1.13);transition:opacity 1.8s ease,filter 1.8s ease,transform 2s ease}
 @media(prefers-reduced-motion:reduce){#viewMain>.hero .ta-moon.ta-moon-near,#viewMain>.hero .ta-moon.ta-moon-grow{animation:none}#viewMain>.hero .ta-story-cine-bar,#viewMain>.hero .ta-story-cine-text{transition-duration:.3s!important;filter:none!important}}
 </style>
 <script id="ta-story-moon-js">
