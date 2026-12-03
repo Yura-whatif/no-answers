@@ -1289,15 +1289,13 @@ html.shattering .slip,html.shattering #stow,html.shattering #shareNow{pointer-ev
 /* 時間が止まる：画面の色が反転し、言葉は漂うのをやめてその場に並ぶ */
 /* 反転は画面に重ねた幕で行い、懐中時計を中心に円が広がる（解除は円が縮む） */
 html.timestop header::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--ground)}
-/* 時止めの異界：止まっている間は、背景が銀一色の世界になり、奥で巨大な文字盤と歯車がゆっくり回り、止まった光の粒が瞬く。
+/* 時止めの異界：止まっている間は、背景が銀一色の世界になり、奥で巨大な文字盤と歯車がゆっくり回りながら明滅する。
    画面全体の色反転（毎コマ画面を読み直して合成し直す重い処理）は、止まる瞬間と解ける瞬間だけにする。
    異界の層は言葉より奥（#drift の手前）に置き、言葉と時計は元の色のまま。動くのは回転・透明度だけ */
 .ta-ikai{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;overflow:hidden;border-radius:inherit}
 .ta-ikai>canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;background:#1a1e28}
 .ta-ikai .dial{position:absolute;left:50%;top:46%;width:105%;aspect-ratio:1;margin-left:-52.5%;transform:translateY(-50%)}
 .ta-ikai .dial svg{position:absolute;inset:0;width:100%;height:100%}
-.ta-ikai .mote{position:absolute;width:6px;height:6px;margin:-3px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95) 0,rgba(220,235,255,.55) 35%,transparent 70%);animation:taIkaiTw 2.6s ease-in-out infinite alternate}
-@keyframes taIkaiTw{from{opacity:.25}to{opacity:1}}
 .ta-ikai .vig{position:absolute;inset:0;background:radial-gradient(ellipse 85% 70% at 50% 46%,transparent 55%,rgba(0,0,0,.35) 100%)}
 .stopveil{position:fixed;inset:0;z-index:11;pointer-events:none;-webkit-backdrop-filter:invert(1) hue-rotate(180deg);backdrop-filter:invert(1) hue-rotate(180deg);will-change:clip-path}
 /* 止まっている時間のあいだ、上の作品（紙片）には触れられない */
@@ -3146,6 +3144,8 @@ html.glow-sun #taHud #taTimeBox::before {
 .ta-boss-num{min-width:2.2em;text-align:left;font-weight:600}
 .ta-boss-hp.hit .ta-boss-bar{animation:taBossBarHit .25s ease-out}
 @keyframes taBossBarHit{0%{box-shadow:0 0 0 1px #fff,0 0 16px rgba(255,255,255,.9)}100%{box-shadow:0 0 0 1px rgba(180,156,255,.6),0 0 10px rgba(120,80,230,.5)}}
+.ta-boss-seed{position:fixed;width:70px;height:70px;z-index:59;pointer-events:none;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95) 0,rgba(210,180,255,.8) 22%,rgba(140,80,255,.45) 48%,transparent 72%)}
+.hero-flash.ta-boss-violet{background:radial-gradient(circle at var(--fx,50%) var(--fy,50%),rgba(245,235,255,.9),rgba(170,120,255,.55) 35%,rgba(90,40,200,.22) 70%,transparent 95%)}
 .vx-ring.ta-boss-ring{border-color:rgba(190,160,255,.95);box-shadow:0 0 18px rgba(120,80,230,.9)}
 .ta-boss-bolts{position:absolute;inset:0;width:100%;height:100%;z-index:7;pointer-events:none}
 #viewMain .drift .word.ta-boss.ta-boss-cast{animation:taBossFloat 6.5s ease-in-out infinite,taBossCast .5s ease-out!important}
@@ -6397,8 +6397,9 @@ function taIkaiBuild(){
   const vg=document.createElement('div');vg.className='vig';t.append(d1,d2,vg);
   d1.firstChild.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:240000,iterations:Infinity});
   d2.firstChild.animate([{transform:'rotate(0deg)'},{transform:'rotate(-360deg)'}],{duration:150000,iterations:Infinity});
-  for(let i=0;i<18;i++){const m=document.createElement('i');m.className='mote';m.style.left=(6+Math.random()*88)+'%';m.style.top=(6+Math.random()*88)+'%';m.style.transform=`scale(${(.6+Math.random()*1.3)*1.8})`;m.style.animationDelay=(-Math.random()*2.6)+'s';m.style.animationDuration=(1.8+Math.random()*2)+'s';t.append(m);
-    m.animate([{translate:'0 0'},{translate:`${(Math.random()-.5)*10}px ${(Math.random()-.5)*10}px`}],{duration:6000+Math.random()*4000,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});}
+  // 文字盤と歯車は、ゆっくり明滅する（透明度だけを動かすので軽い。2つは明滅の速さをずらして、同時に暗くならないように）
+  d1.animate([{opacity:dop},{opacity:dop*.3}],{duration:3600,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+  d2.animate([{opacity:dop*.8},{opacity:dop*.2}],{duration:4700,delay:-1800,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
   hero.insertBefore(t,document.getElementById('drift'));return t;
 }
 // 色の反転：止まる瞬間、時計の位置を中心に円が広がって画面を覆い、すぐに薄れて銀一色の異界に入れ替わる。
@@ -7234,12 +7235,34 @@ function taBossSpawn(hp=800){
   hero.append(ui);
   taBoss={w,ui,fill:ui.querySelector('i'),last:hp,max:hp,aura:true,bx:50,by:44};
   w.classList.add('ta-boss-aura');
-  requestAnimationFrame(()=>ui.classList.add('on'));
-  // 現れる：闇が集まって板が浮かび上がる
-  w.animate([{scale:.35,opacity:0,filter:'brightness(3) blur(6px)'},{scale:1.08,opacity:1,filter:'brightness(1.6) blur(0)',offset:.6},{scale:1,opacity:1,filter:'brightness(1)'}],{duration:1100,easing:'cubic-bezier(.2,.8,.3,1)',composite:'add'});
+  // 現れる：周囲から伸びてきた稲妻が集まって、その場で板が生まれる（大きさは変えない）。
+  // 稲妻が板の形の縁に届くたびに中心の光がふくらみ、最後の3本が突き刺さった瞬間（0.6秒）に、白く光って板が現れる。生まれるまでは触れない
+  const BORN=600;
+  w.style.pointerEvents='none';
+  const hide=w.animate([{opacity:0},{opacity:0}],{duration:BORN,fill:'forwards'});
+  setTimeout(()=>{if(!taBoss||taBoss.w!==w)return;hide.cancel();w.style.pointerEvents='';ui.classList.add('on');
+   w.animate([{opacity:0,filter:'brightness(3.2)'},{opacity:1,filter:'brightness(2.4)',offset:.08},{opacity:.55,filter:'brightness(1.8)',offset:.16,easing:'steps(1,end)'},{opacity:1,filter:'brightness(1.6)',offset:.24},{opacity:1,filter:'brightness(1)'}],{duration:700,easing:'ease-out'});},BORN);
+  // 紫の稲妻が落ちてくる：採集エリアの縁のあちこちから、ボスの板へ向かって稲妻が走り、だんだん間隔が詰まって、
+  // 最後に3本が同時に突き刺さった瞬間、紫の光が広がる（言霊を生むときと同じ稲妻。キャンバス1枚に描くので軽い）
   {const [cx,cy]=taBossCenter();   // ボスの位置（採集エリアの横中央・縦44%）。出現直後は大きさが変わっている途中なので、エリアから求める
-   for(const [d,sc] of [[0,12],[180,8]]){const rg=document.createElement('span');rg.className='vx-ring ta-boss-ring';rg.style.left=cx+'px';rg.style.top=cy+'px';document.body.append(rg);
-    rg.animate([{transform:`scale(${sc})`,opacity:0},{transform:`scale(${sc*.6})`,opacity:.9,offset:.3},{transform:'scale(1)',opacity:0}],{duration:1000,delay:d,easing:'cubic-bezier(.5,0,.8,.5)',fill:'both'}).onfinish=()=>rg.remove();}}
+   const hr=hero.getBoundingClientRect(),W=hr.width,H=hr.height,bx=cx-hr.left,by=cy-hr.top;
+   const hw=(w.offsetWidth||140)/2,hh=(w.offsetHeight||40)/2;   // 板の大きさ（拡大の途中でも本来の大きさ）
+   const lite=document.documentElement.classList.contains('ta-lowfx');
+   const a0=Math.random()*Math.PI*2;
+   const strike=(ang,opt)=>{const ux=Math.cos(ang),uy=Math.sin(ang);
+    const kOut=Math.min(ux>0?(W-4-bx)/ux:ux<0?(4-bx)/ux:1e9,uy>0?(H-4-by)/uy:uy<0?(4-by)/uy:1e9);   // 中心から縁までの距離
+    const kIn=Math.min(hw/Math.max(1e-3,Math.abs(ux)),hh/Math.max(1e-3,Math.abs(uy)));             // 中心から板の縁までの距離
+    taBossBolts.add(bx+ux*kOut,by+uy*kOut,bx+ux*kIn,by+uy*kIn,opt);};
+   // 中心に灯る光：稲妻が届くたびに少しずつ明るくふくらみ、板が生まれる瞬間にはじける
+   const core=document.createElement('span');core.className='ta-boss-seed';core.style.left=cx+'px';core.style.top=cy+'px';document.body.append(core);
+   core.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:0},{transform:'translate(-50%,-50%) scale(.5)',opacity:.6,offset:.3},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.6},{transform:'translate(-50%,-50%) scale(3.2)',opacity:0}],{duration:1000,easing:'cubic-bezier(.4,0,.6,1)',fill:'both'}).onfinish=()=>core.remove();
+   const seq=lite?[60,250,420]:[60,170,270,360,440,510];
+   seq.forEach((t,i)=>setTimeout(()=>{if(taBoss&&taBoss.w===w)strike(a0+i*2.4+(Math.random()-.5)*.5,{life:400,width:1.1,rough:.3,branchy:1});},t));
+   setTimeout(()=>{if(!taBoss||taBoss.w!==w)return;
+    for(let i=0;i<3;i++)strike(a0+.6+i*Math.PI*2/3+(Math.random()-.5)*.4,{life:460,width:1.6,rough:.28,branchy:1.2});
+    if(!(typeof taTouchDevice!=='undefined'&&taTouchDevice))field.animate([{translate:'0 0'},{translate:'4px -3px'},{translate:'-3px 2px'},{translate:'0 0'}],{duration:240});
+    taHeroFlash(hero,'ta-boss-violet',bx,by,[{opacity:0},{opacity:.75,offset:.12},{opacity:0}],{duration:800,easing:'ease-out',fill:'forwards'});
+   },BORN);}
   taBossRender();
   // 一定間隔で、ボスのまわりに言霊を生み出す
   taBoss.spawnTimer=setInterval(()=>{
