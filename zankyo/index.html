@@ -6363,9 +6363,10 @@ const taIkaiBg=(()=>{
   function start(im){const src=im.currentSrc||im.src;if(done&&done.src===src)return null;if(job&&job.src===src)return job;
     const W=im.naturalWidth,H=im.naturalHeight;const cv=document.createElement('canvas');cv.width=W;cv.height=H;const gain=gainOf(src);
     if(filterOK){const cx=cv.getContext('2d');
-      cx.filter=`grayscale(1) brightness(${(gain*1.6).toFixed(3)}) contrast(.8)`;cx.drawImage(im,0,0);cx.filter='none';
-      cx.globalCompositeOperation='multiply';cx.fillStyle='rgb(232,238,250)';cx.fillRect(0,0,W,H);
-      cx.globalCompositeOperation='lighten';cx.fillStyle=`rgb(${lo})`;cx.fillRect(0,0,W,H);cx.globalCompositeOperation='source-over';
+      // 文字盤と歯車が際立つよう、背景は暗く沈めた鉛色寄りの銀にする（明るさ約6割・明暗の差を少し弱く）
+      cx.filter=`grayscale(1) brightness(${(gain*1.6*.58).toFixed(3)}) contrast(.72)`;cx.drawImage(im,0,0);cx.filter='none';
+      cx.globalCompositeOperation='multiply';cx.fillStyle='rgb(205,212,228)';cx.fillRect(0,0,W,H);
+      cx.globalCompositeOperation='lighten';cx.fillStyle='rgb(14,16,24)';cx.fillRect(0,0,W,H);cx.globalCompositeOperation='source-over';
       done={src,cv};job=null;return null;}
     const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);
     let data;try{data=cx.getImageData(0,0,W,H);}catch(_){cv.style.filter=`grayscale(1) brightness(${(gain*1.6).toFixed(3)}) contrast(.8)`;done={src,cv};job=null;return null;}
