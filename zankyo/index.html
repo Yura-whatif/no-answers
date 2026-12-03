@@ -3144,6 +3144,7 @@ html.glow-sun #taHud #taTimeBox::before {
 .ta-boss-num{min-width:2.2em;text-align:left;font-weight:600}
 .ta-boss-hp.hit .ta-boss-bar{animation:taBossBarHit .25s ease-out}
 @keyframes taBossBarHit{0%{box-shadow:0 0 0 1px #fff,0 0 16px rgba(255,255,255,.9)}100%{box-shadow:0 0 0 1px rgba(180,156,255,.6),0 0 10px rgba(120,80,230,.5)}}
+#viewMain>.hero>.ta-boss-dim{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;border-radius:inherit;background:radial-gradient(ellipse 90% 75% at 50% 44%,rgba(6,3,16,.42),rgba(3,1,10,.62) 100%)}
 .ta-boss-seed{position:fixed;width:70px;height:70px;z-index:59;pointer-events:none;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95) 0,rgba(210,180,255,.8) 22%,rgba(140,80,255,.45) 48%,transparent 72%)}
 .hero-flash.ta-boss-violet{background:radial-gradient(circle at var(--fx,50%) var(--fy,50%),rgba(245,235,255,.9),rgba(170,120,255,.55) 35%,rgba(90,40,200,.22) 70%,transparent 95%)}
 .vx-ring.ta-boss-ring{border-color:rgba(190,160,255,.95);box-shadow:0 0 18px rgba(120,80,230,.9)}
@@ -7224,7 +7225,23 @@ const taBossBolts=(()=>{
 })();
 // ボスの中心（画面の座標）：位置は --bx / --by（採集エリアに対する%）で決めている
 function taBossCenter(){const fr=$("drift").getBoundingClientRect();const bx=taBoss?taBoss.bx:50,by=taBoss?taBoss.by:44;return [fr.left+fr.width*bx/100,fr.top+fr.height*by/100];}
+// ボスの出現：まず画面（景色）が少し暗くなり、約1.5秒後に稲妻が走ってボスが生まれる。生まれたあと、暗さはゆっくり元に戻る。
+// 暗くするのは景色だけ（言霊より奥の1枚。透明度だけを動かす）なので、暗い間も言霊は読める
+let taBossPending=false;
 function taBossSpawn(hp=800){
+  if(!taRunning||taBoss||taBossPending)return;
+  const hero=document.querySelector('#viewMain>.hero');if(!hero){taBossSpawnNow(hp);return;}
+  taBossPending=true;
+  const dim=document.createElement('div');dim.className='ta-boss-dim';dim.setAttribute('aria-hidden','true');hero.insertBefore(dim,document.getElementById('drift'));
+  dim.animate([{opacity:0},{opacity:1}],{duration:900,easing:'ease-in-out',fill:'forwards'});
+  const lift=(delay)=>{dim.getAnimations().forEach(a=>a.cancel());dim.style.opacity='1';dim.animate([{opacity:1},{opacity:0}],{duration:1200,delay,easing:'ease-in-out',fill:'forwards'}).onfinish=()=>dim.remove();};
+  setTimeout(()=>{taBossPending=false;
+    if(!taRunning||taBoss){lift(0);return;}
+    taBossSpawnNow(hp);
+    lift(900);   // ボスが生まれた（0.6秒）あと、少し置いてから明るさを戻す
+  },1500);
+}
+function taBossSpawnNow(hp=800){
   if(!taRunning||taBoss)return;
   const field=$("drift");const before=new Set(field.querySelectorAll('.word'));
   spawnWord({force:true,plain:true,boss:true,bossHp:hp});
