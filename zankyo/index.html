@@ -1289,6 +1289,16 @@ html.shattering .slip,html.shattering #stow,html.shattering #shareNow{pointer-ev
 /* 時間が止まる：画面の色が反転し、言葉は漂うのをやめてその場に並ぶ */
 /* 反転は画面に重ねた幕で行い、懐中時計を中心に円が広がる（解除は円が縮む） */
 html.timestop header::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--ground)}
+/* 時止めの異界：止まっている間は、背景が銀一色の世界になり、奥で巨大な文字盤と歯車がゆっくり回り、止まった光の粒が瞬く。
+   画面全体の色反転（毎コマ画面を読み直して合成し直す重い処理）は、止まる瞬間と解ける瞬間だけにする。
+   異界の層は言葉より奥（#drift の手前）に置き、言葉と時計は元の色のまま。動くのは回転・透明度だけ */
+.ta-ikai{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;overflow:hidden;border-radius:inherit}
+.ta-ikai>canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;background:#1a1e28}
+.ta-ikai .dial{position:absolute;left:50%;top:46%;width:105%;aspect-ratio:1;margin-left:-52.5%;transform:translateY(-50%)}
+.ta-ikai .dial svg{position:absolute;inset:0;width:100%;height:100%}
+.ta-ikai .mote{position:absolute;width:6px;height:6px;margin:-3px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95) 0,rgba(220,235,255,.55) 35%,transparent 70%);animation:taIkaiTw 2.6s ease-in-out infinite alternate}
+@keyframes taIkaiTw{from{opacity:.25}to{opacity:1}}
+.ta-ikai .vig{position:absolute;inset:0;background:radial-gradient(ellipse 85% 70% at 50% 46%,transparent 55%,rgba(0,0,0,.35) 100%)}
 .stopveil{position:fixed;inset:0;z-index:11;pointer-events:none;-webkit-backdrop-filter:invert(1) hue-rotate(180deg);backdrop-filter:invert(1) hue-rotate(180deg);will-change:clip-path}
 /* 止まっている時間のあいだ、上の作品（紙片）には触れられない */
 html.timestop .slip,html.timestop #stow,html.timestop #shareNow{pointer-events:none}
@@ -6333,7 +6343,64 @@ function stopTap(w){
   // 空いた場所には、少しして別の違和感が浮かぶ
   const cell = +w.dataset.cell; setTimeout(()=>{ if(flood) placeStill(cell); }, 600);
 }
-// 色の反転：時計の位置を中心に円が広がって画面を覆い、解除のときは同じ点へ縮んで消える
+// 時止めの異界の背景：今見えている背景の絵から、銀一色版をゲームの中で作る（背景ごとに絵を用意しなくてよい）。
+// 描くときに色を抜く（キャンバスのフィルター）ので、絵の画素を読み出さない＝ファイルを直接開いた場合（file://）でも作れて、速い。
+// 明るさは絵ごとに揃える（明るい方から5%の明るさ。前もって測った値。知らない絵は中くらいとみなす）。
+// フィルターが使えない古いブラウザでは、画素を読み替えて作る（手が空いた時間に少しずつ）。それも無理なら、表示の色を抜く。
+const taIkaiBg=(()=>{
+  const P95={night_study:.29,lantern_study:.40,meteor_night:.65,dawn_castle:.85,sunset_castle:.88,festival_night:.58,red_sky_castle:.26,wasteland_moon:.34,green_meadow:.89,neon_city:.54,white_light_study:.96,above_clouds:.96};
+  const lo=[26,30,40],mid=[160,170,186],hi=[244,248,255];
+  let job=null,done=null;   // done={src,cv}
+  const filterOK=(()=>{try{const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');if(!('filter' in x))return false;x.filter='grayscale(1)';x.fillStyle='#f00';x.fillRect(0,0,1,1);const d=x.getImageData(0,0,1,1).data;return Math.abs(d[0]-d[1])<8;}catch(_){return false;}})();
+  const curImg=()=>{const h=document.querySelector('#viewMain>.hero');if(!h)return null;
+    let im=h.querySelector(':scope>picture.ta-bg-layer img');
+    if(!im){const ps=[...h.querySelectorAll(':scope>picture.ta-bg-picture:not(.ta-bg-covered)')];for(let i=ps.length-1;i>=0&&!im;i--){if(+getComputedStyle(ps[i]).opacity>.5)im=ps[i].querySelector('img');}}
+    return im&&im.complete&&im.naturalWidth?im:null;};
+  const gainOf=src=>{const k=(src.split('/').pop()||'').replace(/\.\w+(\?.*)?$/,'');return Math.max(.6,Math.min(2.2,.55/(P95[k]||.5)));};
+  function start(im){const src=im.currentSrc||im.src;if(done&&done.src===src)return null;if(job&&job.src===src)return job;
+    const W=im.naturalWidth,H=im.naturalHeight;const cv=document.createElement('canvas');cv.width=W;cv.height=H;const gain=gainOf(src);
+    if(filterOK){const cx=cv.getContext('2d');
+      cx.filter=`grayscale(1) brightness(${(gain*1.6).toFixed(3)}) contrast(.8)`;cx.drawImage(im,0,0);cx.filter='none';
+      cx.globalCompositeOperation='multiply';cx.fillStyle='rgb(232,238,250)';cx.fillRect(0,0,W,H);
+      cx.globalCompositeOperation='lighten';cx.fillStyle=`rgb(${lo})`;cx.fillRect(0,0,W,H);cx.globalCompositeOperation='source-over';
+      done={src,cv};job=null;return null;}
+    const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);
+    let data;try{data=cx.getImageData(0,0,W,H);}catch(_){cv.style.filter=`grayscale(1) brightness(${(gain*1.6).toFixed(3)}) contrast(.8)`;done={src,cv};job=null;return null;}
+    const LR=new Uint8ClampedArray(256),LG=new Uint8ClampedArray(256),LB=new Uint8ClampedArray(256);
+    for(let k=0;k<256;k++){const g=Math.pow(Math.min(1,k/255*gain),.75);const c=g<.5?lo.map((v,j)=>v+(mid[j]-v)*(g/.5)):mid.map((v,j)=>v+(hi[j]-v)*((g-.5)/.5));LR[k]=c[0];LG[k]=c[1];LB[k]=c[2];}
+    job={src,cv,cx,data,d:data.data,i:0,LR,LG,LB};return job;}
+  function step(j,ms){const t0=performance.now();const d=j.d,n=d.length;
+    while(j.i<n){const e=Math.min(n,j.i+65536);for(let i=j.i;i<e;i+=4){const k=(d[i]*54+d[i+1]*183+d[i+2]*19)>>8;d[i]=j.LR[k];d[i+1]=j.LG[k];d[i+2]=j.LB[k];}j.i=e;if(ms&&performance.now()-t0>ms)return false;}
+    j.cx.putImageData(j.data,0,0);done={src:j.src,cv:j.cv};job=null;return true;}
+  let idleQ=false;
+  function idle(dl){idleQ=false;if(!job)return;if(typeof flood!=='undefined'&&flood)return;const left=dl&&dl.timeRemaining?Math.min(8,dl.timeRemaining()):8;if(!step(job,Math.max(2,left)))queue();}
+  function queue(){if(idleQ)return;idleQ=true;(window.requestIdleCallback||((f)=>setTimeout(f,50)))(idle,{timeout:4000});}
+  // プレイ中、背景が替わったら先に作っておく（見張りは1秒に1回、印を読むだけ）
+  setInterval(()=>{if(typeof taRunning==="undefined"||!taRunning||document.hidden||(typeof flood!=="undefined"&&flood))return;const im=curImg();if(!im)return;if(start(im))queue();},1000);
+  return {now(){const im=curImg();if(im){const j=start(im);if(j)step(j,0);}return done&&done.cv;}};
+})();
+function taIkaiBuild(){
+  const hero=document.querySelector('#viewMain>.hero');const t=document.createElement('div');t.className='ta-ikai';
+  const cv=taIkaiBg.now();if(cv){if(cv.parentNode)cv.remove();t.append(cv);}
+  const col='235,242,255',dop=.57;
+  let g='';const R=500;
+  for(let i=0;i<60;i++){const a=i*6*Math.PI/180,l=i%5?14:34,w=i%5?1.4:3;g+=`<line x1="${R+Math.sin(a)*(470-l)}" y1="${R-Math.cos(a)*(470-l)}" x2="${R+Math.sin(a)*470}" y2="${R-Math.cos(a)*470}" stroke-width="${w}"/>`;}
+  const RN=['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];let n='';
+  RN.forEach((r,i)=>{const a=i*30*Math.PI/180,x=R+Math.sin(a)*385,y=R-Math.cos(a)*385;n+=`<text x="${x}" y="${y}" transform="rotate(${i*30} ${x} ${y})">${r}</text>`;});
+  const gear=(cx,cy,r,k)=>{let d='';for(let i=0;i<k;i++){const a0=i*2*Math.PI/k,a1=a0+Math.PI/k*.55,a2=a0+Math.PI/k;const p=(rr,a)=>`${cx+Math.cos(a)*rr},${cy+Math.sin(a)*rr}`;d+=(i?'L':'M')+p(r,a0)+'L'+p(r+18,a0+Math.PI/k*.12)+'L'+p(r+18,a1)+'L'+p(r,a1+Math.PI/k*.12)+'L'+p(r,a2);}return `<path d="${d}Z" fill="none" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="${r*.35}" fill="none" stroke-width="2"/>`;};
+  const d1=document.createElement('div');d1.className='dial';d1.style.opacity=dop;
+  d1.innerHTML=`<svg viewBox="0 0 1000 1000" stroke="rgb(${col})" fill="rgb(${col})"><circle cx="500" cy="500" r="480" fill="none" stroke-width="2.5"/><circle cx="500" cy="500" r="470" fill="none" stroke-width="1"/>${g}<g font-family="serif" font-size="58" text-anchor="middle" dominant-baseline="central" stroke="none">${n}</g><circle cx="500" cy="500" r="330" fill="none" stroke-width="1.2" stroke-dasharray="3 9"/></svg>`;
+  const d2=document.createElement('div');d2.className='dial';d2.style.opacity=dop*.8;
+  d2.innerHTML=`<svg viewBox="0 0 1000 1000" stroke="rgb(${col})">${gear(500,500,210,24)}${gear(300,640,90,12)}${gear(690,330,70,10)}<circle cx="500" cy="500" r="120" fill="none" stroke-width="1" stroke-dasharray="1 7"/></svg>`;
+  const vg=document.createElement('div');vg.className='vig';t.append(d1,d2,vg);
+  d1.firstChild.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:240000,iterations:Infinity});
+  d2.firstChild.animate([{transform:'rotate(0deg)'},{transform:'rotate(-360deg)'}],{duration:150000,iterations:Infinity});
+  for(let i=0;i<18;i++){const m=document.createElement('i');m.className='mote';m.style.left=(6+Math.random()*88)+'%';m.style.top=(6+Math.random()*88)+'%';m.style.transform=`scale(${(.6+Math.random()*1.3)*1.8})`;m.style.animationDelay=(-Math.random()*2.6)+'s';m.style.animationDuration=(1.8+Math.random()*2)+'s';t.append(m);
+    m.animate([{translate:'0 0'},{translate:`${(Math.random()-.5)*10}px ${(Math.random()-.5)*10}px`}],{duration:6000+Math.random()*4000,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});}
+  hero.insertBefore(t,document.getElementById('drift'));return t;
+}
+// 色の反転：止まる瞬間、時計の位置を中心に円が広がって画面を覆い、すぐに薄れて銀一色の異界に入れ替わる。
+// 解除のときは一瞬画面全体が反転し、同じ点へ縮んで消える（異界も消える）
 function stopVeil(on, src){
   let v = document.querySelector(".stopveil");
   const c = src && src.isConnected ? src.getBoundingClientRect() : document.querySelector(".hero").getBoundingClientRect();
@@ -6344,14 +6411,27 @@ function stopVeil(on, src){
   const center = taClockVeilCenter || visualClock;
   const x = center ? center.x : c.left + c.width/2, y = center ? center.y : c.top + c.height/2, R = Math.ceil(Math.hypot(Math.max(x, taVW() - x), Math.max(y, taVH() - y))) + 4;
   const small = `circle(0px at ${x}px ${y}px)`, big = `circle(${R}px at ${x}px ${y}px)`;
+  let ikai = document.querySelector(".ta-ikai");
+  const root=document.documentElement;
   if(on){
     if(!v){ v = document.createElement("div"); v.className = "stopveil"; document.body.append(v); }
-    document.documentElement.classList.add("ta-stopveil-on");
-    v.getAnimations().forEach(a => a.cancel()); v.style.clipPath = big;
-    v.animate([{clipPath:small},{clipPath:big}], {duration:650, easing:"cubic-bezier(.55,0,.35,1)"});
-  } else if(v){
-    v.getAnimations().forEach(a => a.cancel()); v.classList.remove("stopveil"); v.classList.add("stopveil-out"); v.style.cssText = "position:fixed;inset:0;z-index:11;pointer-events:none;-webkit-backdrop-filter:invert(1) hue-rotate(180deg);backdrop-filter:invert(1) hue-rotate(180deg)";
-    v.animate([{clipPath:big},{clipPath:small}], {duration:520, easing:"cubic-bezier(.55,0,.35,1)", fill:"forwards"}).onfinish = () => { v.remove(); if(!document.querySelector(".stopveil"))document.documentElement.classList.remove("ta-stopveil-on"); };
+    if(!ikai) ikai = taIkaiBuild();
+    root.classList.add("ta-stopveil-on");
+    v.getAnimations().forEach(a => a.cancel()); v.style.clipPath = big; v.style.opacity = "0";
+    const vv=v;
+    vv.animate([{clipPath:small,opacity:1},{clipPath:big,opacity:1,offset:.55},{clipPath:big,opacity:1,offset:.7},{clipPath:big,opacity:0}], {duration:1200, easing:"cubic-bezier(.55,0,.35,1)"}).onfinish = () => { if(vv.isConnected&&vv.classList.contains("stopveil")){ vv.remove(); if(!document.querySelector(".stopveil,.stopveil-out"))root.classList.remove("ta-stopveil-on"); } };
+    clearTimeout(stopVeil.cls);stopVeil.cls=setTimeout(()=>{if(!document.querySelector(".stopveil-out"))root.classList.remove("ta-stopveil-on");},840);   // 反転が薄れ始めたら、黒帯の反転し返しもやめる
+    ikai.getAnimations().forEach(a => a.cancel());
+    ikai.animate([{opacity:0},{opacity:0,offset:.55},{opacity:1}], {duration:1200, fill:"forwards"});
+  } else {
+    clearTimeout(stopVeil.cls);
+    if(v) v.remove();
+    v = document.createElement("div"); document.body.append(v);
+    v.className = "stopveil-out"; v.style.cssText = "position:fixed;inset:0;z-index:11;pointer-events:none;-webkit-backdrop-filter:invert(1) hue-rotate(180deg);backdrop-filter:invert(1) hue-rotate(180deg)";
+    root.classList.add("ta-stopveil-on");
+    const vo=v;
+    vo.animate([{clipPath:big},{clipPath:small}], {duration:520, easing:"cubic-bezier(.55,0,.35,1)", fill:"forwards"}).onfinish = () => { vo.remove(); if(!document.querySelector(".stopveil,.stopveil-out"))root.classList.remove("ta-stopveil-on"); };
+    if(ikai){ ikai.getAnimations().forEach(a => a.cancel()); const t=ikai; t.classList.remove("ta-ikai"); t.animate([{opacity:1},{opacity:0}], {duration:260, fill:"forwards"}).onfinish = () => t.remove(); }
   }
 }
 // During stopped time the finished clock sits inside the collection area,
@@ -7874,9 +7954,11 @@ function taBombExplode(x, y, self, chained=false){
       const r = w.getBoundingClientRect(), qx = Math.max(r.left, Math.min(x, r.right)), qy = Math.max(r.top, Math.min(y, r.bottom)), d = Math.hypot(qx - x, qy - y);
       if(d <= R) hits.push([d, w]); });
     hits.sort((a,b) => a[0] - b[0]);
-    // 衝撃が届く時刻を40msごとにまとめ、まとめた分は1つのタイマーで順に消す（タイマーと再計算の回数を減らす）
+    // 一気に消さず、近い順に少しずつずらして消す（1つずつ約40msおき。遠い言霊は衝撃の輪が届くころ）。
+    // 同じコマに何語も消える処理が重なると、スマホでそのコマが大きく止まるため、1コマに1語程度にならす。
+    // 同じ時刻に重なった分は1つのタイマーでまとめて消す
     const buckets = new Map();
-    for(const [d, w] of hits){ done.add(w); const at = stagger ? Math.round((30 + d / R * 240) / 40) * 40 : 0; if(!buckets.has(at)) buckets.set(at, []); buckets.get(at).push(w); }
+    hits.forEach(([d, w], k) => { done.add(w); const at = stagger ? Math.round((30 + Math.max(d / R * 300, k * 40)) / 10) * 10 : 0; if(!buckets.has(at)) buckets.set(at, []); buckets.get(at).push(w); });
     for(const [at, ws] of buckets) setTimeout(() => {
       // まとめた分の位置と、得点・時間の表示の位置を、先に1回で読む（このあと消していく間は読み直さない）
       const rb = new Map();
@@ -7924,7 +8006,9 @@ function taBombExplode(x, y, self, chained=false){
     sweep(true);
     // 爆発のあと1秒間は、範囲に入ってきた言霊も消す
     const until = performance.now() + LINGER;
-    const iv = setInterval(() => { if(!taRunning || performance.now() > until){ clearInterval(iv); return; } sweep(false); }, (crowd || (typeof taBoss!=='undefined' && taBoss)) ? 200 : 120);   // 重なっているときは、見回りの間隔を少しあける
+    // 見回りは言霊の位置を全部読み直す（その場で配置を計算し直させる）ので、ずらして消している最中（最初の0.4秒）は見回らず、間隔も少しあける
+    const sweepFrom = performance.now() + 400;
+    const iv = setInterval(() => { if(!taRunning || performance.now() > until){ clearInterval(iv); return; } if(performance.now() < sweepFrom) return; sweep(false); }, (crowd || (typeof taBoss!=='undefined' && taBoss)) ? 200 : 160);
   }, CHARGE);
 }
 function pullAll(x, y, self, eclipse=false, eclipseElement=null){
