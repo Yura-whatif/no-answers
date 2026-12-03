@@ -5900,25 +5900,25 @@ const TA_STORY_LEVEL=[0,20,50,100,200,300,400,500,600,700];    // 20＝ランタ
 const taStory={pages:0,chapter:0,inChapter:0,pendingAnnounce:false};
 // 第一夜は「城が栄えて夜を迎える」六章：夜→灯→流星→夜明けの城→夕焼け→祝祭の夜（bg_festival）→ 夜のボーナス。
 // 必要な頁の合計は、以前の第一夜（八章・915頁）と同じにして、夜全体の長さは変えない。
-const TA_NIGHT1_STEPS=[110,130,150,165,175,185];   // 合計915頁
+const TA_NIGHT1_STEPS=[90,105,120,130,140,150];   // 合計735頁（以前915頁の8割。前半の夜ほど優しく）
 const TA_NIGHT1_LEVEL=[0,20,50,100,200,200];       // 六章は夕焼け（200）と同じ段階の上に、祝祭の夜の景色を重ねる
 // 言霊の量・金属文字の出現など「章の進み具合」で決まるものは、以前の八章のどこにあたるかで読み替える
 const TA_NIGHT1_EQ=[0,1,3,4,6,7];
 // 第二夜は七章：夜→灯→流星→夜明けの城→夕日の城→赤い空の城→荒野の月夜（bg_wasteland）→ 夜のボーナス。
 // 必要な頁の合計は、以前の第二夜（九章・1065頁）と同じにして、夜全体の長さは変えない。
-const TA_NIGHT2_STEPS=[100,115,130,150,160,195,215];   // 合計1065頁
+const TA_NIGHT2_STEPS=[85,100,110,130,135,165,185];   // 合計910頁（以前1065頁の8.5割。前半の夜ほど優しく）
 const TA_NIGHT2_LEVEL=[0,20,50,100,200,300,300];        // 七章は赤い空の城（300）と同じ段階の上に、荒野の景色を重ねる
 // 言霊の量・金属文字の出現は、以前の九章のどこにあたるかで読み替える（七章＝以前の最終章）
 const TA_NIGHT2_EQ=[0,1,2,3,4,5,8];
 // 第三夜は八章：夜→灯→流星→夜明けの城→赤い空の城→荒野の月夜→緑の草原→青く光る都市 → 夜のボーナス。
 // （夕日の城・白い光の書斎・雲の上は外した）必要な頁の合計は、以前の第三夜（十章・1215頁）と同じ。
-const TA_NIGHT3_STEPS=[95,110,125,145,160,170,195,215];   // 合計1215頁
+const TA_NIGHT3_STEPS=[85,100,110,130,145,155,175,195];   // 合計1095頁（以前1215頁の9割。前半の夜ほど優しく）
 const TA_NIGHT3_LEVEL=[0,20,50,100,300,300,400,500];      // 六章は赤い空の城（300）の上に荒野の景色を重ねる
 // 言霊の量・金属文字の出現は、以前の十章のどこにあたるかで読み替える（八章＝以前の最終章）
 const TA_NIGHT3_EQ=[0,1,2,3,5,6,7,9];
 // 第四夜は八章：第三夜からランタンの書斎を抜き、最後に白い光の書斎を足す。
 // 夜→流星→夜明けの城→赤い空の城→荒野の月夜→緑の草原→青く光る都市→白い光の書斎 → 夜のボーナス。頁の合計は1100。
-const TA_NIGHT4_STEPS=[90,110,125,140,150,160,160,165];    // 合計1100頁（以前1215。速さ・金属が最大の夜は長さで難しくしない）
+const TA_NIGHT4_STEPS=[90,110,125,140,150,160,160,165];   // 合計1100頁（第三夜1095頁→第四夜1100頁→第五夜以降1200頁と、夜ごとに少しずつ長くなる）
 const TA_NIGHT4_LEVEL=[0,50,100,300,300,400,500,600];      // 五章は赤い空の城（300）の上に荒野の景色。八章は白い光の書斎（600）
 const TA_NIGHT4_EQ=[0,2,3,5,6,7,8,9];                     // 以前の十章のどこにあたるか（八章＝以前の最終章）
 // 第五夜（いまの最終夜。第六夜以降も同じ）は九章：第四夜の最後に雲の上の白い景色（stage_10）を足す。
@@ -6385,22 +6385,31 @@ const taIkaiBg=(()=>{
 function taIkaiBuild(){
   const hero=document.querySelector('#viewMain>.hero');const t=document.createElement('div');t.className='ta-ikai';
   const cv=taIkaiBg.now();if(cv){if(cv.parentNode)cv.remove();t.append(cv);}
-  const col='235,242,255',dop=.57;
+  // 時止めのレベル（紅玉＋蒼玉の熟練度の合計で4段階。止まる長さと同じ区分）で、文字盤と歯車の明るさを変える
+  //  Lv1（合計2〜3・4秒）模様なし ／ Lv2（4〜5・5秒）標準 ／ Lv3（6〜7・6秒）明るく ／ Lv4（8〜10・7秒）はっきり発光
+  const tot=(typeof taMastery!=='undefined'?taMastery.level('fire')+taMastery.level('ice'):2);
+  const SL=tot>=8?4:tot>=6?3:tot>=4?2:1;
+  if(SL===1){const vg=document.createElement('div');vg.className='vig';t.append(vg);hero.insertBefore(t,document.getElementById('drift'));return t;}
+  const col=SL===4?'250,252,255':'235,242,255',dop=SL===4?1:SL===3?.8:.57,lo=SL===4?.55:SL===3?.4:.3;
+  // Lv4 の発光：同じ模様を太い線で薄く重ねて、光のにじみに見せる（ぼかしの処理は使わない）
+  const glow=(inner)=>SL===4?`<style>.gl *{stroke-width:11px!important;stroke-linecap:round}.gl text{stroke:currentColor;stroke-width:9px!important}</style><g class="gl" opacity=".2" color="rgb(${col})">${inner}</g>`:'';
   let g='';const R=500;
   for(let i=0;i<60;i++){const a=i*6*Math.PI/180,l=i%5?14:34,w=i%5?1.4:3;g+=`<line x1="${R+Math.sin(a)*(470-l)}" y1="${R-Math.cos(a)*(470-l)}" x2="${R+Math.sin(a)*470}" y2="${R-Math.cos(a)*470}" stroke-width="${w}"/>`;}
   const RN=['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];let n='';
   RN.forEach((r,i)=>{const a=i*30*Math.PI/180,x=R+Math.sin(a)*385,y=R-Math.cos(a)*385;n+=`<text x="${x}" y="${y}" transform="rotate(${i*30} ${x} ${y})">${r}</text>`;});
   const gear=(cx,cy,r,k)=>{let d='';for(let i=0;i<k;i++){const a0=i*2*Math.PI/k,a1=a0+Math.PI/k*.55,a2=a0+Math.PI/k;const p=(rr,a)=>`${cx+Math.cos(a)*rr},${cy+Math.sin(a)*rr}`;d+=(i?'L':'M')+p(r,a0)+'L'+p(r+18,a0+Math.PI/k*.12)+'L'+p(r+18,a1)+'L'+p(r,a1+Math.PI/k*.12)+'L'+p(r,a2);}return `<path d="${d}Z" fill="none" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="${r*.35}" fill="none" stroke-width="2"/>`;};
   const d1=document.createElement('div');d1.className='dial';d1.style.opacity=dop;
-  d1.innerHTML=`<svg viewBox="0 0 1000 1000" stroke="rgb(${col})" fill="rgb(${col})"><circle cx="500" cy="500" r="480" fill="none" stroke-width="2.5"/><circle cx="500" cy="500" r="470" fill="none" stroke-width="1"/>${g}<g font-family="serif" font-size="58" text-anchor="middle" dominant-baseline="central" stroke="none">${n}</g><circle cx="500" cy="500" r="330" fill="none" stroke-width="1.2" stroke-dasharray="3 9"/></svg>`;
+  const in1=`<circle cx="500" cy="500" r="480" fill="none" stroke-width="2.5"/><circle cx="500" cy="500" r="470" fill="none" stroke-width="1"/>${g}<g font-family="serif" font-size="58" text-anchor="middle" dominant-baseline="central" stroke="none">${n}</g><circle cx="500" cy="500" r="330" fill="none" stroke-width="1.2" stroke-dasharray="3 9"/>`;
+  d1.innerHTML=`<svg viewBox="0 0 1000 1000" stroke="rgb(${col})" fill="rgb(${col})">${glow(in1)}${in1}</svg>`;
   const d2=document.createElement('div');d2.className='dial';d2.style.opacity=dop*.8;
-  d2.innerHTML=`<svg viewBox="0 0 1000 1000" stroke="rgb(${col})">${gear(500,500,210,24)}${gear(300,640,90,12)}${gear(690,330,70,10)}<circle cx="500" cy="500" r="120" fill="none" stroke-width="1" stroke-dasharray="1 7"/></svg>`;
+  const in2=`${gear(500,500,210,24)}${gear(300,640,90,12)}${gear(690,330,70,10)}<circle cx="500" cy="500" r="120" fill="none" stroke-width="1" stroke-dasharray="1 7"/>`;
+  d2.innerHTML=`<svg viewBox="0 0 1000 1000" stroke="rgb(${col})">${glow(in2)}${in2}</svg>`;
   const vg=document.createElement('div');vg.className='vig';t.append(d1,d2,vg);
   d1.firstChild.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:240000,iterations:Infinity});
   d2.firstChild.animate([{transform:'rotate(0deg)'},{transform:'rotate(-360deg)'}],{duration:150000,iterations:Infinity});
   // 文字盤と歯車は、ゆっくり明滅する（透明度だけを動かすので軽い。2つは明滅の速さをずらして、同時に暗くならないように）
-  d1.animate([{opacity:dop},{opacity:dop*.3}],{duration:3600,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
-  d2.animate([{opacity:dop*.8},{opacity:dop*.2}],{duration:4700,delay:-1800,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+  d1.animate([{opacity:dop},{opacity:dop*lo}],{duration:3600,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+  d2.animate([{opacity:dop*.8},{opacity:dop*.8*lo*.85}],{duration:4700,delay:-1800,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
   hero.insertBefore(t,document.getElementById('drift'));return t;
 }
 // 色の反転：止まる瞬間、時計の位置を中心に円が広がって画面を覆い、すぐに薄れて銀一色の異界に入れ替わる。
