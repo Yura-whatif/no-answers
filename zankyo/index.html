@@ -5984,7 +5984,8 @@ function taStoryApply(resumeFromStop){
   comboRush(lv>=100);   // 採集エリアの縁は章ごとの色だけで光る（連鎖の数は関係しない）。第一〜三章は消灯
   const taNightNo=typeof taNightNumber==='number'?taNightNumber:1;
   // 夜の曲：第一〜六夜は夜明けの城（100）から、第七夜・第八夜は第一章から流す
-  if((lv>=100||taNightNo>=TA_MUSIC_FROM_START_NIGHT) && !taCenturyMusic.isActive() && !taSilverMusic.isActive())taCenturyMusic.start();
+  // ボスを倒したあと（エンドロールへ向かう間）は流し直さない（時止めの解除でここを通ると、エンドロールの曲と重なるため）
+  if((lv>=100||taNightNo>=TA_MUSIC_FROM_START_NIGHT) && !(typeof taEnding!=='undefined'&&taEnding) && !(window.taEndRoll&&taEndRoll.running) && !taCenturyMusic.isActive() && !taSilverMusic.isActive())taCenturyMusic.start();
   // Sora Vatum：第五夜以降は夜のボーナスに入ったときから（第八・九章はその夜の曲のまま）。第一〜四夜は使わず、夜のボーナスまでその夜の曲を流し続ける
   if(lv>=800 && taNightNo>=5 && !taSilverMusic.isActive())taSilverMusic.start();
   if(taStory.pendingAnnounce){taStory.pendingAnnounce=false;if(lv<800&&!taFinalNight())taStoryAnnounce();}   // 最後の夜は「第〇章」も黒帯も出さず、景色だけ替える
@@ -6036,7 +6037,8 @@ function taStoryAnnounce(){
   taStoryAnnounce.m=setTimeout(()=>{try{window.taMoon?.release();}catch(_){}},3600);   // 月は帯の下で新しい満ち欠けへ戻す
 }
 // 奥義名：章より少し短く表示する
-function taSkillAnnounce(name){if(typeof taRunning!=='undefined'&&!taRunning)return;taCine.show('top',name,500,2600);taYuraSayLater(name==='あの日のままで'?'skillStop':name==='全部なかったことに'?'skillCross':'skillEclipse',4400);}
+function taSkillAnnounce(name){if(typeof taRunning!=='undefined'&&!taRunning)return;if(name!=='あの日のままで')taCine.show('top',name,500,2600);   // 「あの日のままで」は上下の帯を出さない（名前は左上のゲージに出る）
+taYuraSayLater(name==='あの日のままで'?'skillStop':name==='全部なかったことに'?'skillCross':'skillEclipse',4400);}
 // ユラのひとこと：その場に合った短い言葉を、ヘッダーの顔の右にふわっと浮かべる。
 // 一度話したらしばらく黙る。同じ言葉は1プレイに一度まで。黒帯（章・奥義）が出ている間は話さない。
 const TA_YURA_LINES={
