@@ -1114,8 +1114,7 @@ html.glow-moon .up-fly{color:#bcd0ff;text-shadow:0 0 8px rgba(160,190,255,.85);s
 .share-note{margin:10px 2px 0;font-size:.72rem;line-height:1.7;color:#8a7a62}
 .share-close{position:absolute;top:8px;right:10px;width:32px;height:32px;border:0;background:none;font-size:1.3rem;color:#6d5d47;cursor:pointer}
 .word.fast{animation-duration:5.5s}
-.hero.flood .drift::before{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 80px color-mix(in srgb,var(--accent) 50%,transparent);animation:floodGlow 1.6s ease-in-out infinite;will-change:opacity}
-@keyframes floodGlow{0%,100%{opacity:.4}50%{opacity:1}}
+/* 時止めの間の、採集エリアの縁からにじむ光はなし（銀一色の異界と文字盤で見せる） */
 /* 連鎖：間を空けずに集めると連鎖Lvが上がる（50でLv2＝×2、100でLv3＝×3）。10ごとに+10、100ごとに+100 */
 .combo{position:absolute;left:12px;bottom:10px;z-index:3;display:flex;align-items:baseline;gap:6px;padding:4px 11px;border-radius:999px;pointer-events:none;
   font-family:var(--mincho);font-size:.74rem;letter-spacing:.12em;color:var(--ink);background:color-mix(in srgb,var(--paper) 78%,transparent);
@@ -5471,10 +5470,10 @@ function comboStepBonus(n){
   // Combo milestones no longer grant item charges.
 
   if(reduce || !comboRect.width || !scoreRect.width){taFlashScoreFrame();land();return;}
-  const makeWave=(x,y,startScale,endScale,duration,delay,opacity)=>{
-    // 負荷対策：連鎖の輪は同時に3つまで。輪は小さな板を何倍にも広げて見せるので、1つごとに画面いっぱいの重ね描きになる。
+  const makeWave=(x,y,startScale,endScale,duration,delay,opacity,must)=>{
+    // 負荷対策：連鎖の輪は同時に3つまで（節目が立て続けに重なったときは省く）。ただし100ごとの得点側の輪（must）は必ず出す。輪は小さな板を何倍にも広げて見せるので、1つごとに画面いっぱいの重ね描きになる。
     // 交差爆発の一掃で連鎖の節目が立て続けに来ても、輪が何重にも積み重ならないようにする（得点の入り方は変わらない）
-    if(!taFxRoom('combowave',1,3,duration+delay))return;
+    if(!must&&!taFxRoom('combowave',1,3,duration+delay))return;
     const ring=document.createElement('span');
     ring.className='ta-combo-wave';
     ring.style.left=x+'px';ring.style.top=y+'px';
@@ -5498,15 +5497,16 @@ function comboStepBonus(n){
   makeWave(cx,cy,.25,tier===3?7.6:tier===2?6.8:5.9,780,0,1);
   if(!matchMedia("(pointer:coarse)").matches)makeWave(cx,cy,.2,tier===3?6.8:tier===2?6.0:5.2,810,145,.66);
   if(tier>=2 && !century)makeWave(cx,cy,.3,5.2,740,265,.38);
-  // The second set of rings stays centered on the score area.
-  makeWave(sx,sy,tier===3?7.8:tier===2?7.0:6.3,.12,810,690,1);
-  if(!matchMedia("(pointer:coarse)").matches)makeWave(sx,sy,tier===3?7.0:6.0,.14,790,805,.65);
-
-  // Score-side contraction begins at 690 ms; start a separate suction sound with it.
-  setTimeout(()=>{
-    if(session!==taFinishToken || !taRunning)return;
-    sfx.comboAbsorb();
-  },690);
+  // 得点欄へ縮む輪は、100連鎖ごとだけ（10ごとの節目は、連鎖欄から広がる輪だけ）
+  if(century){
+    makeWave(sx,sy,7.8,.12,810,690,1,true);
+    if(!matchMedia("(pointer:coarse)").matches)makeWave(sx,sy,7.0,.14,790,805,.65);
+    // Score-side contraction begins at 690 ms; start a separate suction sound with it.
+    setTimeout(()=>{
+      if(session!==taFinishToken || !taRunning)return;
+      sfx.comboAbsorb();
+    },690);
+  }
   // As the contracting rings reach the score box, flash its rectangular frame first.
   setTimeout(()=>{
     if(session!==taFinishToken || !taRunning)return;
@@ -5516,8 +5516,8 @@ function comboStepBonus(n){
       frame.classList.add('ta-century-score-flash');
       setTimeout(()=>frame.classList.remove('ta-century-score-flash'),920);
     }else taFlashScoreFrame();
-  },century?1390:1260);
-  setTimeout(land,century?1650:1540);
+  },century?1390:760);   // 10ごとは、連鎖欄の輪が広がりきるころに得点枠が光ってボーナスが入る
+  setTimeout(land,century?1650:900);
 }
 // 100-chain BGM.  Keep its state independent of ranking/result music.
 const taCenturyMusic=(()=>{
@@ -6363,10 +6363,9 @@ const taIkaiBg=(()=>{
   function start(im){const src=im.currentSrc||im.src;if(done&&done.src===src)return null;if(job&&job.src===src)return job;
     const W=im.naturalWidth,H=im.naturalHeight;const cv=document.createElement('canvas');cv.width=W;cv.height=H;const gain=gainOf(src);
     if(filterOK){const cx=cv.getContext('2d');
-      // 文字盤と歯車が際立つよう、背景は暗く沈めた鉛色寄りの銀にする（明るさ約6割・明暗の差を少し弱く）
-      cx.filter=`grayscale(1) brightness(${(gain*1.6*.58).toFixed(3)}) contrast(.72)`;cx.drawImage(im,0,0);cx.filter='none';
-      cx.globalCompositeOperation='multiply';cx.fillStyle='rgb(205,212,228)';cx.fillRect(0,0,W,H);
-      cx.globalCompositeOperation='lighten';cx.fillStyle='rgb(14,16,24)';cx.fillRect(0,0,W,H);cx.globalCompositeOperation='source-over';
+      cx.filter=`grayscale(1) brightness(${(gain*1.6).toFixed(3)}) contrast(.8)`;cx.drawImage(im,0,0);cx.filter='none';
+      cx.globalCompositeOperation='multiply';cx.fillStyle='rgb(232,238,250)';cx.fillRect(0,0,W,H);
+      cx.globalCompositeOperation='lighten';cx.fillStyle=`rgb(${lo})`;cx.fillRect(0,0,W,H);cx.globalCompositeOperation='source-over';
       done={src,cv};job=null;return null;}
     const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);
     let data;try{data=cx.getImageData(0,0,W,H);}catch(_){cv.style.filter=`grayscale(1) brightness(${(gain*1.6).toFixed(3)}) contrast(.8)`;done={src,cv};job=null;return null;}
