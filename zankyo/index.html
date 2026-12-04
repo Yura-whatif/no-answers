@@ -6144,6 +6144,7 @@ function taYuraShow(text,holdMs=5000){
     const left=Math.min(br.right-hr.left-6,btnL-hr.left-el.offsetWidth-12);
     el.style.left=Math.max(br.left-hr.left+br.width*.5,left)+'px';el.style.top=(br.top-hr.top+br.height/2)+'px';
     requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('in')));
+    try{taYuraBright();}catch(_){}   // 話しはじめに、顔を一瞬明るくして気づかせる
     taYura.timer=setTimeout(()=>{el.classList.remove('in');el.classList.add('out');setTimeout(()=>{el.remove();if(taYura.el===el)taYura.el=null;},1300);},holdMs);   // 約5秒表示
     return true;
   }catch(_){return false;}
@@ -16406,7 +16407,7 @@ html.ta-800-lit #viewMain>.hero .ta-story-cine-bar::after,html.ta-300-gold-fadin
 /* 章の題（前の章でいちばん多く拾った言葉）：採集エリアの中央。黒帯（z187）の奥、言霊より手前。触れられない */
 #viewMain>.hero>.ta-chapter-title{position:absolute;left:0;right:0;top:44%;transform:translateY(-50%);z-index:186;pointer-events:none;display:flex;justify-content:center;
  padding:26px 0;background:radial-gradient(ellipse 62% 50% at 50% 50%,rgba(4,4,10,.55),rgba(4,4,10,.28) 55%,transparent 80%)}
-#viewMain>.hero>.ta-chapter-title>span{font-family:"Shippori Mincho",serif;font-weight:600;font-size:34px;letter-spacing:.32em;padding-left:.32em;white-space:nowrap;color:#f1e8d6;
+#viewMain>.hero>.ta-chapter-title>span{font-family:"Shippori Mincho",serif;font-weight:600;font-size:26px;letter-spacing:.3em;padding-left:.3em;white-space:nowrap;color:#f1e8d6;
  text-shadow:0 0 14px rgba(255,236,200,.45),0 0 3px rgba(0,0,0,.8)}
 #viewMain>.hero .ta-story-cine-bar{position:absolute;left:0;right:0;height:13%;background:#030305;opacity:0;transition:opacity 1.2s ease-in-out;overflow:hidden}
 #viewMain>.hero .ta-story-cine-bar{display:flex;align-items:center;justify-content:center}
@@ -16492,13 +16493,17 @@ html:not(.ta-lowfx) #viewMain .drift .word.ta-metal:not(.bomb):not(.ta-boss):not
 /* 枠を消すと「一時停止」と連鎖の数字が重なるので、一時停止中は「一時停止」だけを見せる */
 html.ta-night-bonus #viewMain>.hero #combo.paused,#viewMain>.hero.ta-cine-on #combo.paused{color:transparent!important;text-shadow:none!important}
 html.ta-night-bonus #viewMain>.hero #combo.paused>:not(.cpause),#viewMain>.hero.ta-cine-on #combo.paused>:not(.cpause){visibility:hidden!important}
-/* ユラのひとこと：顔の右に、文字だけをふわっと浮かべる */
-header>.ta-yura-say{position:absolute;z-index:3;pointer-events:none;transform:translateY(-50%);
- font:500 13px/1.45 var(--mincho);letter-spacing:.08em;color:#efe6d4;text-align:left;white-space:nowrap!important;text-overflow:clip!important;overflow:visible!important;max-height:none!important;
- text-shadow:0 0 6px rgba(0,0,0,.9),0 0 12px rgba(255,226,170,.25);opacity:0;filter:blur(4px);transition:opacity 1s ease,filter 1s ease}
-header>.ta-yura-say.in{opacity:1;filter:blur(0)}
-header>.ta-yura-say.out{opacity:0;filter:blur(3px);transition:opacity 1.2s ease,filter 1.2s ease}
-@media(min-width:601px){header>.ta-yura-say{font-size:15px}}
+/* ユラのひとこと：顔の右に、淡く縁の光る札に乗せて浮かべる（気づきやすいよう、顔も一瞬明るくなり、札は左から滑り込む） */
+header>.ta-yura-say{position:absolute;z-index:3;pointer-events:none;transform:translate(-8px,-50%);
+ font:600 14px/1.4 var(--mincho);letter-spacing:.08em;color:#fff4de;text-align:left;white-space:nowrap!important;text-overflow:clip!important;overflow:visible!important;max-height:none!important;
+ padding:3px 11px 4px;border-radius:9px;background:linear-gradient(90deg,rgba(26,20,36,.86),rgba(26,20,36,.6));
+ box-shadow:0 0 0 1px rgba(255,222,160,.42),0 0 14px rgba(255,205,140,.3);
+ text-shadow:0 0 6px rgba(0,0,0,.9),0 0 12px rgba(255,226,170,.35);opacity:0;filter:blur(4px);transition:opacity .6s ease,filter .6s ease,transform .6s cubic-bezier(.2,.8,.3,1)}
+header>.ta-yura-say.in{opacity:1;filter:blur(0);transform:translate(0,-50%)}
+header>.ta-yura-say.in::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 1.5px rgba(255,235,190,.9),0 0 18px 2px rgba(255,214,150,.55);opacity:0;animation:taYuraSayGlint 1.6s ease-out .15s}
+@keyframes taYuraSayGlint{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
+header>.ta-yura-say.out{opacity:0;filter:blur(3px);transform:translate(0,-50%);transition:opacity 1.2s ease,filter 1.2s ease}
+@media(min-width:601px){header>.ta-yura-say{font-size:16px}}
 
 /* 奥義名（上の帯）は章の文字より小さめ */
 #viewMain>.hero .ta-story-cine-bar.top .ta-story-cine-text{font-size:clamp(15px,4.1vw,22px);letter-spacing:.36em;padding-left:.36em}
