@@ -5588,7 +5588,7 @@ function comboStepBonus(n){
 // 100-chain BGM.  Keep its state independent of ranking/result music.
 const taCenturyMusic=(()=>{
   // 夜ごとの曲: 第一・二夜=Granite / 第三・四夜=Threshold / 第五夜=Pendulum / 第六夜=Lament for a Forgotten King / 第七夜=Requiem for the Iron Rose / 第八夜=Waltz for the Midnight Throne
-  // 流れ始める章：第一〜五夜は第四章（夜明けの城）から、第六〜八夜は第一章から
+  // 流れ始める章：第一〜五夜は夜明けの城（画面の番号で第三章）から、第六〜八夜は最初の章から
   function srcForNight(){const n=typeof taNightNumber==='number'?taNightNumber:1;return n<=2?'../audio/Beneath_the_Granite_Sky.mp3?v=20261121':n<=4?'../audio/Upon_the_Silent_Threshold.mp3?v=20261102':n===5?'../audio/Where_the_Pendulum_Rests.mp3':n===6?'../audio/Lament_for_a_Forgotten_King.mp3':n===7?'../audio/Requiem_for_the_Iron_Rose.mp3':'../audio/Waltz_for_the_Midnight_Throne.mp3';}
   let audio=null,curSrc='',active=false,stoppedForTime=false,fadeId=0,fadeTimer=0,serial=0,endedHold=false;
   const volume=.33; // 曲の音量（以前.38）
@@ -6115,30 +6115,33 @@ window.taCine=taCine;
 // 章の題：前の章でいちばん多く拾った言葉を、採集エリアの中央に大きく浮かべ、「第〇章」と同じ間合いで消す。
 // 触れられない（言霊のタップを妨げない）。長い言葉は採集エリアの幅に収まるよう文字を小さくする
 function taChapterTitle(text,inAt,outAt,sub){
-  const hero=document.querySelector('#viewMain>.hero');if(!hero)return;
-  hero.querySelector(':scope>.ta-chapter-title')?.remove();
-  const box=document.createElement('div');box.className='ta-chapter-title';box.setAttribute('aria-hidden','true');
-  const t=document.createElement('span');t.textContent=text;box.append(t);
-  // 題の下に、その言葉の説明を一行（章扉の一文のように）
-  let m=null;if(sub){m=document.createElement('i');m.className='sub';m.textContent=sub;box.append(m);}
-  hero.append(box);
-  const maxW=hero.clientWidth*.86,w=t.getBoundingClientRect().width;
-  if(w>maxW)t.style.fontSize=(parseFloat(getComputedStyle(t).fontSize)*maxW/w).toFixed(1)+'px';
-  if(m){const mw=m.getBoundingClientRect().width;if(mw>maxW)m.style.fontSize=(parseFloat(getComputedStyle(m).fontSize)*maxW/mw).toFixed(1)+'px';
-    m.animate([{opacity:0,transform:'translateY(4px)'},{opacity:.92,transform:'translateY(0)'}],{duration:1200,delay:inAt+700,easing:'ease-out',fill:'both'});}
-  t.animate([{opacity:0,filter:'blur(8px)',transform:'scale(1.04)'},{opacity:1,filter:'blur(0)',transform:'scale(1)'}],{duration:1400,delay:inAt,easing:'ease-out',fill:'both'});
-  box.animate([{opacity:0},{opacity:1}],{duration:1000,delay:inAt,fill:'both'});
-  const out=t.animate([{opacity:1,filter:'blur(0)',transform:'scaleX(1)'},{opacity:0,filter:'blur(7px)',transform:'scaleX(1.12)'}],{duration:1800,delay:outAt,easing:'ease-in',fill:'forwards'});
-  box.animate([{opacity:1},{opacity:0}],{duration:1800,delay:outAt,fill:'forwards'});
-  out.onfinish=()=>box.remove();
+  // 負荷対策：章が変わる瞬間（背景の切り替え・黒帯と重なる）を避け、文字が浮かぶ直前に作る。
+  // ぼかし（filter）や拡大（描き直しが起きる）は使わず、透明度と位置だけを、まとまり1つで動かす。文字の幅は測らずに文字数から見積もる（配置の計算をさせない）
+  clearTimeout(taChapterTitle.t);
+  taChapterTitle.t=setTimeout(()=>{
+    const hero=document.querySelector('#viewMain>.hero');if(!hero||!taRunning)return;
+    hero.querySelector(':scope>.ta-chapter-title')?.remove();
+    const box=document.createElement('div');box.className='ta-chapter-title';box.setAttribute('aria-hidden','true');
+    const maxW=(hero.clientWidth||360)*.86;
+    const t=document.createElement('span');t.textContent=text;
+    const fs=Math.min(26,maxW/Math.max(1,[...text].length*1.3+.3));if(fs<26)t.style.fontSize=fs.toFixed(1)+'px';
+    box.append(t);
+    // 題の下に、その言葉の説明を一行（章扉の一文のように）
+    let m=null;if(sub){m=document.createElement('i');m.className='sub';m.textContent=sub;const mf=Math.min(13,maxW/Math.max(1,[...sub].length*1.08));if(mf<13)m.style.fontSize=mf.toFixed(1)+'px';box.append(m);}
+    hero.append(box);
+    box.animate([{opacity:0,transform:'translate3d(0,calc(-50% + 6px),0)'},{opacity:1,transform:'translate3d(0,-50%,0)'}],{duration:1300,easing:'ease-out',fill:'both'});
+    if(m)m.animate([{opacity:0},{opacity:.92}],{duration:1100,delay:700,easing:'ease-out',fill:'both'});
+    box.animate([{opacity:1,transform:'translate3d(0,-50%,0)'},{opacity:0,transform:'translate3d(0,calc(-50% - 6px),0)'}],{duration:1600,delay:outAt-inAt,easing:'ease-in',fill:'forwards'}).onfinish=()=>box.remove();
+  },Math.max(0,inAt-30));
 }
 function taStoryAnnounce(){
-  const n=taStory.chapter+1,kanji=typeof taNightKanji==='function'?taNightKanji(n):String(n);
+  // 章の番号は、最初の章（前の章がなく題の出ない、序にあたる章）を数えない。2つめの章が「第一章」
+  const n=taStory.chapter,kanji=typeof taNightKanji==='function'?taNightKanji(n):String(n);
   taYuraSayLater(taStory.chapter===taStoryChapters()-1?'finalChapter':'chapter',6800);   // 黒帯が消えてから
   taCine.show('bottom','第'+kanji+'章',900,3600);
   try{taCenturyMusic.chapterDip(5000,1200);}catch(_){}   // 章の黒帯が出ている間（文字が消えて帯が薄れはじめるまで）、曲は2割のまま
   // 前の章でいちばん多く拾った言葉を、章の題のように採集エリアの中央に浮かべる（「第〇章」が浮かぶのと同時に）
-  try{const top=window.taEndLog?taEndLog.chapterTop():'';taEndLog?.chapterReset();
+  try{const top=window.taEndLog?taEndLog.chapterTop(new Set((taStory.titles||[]).map(x=>x.word))):'';taEndLog?.chapterReset();
     if(top){taChapterTitle(top,900,3600,DICT[top]||'');taStory.theme=TA_WORD_THEMES[top]||null;taStory.titles.push({ch:taStory.chapter,word:top});}}catch(_){}
   clearTimeout(taStoryAnnounce.m);
   taStoryAnnounce.m=setTimeout(()=>{try{window.taMoon?.release();}catch(_){}},3600);   // 月は帯の下で新しい満ち欠けへ戻す
@@ -10924,7 +10927,7 @@ const taTestNightLabel = () => { const b = $("t-night5"); if(b) b.textContent = 
 taTestNightLabel();
 $("t-night5").onclick=()=>{ const cur = window.taTestStartNight >= 5 ? window.taTestStartNight : 1; window.taTestStartNight = cur === 1 ? 5 : cur >= TA_LAST_NIGHT ? 1 : cur + 1;
   try{ localStorage.setItem("taTestStartNight", String(window.taTestStartNight)); }catch(_){} taTestNightLabel();
-  toast("次のプレイは第" + taTestKanji(window.taTestStartNight) + "夜" + (window.taTestStartNight > 1 ? "の第一章" : "") + "から始まります"); };
+  toast("次のプレイは第" + taTestKanji(window.taTestStartNight) + "夜" + (window.taTestStartNight > 1 ? "の最初" : "") + "から始まります"); };
 $("t-boss").onclick=()=>{ if(typeof taBossSpawn==="function") taBossSpawn(800); };
 $("t-endroll").onclick=()=>{ if(window.taEndRoll) taEndRoll.start(); };
 $("t-density").onclick=()=>{taDensityFlat=!taDensityFlat;$("t-density").textContent=taDensityFlat?"言霊:以前の量":"言霊:章連動";toast(taDensityFlat?"言霊の量を以前の量（スマホ5／PC6）に固定しました":"言霊の量を章に合わせて増やします");};
@@ -10932,7 +10935,7 @@ $("t-bomb").onclick=()=>{ if(!taRunning){toast("ゲーム中に押すと、爆�
 $("t-pages").onclick=()=>{ if(!taRunning){toast("ゲーム中に押すと、今の章があと1頁になります");return;} if(taNightActive()){toast("いまは夜のボーナス中です");return;}
   if(taStory.chapter>=taStoryChapters()){toast("この夜の章はすべて読み終えています");return;}
   const need=taStoryStep(taStory.chapter)-taStory.inChapter-1; if(need>0)taStoryAdd(need);
-  toast("第"+taNightKanji(taStory.chapter+1)+"章：あと1頁（言霊を一つ消すと次へ）"); };
+  toast((taStory.chapter?"第"+taNightKanji(taStory.chapter)+"章":"最初の章（序）")+"：あと1頁（言霊を一つ消すと次へ）"); };
 // 紅・蒼の演出の見比べ：Lvどおり → Lv1・2の演出 → Lv3・4の演出 の順に切り替える（見た目だけ。効果・時間・範囲はLvどおり）
 $("t-fxlv").onclick=()=>{ const v=window.taFxLvTest||0, nx=v===0?1:v===1?3:v===3?5:0; window.taFxLvTest=nx; const label=nx===0?"Lvどおり":nx===1?"Lv1・2の演出":nx===3?"Lv3・4の演出":"Lv5の演出"; $("t-fxlv").textContent="紅蒼の演出："+label; toast("紅蒼の演出を「"+label+"」にしました"); };
 $("t-reward-orb").onclick=()=>document.dispatchEvent(new Event("ta-reward-spawn-test"));
@@ -11166,7 +11169,7 @@ function taNightToc(hero){
   const box=document.createElement('div');box.className='ta-night-toc';box.setAttribute('aria-hidden','true');
   const h=document.createElement('p');h.className='h';h.textContent='この夜の物語';box.append(h);
   const ol=document.createElement('ol');
-  T.forEach(t=>{const li=document.createElement('li');const c=document.createElement('span');c.className='c';c.textContent='第'+taNightKanji(t.ch+1)+'章';const w=document.createElement('span');w.className='w';w.textContent=t.word;li.append(c,w);ol.append(li);});
+  T.forEach(t=>{const li=document.createElement('li');const c=document.createElement('span');c.className='c';c.textContent='第'+taNightKanji(t.ch)+'章';const w=document.createElement('span');w.className='w';w.textContent=t.word;li.append(c,w);ol.append(li);});
   box.append(ol);hero.append(box);
   const stagger=Math.min(320,2200/T.length),showMs=900+T.length*stagger+2600;
   box.animate([{opacity:0},{opacity:1}],{duration:700,delay:900,fill:'both'});
@@ -11865,7 +11868,7 @@ function taSaveRecord(){
   if(taScore<=0){taRenderRecords();return;}
   const records=taGetRecords();
   taSessionRecordAt=Date.now();
-  records.push({score:taScore,maxCombo:taSessionMaxCombo,timeGain:taSessionTimeGain,night:taNightNumber,chapter:Math.min(taStory.chapter+1,taStoryChapters()),clear:!!taClearFin,at:taSessionRecordAt});
+  records.push({score:taScore,maxCombo:taSessionMaxCombo,timeGain:taSessionTimeGain,night:taNightNumber,chapter:Math.min(taStory.chapter,taStoryChapters()-1),cv:2,clear:!!taClearFin,at:taSessionRecordAt});   // chapter：画面に出る章の番号（0＝序の章）。cv:2＝番号を繰り上げたあとの記録
   try{localStorage.setItem(TA_RECORD_KEY,JSON.stringify(records.slice(-500)))}catch(e){}
   taRenderRecords();
 }
@@ -11883,7 +11886,8 @@ function taRenderRecords(){
     const row=document.createElement('div');row.className='ta-record-row';
     const pos=document.createElement('span');pos.className='ta-record-pos';pos.textContent=String(i+1).padStart(2,'0');
     const score=document.createElement('strong');score.className='ta-record-score';score.textContent=taScoreFormat(r.score)+' 点';
-    if(Number.isFinite(Number(r.night))&&Number(r.night)>=1){const night=document.createElement('span');night.className='ta-rank-night';night.textContent='第'+taNightKanji(Number(r.night))+'夜'+(!r.clear&&Number(r.night)<TA_LAST_NIGHT&&Number.isFinite(Number(r.chapter))&&Number(r.chapter)>=1?'・第'+taNightKanji(Number(r.chapter))+'章':'');score.append(night);}
+    if(Number.isFinite(Number(r.night))&&Number(r.night)>=1){const night=document.createElement('span');night.className='ta-rank-night';const rch=Number(r.chapter)-(r.cv===2?0:1);   // 以前の記録は、最初の章を第一章と数えていたので1つ繰り上げて見せる
+    night.textContent='第'+taNightKanji(Number(r.night))+'夜'+(!r.clear&&Number(r.night)<TA_LAST_NIGHT&&Number.isFinite(rch)&&rch>=1?'・第'+taNightKanji(rch)+'章':'');score.append(night);}
     const chain=document.createElement('span');chain.className='ta-record-chain';chain.textContent=(Number.isFinite(r.maxCombo)?'最大連鎖 '+r.maxCombo.toLocaleString('ja-JP')+'連鎖':'最大連鎖 —')+' ｜ '+(Number.isFinite(r.timeGain)?'延長時間 +'+taFormatTimeGain(r.timeGain)+'秒':'延長時間 —');
     const date=document.createElement('time');date.className='ta-record-date';date.dateTime=new Date(r.at).toISOString();date.textContent=taRecordDate(r.at);
     row.append(pos,score,chain,date);rankBox.append(row);
@@ -16145,7 +16149,7 @@ const taEndLog=(()=>{
   add(text,kind){text=String(text||'').trim();if(!text)return;total++;count.set(text,(count.get(text)||0)+1);if(kind!=='boss'&&text!=='爆弾発言')chap.set(text,(chap.get(text)||0)+1);if(list.length<4000)list.push({t:text,k:kind||''});},
   reset(){list=[];count=new Map();total=0;chap=new Map();},
   // 章ごと：その章でいちばん多く拾った言葉（同じ数なら先にその数に届いた言葉）。章が変わったら数え直す
-  chapterTop(){let best='',n=0;for(const [k,v] of chap)if(v>n){n=v;best=k;}return best;},
+  chapterTop(skip){let best='',n=0;for(const [k,v] of chap)if(v>n&&!(skip&&skip.has(k))){n=v;best=k;}return best;},   // skip：この夜にもう題になった言葉（同じ夜に同じ題を出さない）
   chapterReset(){chap=new Map();},
   get list(){return list;},get total(){return total;},
   top(){let best='',n=1;for(const [k,v] of count)if(v>n&&k!=='爆弾発言'){n=v;best=k;}return best;}   // 2回以上拾った言葉だけ（爆弾発言は数えない）
