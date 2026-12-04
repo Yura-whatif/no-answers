@@ -52,6 +52,7 @@
 ## 5. ファイル構成
 - `index.html` … 本番の単一HTML（CSS/JS/埋め込みデータ全部入り、約400KB）。**これが唯一の本番ファイル。**
 - `data/works.txt` `data/words.txt` … 編集元データ。
+- `data/zankyo_words.txt` … **言葉の残響（zankyo/）専用**の漂う言葉の一覧（2026-12に本編の words.txt から切り離し）。形式は「言葉 | 主題 | 説明」（白黒の区分けなし。主題は 時間・別れ・記憶・夜・恋・繋がり・自分・仕事・建前 から1〜3個）。章の題（前の章でいちばん多く拾った言葉）の主題に合う言葉が次の章で約35%まで出やすくなり、題の下に説明を一行添える。夜の終わりに章の題を目次として並べる。編集したら `zankyo/index.html` の `words-fallback` も同じ内容に同期する。本編（違和感採集）は引き続き `data/words.txt` を読む。
 - `img/` … キービジュアル（key-white/key-black/study.webp）、作品画像（w*/b*.webp）、OGP（ogp.jpg＝1200×630・JPEG。2026-10にタイトルロゴ入りの白黒キービジュアルへ差し替え。`og:image` は `?v=2` 付きでSNSのキャッシュを更新。次に差し替えるときは番号を上げる）、アイコン類。
 - `audio/where-the-map-ends.mp3` … 本棚（コレクション画面）の曲「Where the Map Ends」（約57秒・192kbps・1.4MB）。余韻の時（虚無）でも同じ曲が流れる。
 - `manifest.webmanifest` … PWA。`display:standalone`、`background_color`/`theme_color` は #eeebe4。
