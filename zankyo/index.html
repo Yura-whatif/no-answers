@@ -5521,9 +5521,9 @@ function comboStepBonus(n){
 }
 // 100-chain BGM.  Keep its state independent of ranking/result music.
 const taCenturyMusic=(()=>{
-  // 夜ごとの曲: 第一・二夜=Granite / 第三・四夜=Threshold / 第五・六夜=Pendulum / 第七夜=Requiem for the Iron Rose / 第八夜=Waltz for the Midnight Throne
-  // 流れ始める章：第一〜七夜は第四章（夜明けの城）から、第八夜は第一章から
-  function srcForNight(){const n=typeof taNightNumber==='number'?taNightNumber:1;return n<=2?'../audio/Beneath_the_Granite_Sky.mp3?v=20261121':n<=4?'../audio/Upon_the_Silent_Threshold.mp3?v=20261102':n<=6?'../audio/Where_the_Pendulum_Rests.mp3':n===7?'../audio/Requiem_for_the_Iron_Rose.mp3':'../audio/Waltz_for_the_Midnight_Throne.mp3';}
+  // 夜ごとの曲: 第一・二夜=Granite / 第三・四夜=Threshold / 第五夜=Pendulum / 第六夜=Lament for a Forgotten King / 第七夜=Requiem for the Iron Rose / 第八夜=Waltz for the Midnight Throne
+  // 流れ始める章：第一〜五夜は第四章（夜明けの城）から、第六〜八夜は第一章から
+  function srcForNight(){const n=typeof taNightNumber==='number'?taNightNumber:1;return n<=2?'../audio/Beneath_the_Granite_Sky.mp3?v=20261121':n<=4?'../audio/Upon_the_Silent_Threshold.mp3?v=20261102':n===5?'../audio/Where_the_Pendulum_Rests.mp3':n===6?'../audio/Lament_for_a_Forgotten_King.mp3':n===7?'../audio/Requiem_for_the_Iron_Rose.mp3':'../audio/Waltz_for_the_Midnight_Throne.mp3';}
   let audio=null,curSrc='',active=false,stoppedForTime=false,fadeId=0,fadeTimer=0,serial=0,endedHold=false;
   const volume=.33; // 曲の音量（以前.38）
   let heartbeatDuck=false,duckTimer=0;
@@ -5542,6 +5542,20 @@ const taCenturyMusic=(()=>{
     if(heartbeatDuck===on)return;
     heartbeatDuck=on;
     if(audio && !audio.paused)fadeVolume(on?volume*.28:volume,on?350:restoreMs);
+  }
+  // 章が変わる瞬間に、曲を一拍だけ落とす：0.1秒で2割まで絞り、約0.5秒（1拍）そのまま、0.8秒かけて元に戻す。
+  // 曲は止めずに音量だけ（効果音はそのまま）。流れはじめたばかり（1.2秒以内）の曲には掛けない
+  function chapterDip(){
+    if(!active||!audio||audio.paused||stoppedForTime)return;
+    if((audio.currentTime||0)<1.2)return;
+    clearDuck();const a=audio,start=performance.now();
+    const base=()=>heartbeatDuck?volume*.28:volume;
+    duckTimer=setInterval(()=>{
+      const t=performance.now()-start;let m;
+      if(t<100)m=1-.8*(t/100);else if(t<600)m=.2;else if(t<1400){const u=(t-600)/800;m=.2+.8*(u*u*(3-2*u));}else m=1;
+      a.volume=Math.max(0,Math.min(1,base()*m));
+      if(t>=1400)clearDuck();
+    },40);
   }
   function clearFade(){++fadeId;if(fadeTimer){cancelAnimationFrame(fadeTimer);fadeTimer=0;}}
   function ensure(){const want=srcForNight();if(!audio){audio=new Audio(want);curSrc=want;audio.loop=true;audio.preload='auto';audio.volume=0;audio.addEventListener('ended',()=>{if(!audio.loop)endedHold=true;});}else if(curSrc!==want&&audio.paused){audio.src=want;curSrc=want;try{audio.currentTime=0;}catch(e){}}return audio;}
@@ -5614,7 +5628,7 @@ const taCenturyMusic=(()=>{
     const len=(audio&&isFinite(audio.duration)&&audio.duration>0)?audio.duration:180;
     return ((performance.now()-vStart)/1000)%len;
   };
-  return {start,stop,timeStop,timeResume,retry,resultOutro,isActive,setHeartbeatDuck,fadeTo,playingAt,setLoop:v=>{if(audio)audio.loop=v;}};
+  return {start,stop,timeStop,timeResume,retry,resultOutro,isActive,setHeartbeatDuck,fadeTo,playingAt,chapterDip,setLoop:v=>{if(audio)audio.loop=v;}};
 })();
 // 夜のボーナス中は、流れている曲が終わってもくり返さない（ボーナス以外では従来どおりくり返す）
 setInterval(()=>{try{const on=!taNightActive();taCenturyMusic.setLoop(on);taSilverMusic.setLoop(on);}catch(_){}},300);
@@ -5955,7 +5969,7 @@ function taStoryReset(){
 }
 // n頁を足す。章をまたいだら景色・BGMを進める（時止め中は、時が戻ったときにまとめて進める）。
 const TA_LAST_NIGHT=8;   // 最後の夜（ボスが出て、倒すとエンドロール）
-const TA_MUSIC_FROM_START_NIGHT=7;   // この夜からは、第一章から曲を流す（第七夜・第八夜）
+const TA_MUSIC_FROM_START_NIGHT=6;   // この夜からは、第一章から曲を流す（第六夜・第七夜・第八夜）
 function taFinalNight(){return typeof taRunning!=='undefined'&&taRunning&&typeof taNightNumber==='number'&&taNightNumber>=TA_LAST_NIGHT;}
 function taStoryAdd(n){
   if(!taRunning||!(n>0)||taTutOn())return;
@@ -5984,7 +5998,7 @@ function taStoryApply(resumeFromStop){
   {const w=taNightPlan().waste;document.documentElement.classList.toggle('ta-wasteland-lit',taRunning&&w>=0&&taStory.chapter>=w);}
   comboRush(lv>=100);   // 採集エリアの縁は章ごとの色だけで光る（連鎖の数は関係しない）。第一〜三章は消灯
   const taNightNo=typeof taNightNumber==='number'?taNightNumber:1;
-  // 夜の曲：第一〜六夜は夜明けの城（100）から、第七夜・第八夜は第一章から流す
+  // 夜の曲：第一〜五夜は夜明けの城（100）から、第六夜〜第八夜は第一章から流す
   // ボスを倒したあと（エンドロールへ向かう間）は流し直さない（時止めの解除でここを通ると、エンドロールの曲と重なるため）
   if((lv>=100||taNightNo>=TA_MUSIC_FROM_START_NIGHT) && !(typeof taEnding!=='undefined'&&taEnding) && !(window.taEndRoll&&taEndRoll.running) && !taCenturyMusic.isActive() && !taSilverMusic.isActive())taCenturyMusic.start();
   // Sora Vatum：第五夜以降は夜のボーナスに入ったときから（第八・九章はその夜の曲のまま）。第一〜四夜は使わず、夜のボーナスまでその夜の曲を流し続ける
@@ -6034,6 +6048,7 @@ function taStoryAnnounce(){
   const n=taStory.chapter+1,kanji=typeof taNightKanji==='function'?taNightKanji(n):String(n);
   taYuraSayLater(taStory.chapter===taStoryChapters()-1?'finalChapter':'chapter',6800);   // 黒帯が消えてから
   taCine.show('bottom','第'+kanji+'章',900,3600);
+  try{taCenturyMusic.chapterDip();}catch(_){}   // 章が変わる瞬間、曲を一拍だけ2割に落とす
   clearTimeout(taStoryAnnounce.m);
   taStoryAnnounce.m=setTimeout(()=>{try{window.taMoon?.release();}catch(_){}},3600);   // 月は帯の下で新しい満ち欠けへ戻す
 }
@@ -15497,7 +15512,8 @@ body>.ta-dual-clock.clock-persistent{position:fixed!important;z-index:24!importa
  const SONGS=[
   {night:1,title:'Beneath the Granite Sky',nights:'第一夜・第二夜',src:'../audio/Beneath_the_Granite_Sky.mp3?v=20261121'},
   {night:3,title:'Upon the Silent Threshold',nights:'第三夜・第四夜',src:'../audio/Upon_the_Silent_Threshold.mp3?v=20261102'},
-  {night:5,title:'Where the Pendulum Rests',nights:'第五夜・第六夜',src:'../audio/Where_the_Pendulum_Rests.mp3'},
+  {night:5,title:'Where the Pendulum Rests',nights:'第五夜',src:'../audio/Where_the_Pendulum_Rests.mp3'},
+  {night:6,title:'Lament for a Forgotten King',nights:'第六夜',src:'../audio/Lament_for_a_Forgotten_King.mp3'},
   {night:7,title:'Requiem for the Iron Rose',nights:'第七夜',src:'../audio/Requiem_for_the_Iron_Rose.mp3'},
   {night:8,title:'Waltz for the Midnight Throne',nights:'第八夜',src:'../audio/Waltz_for_the_Midnight_Throne.mp3'}
  ];
@@ -16060,7 +16076,7 @@ const taEndRoll=(()=>{
   {s3.append(el('div','ta-er-r','原案'));const gn=el('div','ta-er-n','ユラ「思考実験の記録」');gn.append(el('div','ta-er-sub','note.com/whatif_lab'));s3.append(gn);}
   s3.append(el('div','ta-er-r','企画・制作'),el('div','ta-er-n','ユラ'));
   s3.append(el('div','ta-er-r','音楽'));const mn=el('div','ta-er-n','ユラ');mn.append(el('div','ta-er-sub','Google Gemini にて制作'));mn.style.marginBottom='14px';s3.append(mn);
-  for(const t of ['Beneath the Granite Sky','Upon the Silent Threshold','Where the Pendulum Rests','Requiem for the Iron Rose','Waltz for the Midnight Throne','Sora Vatum','Where the Map Ends',"Winter's Gentle Close"])s3.append(el('div','ta-er-song',t));
+  for(const t of ['Beneath the Granite Sky','Upon the Silent Threshold','Where the Pendulum Rests','Lament for a Forgotten King','Requiem for the Iron Rose','Waltz for the Midnight Throne','Sora Vatum','Where the Map Ends',"Winter's Gentle Close"])s3.append(el('div','ta-er-song',t));
   {const sp=el('div');sp.style.height='26px';s3.append(sp);}
   s3.append(el('div','ta-er-r','背景画像'),el('div','ta-er-n','ユラ'));
   s3.append(el('div','ta-er-r','効果音'),el('div','ta-er-n','ユラ'));
