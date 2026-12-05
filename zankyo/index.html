@@ -1148,10 +1148,7 @@ html.glow-moon .up-fly{color:#bcd0ff;text-shadow:0 0 8px rgba(160,190,255,.85);s
 /* 連鎖ボーナス：「連鎖 N」の文字がふわっと金色に光る */
 .combo.bonus{color:color-mix(in srgb,#c8861e 70%,var(--ink))}
 .combo>.ta-cglow{position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0;border:1px solid #e4af3e;box-shadow:0 0 18px 2px rgba(240,180,70,.7),inset 0 0 8px rgba(255,220,140,.5)}
-.combo.bonus>.ta-cglow{animation:comboBonusGlow 1s ease}
-@keyframes comboBonusGlow{18%{opacity:1}100%{opacity:0}}
-.combo.bonus b,.combo.bonus em{animation:comboBonusText 1s ease}
-@keyframes comboBonusText{18%{color:#e6a83a}}   /* 負荷対策：文字の光のにじみ（text-shadow）は動かさず、色だけ */
+/* 連鎖ボーナスの光（輪の透明度・文字の色）は comboGlow() で直接動かす */   /* 負荷対策：文字の光のにじみ（text-shadow）は動かさず、色だけ */
 @keyframes comboBonusRing{18%{border-color:#e4af3e;box-shadow:0 0 18px 2px rgba(240,180,70,.7),inset 0 0 8px rgba(255,220,140,.5)}}
 [data-yura="black"] .combo.bonus{color:color-mix(in srgb,#ffd98a 75%,var(--ink))}
 /* 連鎖が90を超えると、100に近づくほど連鎖の表示が激しく光る（--heat：0.1→0.9） */
@@ -5390,7 +5387,13 @@ const comboMult = n => n >= 500 ? 2.5 : n >= 400 ? 2.25 : n >= 300 ? 2 : n >= 20
 // 連鎖100：絵の中央に「連鎖 100」と「+100」が大きく浮かび、違和感が一気に届く
 // 連鎖10ごと：連鎖の枠から小さな違和感の玉が弧を描いて違和感の数字へ飛び、+10 が届く（ペンには注がない）
 // 連鎖ボーナスの瞬間、「連鎖 N」の文字を金色に光らせる
-function comboGlow(){ const cb = $("combo"); cb.classList.remove("bonus"); void cb.offsetWidth; cb.classList.add("bonus"); clearTimeout(comboGlow.t); comboGlow.t = setTimeout(()=>cb.classList.remove("bonus"), 1000); }
+function comboGlow(){ const cb = $("combo"); cb.classList.add("bonus"); clearTimeout(comboGlow.t); comboGlow.t = setTimeout(()=>cb.classList.remove("bonus"), 1000);
+  // 負荷対策：クラスを付け直して強制的に配置を計算し直す（offsetWidth）のをやめ、光の輪と文字の色を直接動かし直す
+  const g = cb.querySelector(':scope>.ta-cglow'); if(!g || !g.animate) return;
+  (comboGlow.a||[]).forEach(a=>{try{a.cancel();}catch(_){}});
+  comboGlow.a = [g.animate([{opacity:0},{opacity:1,offset:.18},{opacity:0}],{duration:1000,easing:'ease'})];
+  for(const t of cb.querySelectorAll(':scope>b,:scope>em')) comboGlow.a.push(t.animate([{},{color:'#e6a83a',offset:.18},{}],{duration:1000,easing:'ease'}));
+}
 // 連鎖の節目：引き寄せの小規模版。操作判定には触れず、視覚効果だけを重ねる。
 function comboBurst(n){
   const el = $("combo"), rect = el.getBoundingClientRect();
@@ -7459,7 +7462,8 @@ function taBossSpawnNow(hp=800){
    }
    // ボスが軽く光り、紫の稲妻を伸ばす：生まれた言霊へ1本ずつ、さらにときどき離れた場所へ長い1本
    taBoss.w.animate([{scale:1},{scale:1.08},{scale:1}],{duration:420,easing:'ease-out',composite:'add'});
-   taBoss.w.classList.remove('ta-boss-cast');void taBoss.w.offsetWidth;taBoss.w.classList.add('ta-boss-cast');
+   // 負荷対策：明るさのフィルター（板全体の描き直し）ではなく、白い光の板（.ta-boss-flash）の濃さで光らせる
+   taBossFlashPulse([{opacity:.55},{opacity:0}],500);
    for(const [tx,ty] of targets){const [sx,sy]=edge(tx,ty);taBossBolts.add(sx,sy,tx,ty,{life:420,width:1.1,rough:.4});}
    if(!lite&&Math.random()<.6){const W=hr.width,H=hr.height;let tx,ty,tries=0;do{tx=W*(.08+Math.random()*.84);ty=H*(.12+Math.random()*.8);tries++;}while(Math.hypot(tx-bcx,ty-bcy)<Math.min(W,H)*.42&&tries<8);
     const [sx,sy]=edge(tx,ty);taBossBolts.add(sx,sy,tx,ty,{life:430,width:1.15,rough:.28,branchy:1});}
@@ -7468,6 +7472,11 @@ function taBossSpawnNow(hp=800){
   // HPの見張り（どの攻撃で削られても表示が追いつくように）
   taBoss.watch=setInterval(taBossRender,80);
 }
+// ボスの上に重ねた白い光の板を、ボスの今の位置に合わせて光らせる（濃さだけを動かす）
+function taBossFlashPulse(kf,dur){const b=taBoss;if(!b||!b.w.isConnected||!b.w.parentElement)return;const w=b.w;
+  const r=w.getBoundingClientRect(),dr=w.parentElement.getBoundingClientRect();const fl=b.flash||(b.flash=document.createElement('span'));fl.className='ta-boss-flash';
+  fl.style.left=(r.left-dr.left+2)+'px';fl.style.top=(r.top-dr.top+2)+'px';fl.style.width=(r.width-4)+'px';fl.style.height=(r.height-4)+'px';if(fl.parentElement!==w.parentElement)w.parentElement.append(fl);
+  if(fl._a){try{fl._a.cancel();}catch(_){}}fl._a=fl.animate(kf,{duration:dur,easing:'ease-out',fill:'forwards'});}
 function taBossRender(){
   if(!taBoss)return;const w=taBoss.w;
   // 安全策：HPが残っているのに、ほかの処理（言霊を一斉に消す技など）でボスが消されたときは、撃破にせず元の場所に戻す
@@ -13577,6 +13586,9 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
  function wordFx(w,type){
 const __ta100Start=window.__ta100Profile.start();try {
 if(!taWordFxAllowed())return;const r=taCrossRectCache.get(w)||w.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;const fx=document.createElement('span');fx.className='ta-element-word-fx';fx.textContent=w.textContent;fx.style.left=x+'px';fx.style.top=y+'px';fx.style.color=type==='fire'?'#ffba69':'#d9faff';fx.style.textShadow=type==='fire'?'0 0 10px #ff4b16,0 0 20px #f86a20':'0 0 10px #8ce6ff,0 0 20px #65b9ff';document.body.append(fx);
+ // 負荷対策（スマホ）：燃える・凍る文字は、明るさ・ぼかしのフィルターを使わず、大きさと透明度だけで消す（フィルターは1文字ごとにGPUで描き直すため）
+ if(taMobileFx){fx.style.willChange='transform,opacity';const km=type==='fire'?[{opacity:1,transform:'translate(-50%,-50%) scale(1)'},{opacity:.95,transform:'translate(-50%,-75%) scale(1.14)',offset:.4},{opacity:0,transform:'translate(-50%,-145%) scale(.25) rotate(-9deg)'}]:[{opacity:1,transform:'translate(-50%,-50%) scale(1)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.25)',offset:.22},{opacity:0,transform:'translate(-50%,-50%) scale(1.7) rotate(8deg)'}];
+  fx.animate(km,{duration:type==='fire'?650:470,easing:'ease-out',fill:'forwards'}).onfinish=()=>fx.remove();const hr0=taCrossHeroRect||hero.getBoundingClientRect();spark(x-hr0.left,y-hr0.top,type,type==='fire'?12:14);return;}
  const k=type==='fire'?[{opacity:1,transform:'translate(-50%,-50%) scale(1)',filter:'brightness(1)'},{opacity:.95,transform:'translate(-50%,-75%) scale(1.14)',filter:'brightness(2)',offset:.4},{opacity:0,transform:'translate(-50%,-145%) scale(.25) rotate(-9deg)',filter:'blur(8px)'}]:[{opacity:1,transform:'translate(-50%,-50%) scale(1)',filter:'brightness(1)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.25)',filter:'brightness(2.5)',offset:.22},{opacity:0,transform:'translate(-50%,-50%) scale(1.7) rotate(8deg)',filter:'blur(9px)'}];
  const anim=fx.animate(k,{duration:type==='fire'?650:470,easing:'ease-out',fill:'forwards'});anim.onfinish=()=>fx.remove();
  const hr=taCrossHeroRect||hero.getBoundingClientRect();spark(x-hr.left,y-hr.top,type,type==='fire'?18:24);
@@ -14856,6 +14868,12 @@ const __ta100Start=window.__ta100Profile.start();try {
    candidates.push({f,a,b,radius,minX:Math.min(a.x,b.x)-radius,maxX:Math.max(a.x,b.x)+radius,minY:Math.min(a.y,b.y)-radius,maxY:Math.max(a.y,b.y)+radius});
   }}
   if(!candidates.length)return;
+  // 負荷対策：同じ軌跡で削ったばかりの金属文字・ボス（紅・蒼は0.9秒、凍っている間の蒼）は、当たりに数えない。
+  // 数えると毎コマ「当たり→処理の準備（位置の読み直し）→削れずに終わる」をくり返し、ボス戦が重くなっていた（結果は同じ）
+  const mNow=performance.now();
+  const taMetalCooling=(w,t)=>{if(!w.classList.contains('ta-metal')||!(+w.dataset.metalHp>0))return false;
+   if(t==='ice'&&w.dataset.metalIce==='1')return true;
+   return (t==='fire'||t==='ice')&&!!w._metalHitAt&&!!w._metalHitAt[t]&&mNow-w._metalHitAt[t]<900;};
   const hits=[];
   // Finish all layout reads before collecting or modifying any word.
   for(const w of field.querySelectorAll('.word')){
@@ -14865,6 +14883,7 @@ const __ta100Start=window.__ta100Profile.start();try {
    const extra=Math.min(20,r.width*.24);
    for(const c of candidates){
     if(x<c.minX||x>c.maxX||y<c.minY||y>c.maxY)continue;
+    if(taMetalCooling(w,c.f.type))continue;
     if(near(x,y,c.a,c.b,c.radius-20+extra)){hits.push({w,type:c.f.type});break;}
    }
   }
