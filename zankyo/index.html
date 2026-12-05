@@ -2668,7 +2668,7 @@ html.ta-native-return-all.ta-native-return-800 #viewMain>.hero.ta-active-visual>
 #taStarOutcome .ta-star-unlock{margin:7px 0;padding:10px 6px;font-size:16px;font-weight:bold;border:1px solid #b28b56;border-radius:8px;background:#8d683524;color:#ffe3a2;}
 </style>
 <style id="ta-kickframe-css">
-/* 第七夜・第八夜：曲のバスドラムに合わせて、採集エリアの枠がほのかに光る（玉を使ったときの枠の光より弱く、外へは広げない。色は青白、章の枠も同じ拍で脈打つ） */
+/* 第六〜八夜：曲のバスドラムに合わせて、採集エリアの枠がほのかに光る（玉を使ったときの枠の光より弱く、外へは広げない。色は青白、章の枠も同じ拍で脈打つ） */
 .ta-kickframe{position:absolute;inset:0;z-index:188;pointer-events:none;border-radius:inherit;opacity:0;--kc:#dee9ff;
  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--kc) 82%,transparent),inset 0 0 16px 3px color-mix(in srgb,var(--kc) 46%,transparent)}
 /* どの章も青白く光る。加えて、枠に章の色がついている章では、章の色の枠の線とにじみを同じ拍で重ねて、枠そのものが脈打って見えるようにする
@@ -5587,9 +5587,9 @@ function comboStepBonus(n){
 }
 // 100-chain BGM.  Keep its state independent of ranking/result music.
 const taCenturyMusic=(()=>{
-  // 夜ごとの曲: 第一・二夜=Granite / 第三・四夜=Threshold / 第五夜=Pendulum / 第六夜=Lament for a Forgotten King / 第七夜=Requiem for the Iron Rose / 第八夜=Waltz for the Midnight Throne
+  // 夜ごとの曲: 第一・二夜=Granite / 第三・四夜=Threshold / 第五夜=Pendulum / 第六夜=Requiem for the Iron Rose / 第七夜=Waltz for the Midnight Throne / 第八夜=Lament for a Forgotten King
   // 流れ始める章：第一〜五夜は夜明けの城（画面の番号で第三章）から、第六〜八夜は最初の章から
-  function srcForNight(){const n=typeof taNightNumber==='number'?taNightNumber:1;return n<=2?'../audio/Beneath_the_Granite_Sky.mp3?v=20261121':n<=4?'../audio/Upon_the_Silent_Threshold.mp3?v=20261102':n===5?'../audio/Where_the_Pendulum_Rests.mp3':n===6?'../audio/Lament_for_a_Forgotten_King.mp3':n===7?'../audio/Requiem_for_the_Iron_Rose.mp3':'../audio/Waltz_for_the_Midnight_Throne.mp3';}
+  function srcForNight(){const n=typeof taNightNumber==='number'?taNightNumber:1;return n<=2?'../audio/Beneath_the_Granite_Sky.mp3?v=20261121':n<=4?'../audio/Upon_the_Silent_Threshold.mp3?v=20261102':n===5?'../audio/Where_the_Pendulum_Rests.mp3':n===6?'../audio/Requiem_for_the_Iron_Rose.mp3':n===7?'../audio/Waltz_for_the_Midnight_Throne.mp3':'../audio/Lament_for_a_Forgotten_King.mp3';}
   let audio=null,curSrc='',active=false,stoppedForTime=false,fadeId=0,fadeTimer=0,serial=0,endedHold=false;
   const volume=.33; // 曲の音量（以前.38）
   let heartbeatDuck=false,duckTimer=0;
@@ -5700,13 +5700,18 @@ const taCenturyMusic=(()=>{
 // 夜のボーナス中は、流れている曲が終わってもくり返さない（ボーナス以外では従来どおりくり返す）
 setInterval(()=>{try{const on=!taNightActive();taCenturyMusic.setLoop(on);taSilverMusic.setLoop(on);}catch(_){}},300);
 // 300-chain music: fade out century over 4s, hold 1s silence, then start new track at full volume.
+const TA_CLIMAX_FADE=1200;    // 夜のボーナスに入ってから、前の曲が消え、画面が真っ黒になるまで（ms）
+const TA_CLIMAX_SILENCE=2000; // そのあと、音も文字もない真っ黒な間（ms）
+const TA_CLIMAX_START=TA_CLIMAX_FADE+TA_CLIMAX_SILENCE;   // 「ここぞ」の曲の頭の一打（ボーナスの始まり）
+const TA_CLIMAX_FINAL=32000;  // 曲の頭から、最後の一打（演奏が止まる「ドーン」）まで（ms）
 const taSilverMusic=(()=>{
   let audio=null,active=false,pausedForTime=false,fadeTimer=0,fadeTicket=0,outroTimer=0;
   let transitionTimer=0,transitionGeneration=0,phase='idle',phaseStarted=0,phaseRemaining=0;
   const volume=.33;   // 曲の音量（以前.38）
   let heartbeatDuck=false;
   let silverEndedHold=false;
-  function ensure(){if(!audio){audio=new Audio('../audio/Sora_Vatum.mp3');audio.loop=true;audio.preload='auto';audio.volume=0;audio.addEventListener('ended',()=>{if(!audio.loop)silverEndedHold=true;});}return audio;}
+  // 夜のボーナスの曲：「ここぞ」の曲（Lament for a Forgotten King の16〜48秒を切り出し、最後の一打を残響で締めたもの。約35秒）。くり返さない
+  function ensure(){if(!audio){audio=new Audio('../audio/Night_Bonus_Climax.mp3');audio.loop=false;audio.preload='auto';audio.volume=0;audio.addEventListener('ended',()=>{if(!audio.loop)silverEndedHold=true;});}return audio;}
   function cancelTransition(){
     ++transitionGeneration;
     if(transitionTimer){clearTimeout(transitionTimer);transitionTimer=0;}
@@ -5751,7 +5756,7 @@ const taSilverMusic=(()=>{
       transitionTimer=0;
       if(phase==='fading'){
         taCenturyMusic.stop(true);
-        phase='silence';schedulePhase(1000);
+        phase='silence';schedulePhase(TA_CLIMAX_SILENCE);   // 真っ黒な無音の間をおいてから、曲の頭の一打（「ドーン」）でいきなり入る
       }else if(phase==='silence')beginNewTrack();
     },phaseRemaining);
   }
@@ -5764,11 +5769,11 @@ const taSilverMusic=(()=>{
   function start(){
     if(active)return;
     active=true;heartbeatDuck=false;pausedForTime=!!flood;
-    cancelFade();phase='fading';phaseRemaining=4000;
+    cancelFade();phase='fading';phaseRemaining=TA_CLIMAX_FADE;
     document.documentElement.classList.remove('ta-silver-music-started');
     document.documentElement.classList.add('ta-300-gold-fading');
     const a=ensure();a.pause();try{a.currentTime=0;}catch(_){}a.volume=volume;
-    if(!pausedForTime)startFade(4000);
+    if(!pausedForTime)startFade(TA_CLIMAX_FADE);
   }
   function timeStop(){
     if(!active||pausedForTime)return;
@@ -5810,7 +5815,7 @@ const taSilverMusic=(()=>{
     },delayMs);
   }
   function retry(){if(active&&!pausedForTime&&phase==='playing'){play();if(audio&&audio.volume===0)audio.volume=heartbeatDuck?volume*.28:volume;}}
-  return {start,stop,timeStop,timeResume,resultOutro,retry,setHeartbeatDuck,isActive:()=>active,setLoop:v=>{if(audio)audio.loop=v;}};
+  return {start,stop,timeStop,timeResume,resultOutro,retry,setHeartbeatDuck,isActive:()=>active,setLoop:v=>{},preload(){try{ensure().load();}catch(_){}}};   // くり返さない曲なので setLoop は何もしない
 })();
 // Sparse, independent silver motes: CSS animations only; no animation-frame loop.
 const taSilverDust=(()=>{
@@ -6069,8 +6074,8 @@ function taStoryApply(resumeFromStop){
   // 夜の曲：第一〜五夜は夜明けの城（100）から、第六夜〜第八夜は第一章から流す
   // ボスを倒したあと（エンドロールへ向かう間）は流し直さない（時止めの解除でここを通ると、エンドロールの曲と重なるため）
   if((lv>=100||taNightNo>=TA_MUSIC_FROM_START_NIGHT) && !(typeof taEnding!=='undefined'&&taEnding) && !(window.taEndRoll&&taEndRoll.running) && !taCenturyMusic.isActive() && !taSilverMusic.isActive())taCenturyMusic.start();
-  // Sora Vatum：第五夜以降は夜のボーナスに入ったときから（第八・九章はその夜の曲のまま）。第一〜四夜は使わず、夜のボーナスまでその夜の曲を流し続ける
-  if(lv>=800 && taNightNo>=5 && !taSilverMusic.isActive())taSilverMusic.start();
+  // 夜のボーナスの曲（「ここぞ」の曲）：どの夜も、夜のボーナスに入ったときから
+  if(lv>=800 && !taSilverMusic.isActive())taSilverMusic.start();
   if(taStory.pendingAnnounce){taStory.pendingAnnounce=false;if(lv<800&&!taFinalNight())taStoryAnnounce();}   // 最後の夜は「第〇章」も黒帯も出さず、景色だけ替える
   if(lv>=100 && !taStoryApply.prewarmed){
     taStoryApply.prewarmed=true;
@@ -6138,6 +6143,7 @@ function taStoryAnnounce(){
   // 章の番号は、最初の章（前の章がなく題の出ない、序にあたる章）を数えない。2つめの章が「第一章」
   const n=taStory.chapter,kanji=typeof taNightKanji==='function'?taNightKanji(n):String(n);
   taYuraSayLater(taStory.chapter===taStoryChapters()-1?'finalChapter':'chapter',6800);   // 黒帯が消えてから
+  if(taStory.chapter===taStoryChapters()-1)taSilverMusic.preload();   // 最終章に入ったら、夜のボーナスの曲を先に読み込んでおく（頭の一打を遅らせない）
   taCine.show('bottom','第'+kanji+'章',900,3600);
   try{taCenturyMusic.chapterDip(5000,1200);}catch(_){}   // 章の黒帯が出ている間（文字が消えて帯が薄れはじめるまで）、曲は2割のまま
   // 前の章でいちばん多く拾った言葉を、章の題のように採集エリアの中央に浮かべる（「第〇章」が浮かぶのと同時に）
@@ -11055,7 +11061,7 @@ function taNightTimeRate(){const n=taNightLv();return n<=4?1+.1*(n-1):1.5+.12*(n
 
 // 800-chain loop-clear: one bonus per 800 chains, then stage 01 with score/time retained.
 // 夜のボーナスの青い言霊：30個（1つ+1秒、20秒のうちに現れる）
-const taNightBonus={phase:'idle',serial:0,timers:[],born:0,spawned:0,wordCount:30,orbPending:false,specialWordStarted:false,overlay:null,curtain:null,unlockAtStart:false};
+const taNightBonus={phase:'idle',serial:0,timers:[],born:0,spawned:0,wordCount:36,roll:null,blackout:null,orbPending:false,specialWordStarted:false,overlay:null,curtain:null,unlockAtStart:false};
 const taNightActive=()=>taNightBonus.phase!=='idle';
 function taNightLater(fn,ms){const serial=taNightBonus.serial;const id=setTimeout(()=>{if(serial===taNightBonus.serial&&taRunning)fn();},ms);taNightBonus.timers.push(id);}
 // 新しい夜：「第〇夜」が収束し始めるのと重ねて、0.2秒ずつずらして「加速 Lv」「得点 Lv」の新しい文字も、にじんだ大きな文字から元の表記の上へ収束させる。
@@ -11078,12 +11084,12 @@ function taNightLvAnnounce(nextNight){
   },delay);
  }
 }
-function taNightClear(){document.querySelectorAll('.ta-night-echo').forEach(el=>el.remove());taNightBonus.serial++;taNightBonus.timers.forEach(clearTimeout);taNightBonus.timers=[];taNightBonus.phase='idle';taNightBonus.orbPending=false;taNightBonus.specialWordStarted=false;document.documentElement.classList.remove('ta-night-bonus');document.querySelectorAll('#drift .ta-night-word,#drift .ta-night-silver').forEach(el=>el.remove());taNightBonus.overlay?.remove();taNightBonus.overlay=null;taNightBonus.curtain?.remove();taNightBonus.curtain=null;}
+function taNightClear(){document.querySelectorAll('.ta-night-echo,#viewMain>.hero>.ta-night-blackout,#viewMain>.hero>.ta-night-roll,#viewMain>.hero>.ta-night-opening').forEach(el=>el.remove());taNightBonus.blackout=null;taNightBonus.roll=null;taNightBonus.serial++;taNightBonus.timers.forEach(clearTimeout);taNightBonus.timers=[];taNightBonus.phase='idle';taNightBonus.orbPending=false;taNightBonus.specialWordStarted=false;document.documentElement.classList.remove('ta-night-bonus');document.querySelectorAll('#drift .ta-night-word,#drift .ta-night-silver').forEach(el=>el.remove());taNightBonus.overlay?.remove();taNightBonus.overlay=null;taNightBonus.curtain?.remove();taNightBonus.curtain=null;}
 function taNightStart(){
  if(!taRunning||taNightActive()||taStoryLevel()<800)return;
  taNightClear();taNightBonus.phase='intro';taNightBonus.born=performance.now();taNightBonus.spawned=0;taNightBonus.silverPicked=0;taNightBonus.unlockAtStart=!!window.taStars?.hasAward?.('orbs4');
  document.documentElement.classList.add('ta-night-bonus');
- taYuraSayLater('nightBonus',1200);
+ taYuraSayLater('nightBonus',TA_CLIMAX_START+3600);   // 真っ黒な無音の間と「この夜の物語」のあとで
  clearTimeout(bumpCombo.h);taCancelFloodResume();comboPaused=true;
  const gauge=document.getElementById('combo');gauge?.classList.add('paused');gauge?.classList.remove('run');
  // All ordinary words and pending item casts are discarded; the bonus has its own collector.
@@ -11096,14 +11102,26 @@ function taNightStart(){
   // Continue the natural pace of late-stage words instead of forcing a new 400ms rhythm.
   taNightScheduleBlue();
   document.dispatchEvent(new Event('ta-night-silver-check'));
-  // End naturally after the 40th birth; existing words keep their usual lifetime.
- },80);
+ },TA_CLIMAX_START);   // 真っ黒な無音の間が明けて、曲の頭の一打から言霊や白銀玉が出はじめる
+ // 章の題が残っていたら、真っ黒な無音の間に文字が出ないよう、ここで消す
+ try{clearTimeout(taChapterTitle.t);const ct=document.querySelector('#viewMain>.hero>.ta-chapter-title');if(ct)ct.animate([{opacity:1},{opacity:0}],{duration:600,fill:'forwards'}).onfinish=()=>ct.remove();}catch(_){}
+ // 入ってすぐ：曲が消えていくのに合わせて、景色を真っ黒にする（黒いユラの設定に関係なく）
+ {const hero=document.querySelector('#viewMain>.hero');if(hero){const bo=document.createElement('div');bo.className='ta-night-blackout';bo.setAttribute('aria-hidden','true');
+  hero.insertBefore(bo,document.getElementById('drift'));taNightBonus.blackout=bo;bo.animate([{opacity:0},{opacity:1}],{duration:TA_CLIMAX_FADE,easing:'ease-in-out',fill:'forwards'});}}
+ // 夜のボーナスは「ここぞ」の曲に合わせて進む（長さは曲で決まる）：
+ //  0〜1.2秒                前の曲が消え、景色が真っ黒に。そこから2秒、音も文字もない間
+ //  TA_CLIMAX_START（3.2秒） 曲の頭の一打。「この夜の物語」が浮かび、この夜の章の題が奥を流れはじめる
+ //  ＋24秒                   特別な言霊「ユラ　思考実験の記録」が現れる（最後の一打までに拾える）
+ //  ＋32秒                   最後の一打。「そして、また夜がくる」が浮かび、残っている言霊は消え、幕が下りる → 夜明けへ
+ taNightLater(taNightOpening,TA_CLIMAX_START);
+ taNightLater(()=>{if(taNightBonus.phase==='collect')taNightSpawnFinalBlue();},TA_CLIMAX_START+24000);
+ taNightLater(taNightFinale,TA_CLIMAX_START+TA_CLIMAX_FINAL);
  // 夜のボーナスに持ち越した普通の言霊（金属・爆弾発言も）は、ボーナス中は拾えないので、画面が黒くなりきったところで一緒に静かに消す。
  // 黒くなる演出がない場合も、4秒たったら消す
  const serial=taNightBonus.serial,born=performance.now();
  const sweepLeft=()=>{
   if(serial!==taNightBonus.serial||!taNightActive())return;
-  let black=false;try{const v=document.querySelector('#viewMain>.hero>.ta-stage9-void');black=!!v&&+getComputedStyle(v).opacity>=.97;}catch(_){}
+  let black=false;try{const v=document.querySelector('#viewMain>.hero>.ta-stage9-void'),bo=taNightBonus.blackout;black=(!!v&&+getComputedStyle(v).opacity>=.97)||(!!bo&&+getComputedStyle(bo).opacity>=.97);}catch(_){}
   if(!black&&performance.now()-born<4000){taNightLater(sweepLeft,200);return;}
   document.querySelectorAll('#drift .word:not(.ta-night-word):not(.got):not(.flying)').forEach(w=>{
    w.classList.add('got');w.style.pointerEvents='none';
@@ -11115,12 +11133,47 @@ function taNightStart(){
 }
 function taNightScheduleBlue(){
  // 700+ words' ordinary drift/expiration are reused, not a second animation mode.
- // Distribute 40 births through the unchanged 20s window; stop at the final birth.
+ // 青い言霊は、曲の頭の一打から約28秒のあいだに均等に生まれる（最後の一打の約3秒前まで）
+ const from=0;   // 呼ばれた時点が、曲の頭の一打
  for(let i=0;i<taNightBonus.wordCount;i++)taNightLater(()=>{
   if(taNightBonus.phase!=='collect')return;
   taNightSpawnBlue();
-  if(i===taNightBonus.wordCount-1)taNightFinishCollect();
- },Math.round(i*20000/taNightBonus.wordCount));
+ },from+Math.round(i*28000/taNightBonus.wordCount));
+}
+// 曲の頭の一打：「この夜の物語」を浮かべ、この夜の章の題を、言霊の奥でエンドロールのように下から上へ流す
+function taNightOpening(){
+ if(taNightBonus.phase!=='collect')return;
+ const hero=document.querySelector('#viewMain>.hero');if(!hero)return;
+ clearTimeout(taChapterTitle.t);hero.querySelector(':scope>.ta-chapter-title')?.remove();   // 章の題が残っていたら、重ならないよう消す
+ const T=(taStory.titles||[]).slice();
+ const msg=document.createElement('div');msg.className='ta-night-opening';msg.setAttribute('aria-hidden','true');msg.textContent='この夜の物語';hero.append(msg);
+ msg.animate([{opacity:0},{opacity:1,offset:.05},{opacity:1,offset:.72},{opacity:0}],{duration:3200,easing:'ease-out',fill:'forwards'}).onfinish=()=>msg.remove();
+ if(!T.length)return;
+ const roll=document.createElement('div');roll.className='ta-night-roll';roll.setAttribute('aria-hidden','true');
+ const list=document.createElement('ol');
+ T.forEach(t=>{const li=document.createElement('li');const c=document.createElement('span');c.className='c';c.textContent='第'+taNightKanji(t.ch)+'章';const w=document.createElement('span');w.className='w';w.textContent=t.word;li.append(c,w);list.append(li);});
+ roll.append(list);hero.insertBefore(roll,document.getElementById('drift'));taNightBonus.roll=roll;
+ // 流れる長さ：最初の題が下から現れ（2.2秒後）、最後の一打の少し前（約30.5秒）に最後の題が上へ抜ける。
+ // 高さは行数から見積もる（配置の計算をさせない）
+ const H=hero.clientHeight||480,listH=T.length*50;
+ list.animate([{transform:`translate3d(0,${H}px,0)`},{transform:`translate3d(0,${-listH}px,0)`}],{duration:28300,delay:2200,easing:'linear',fill:'both'});
+}
+// 最後の一打：「そして、また夜がくる」を浮かべ、残っている言霊と章の題を消し、幕を下ろして夜明けへ
+function taNightFinale(){
+ if(taNightBonus.phase!=='collect')return;
+ taNightBonus.phase='message';document.dispatchEvent(new Event('ta-night-bonus-state'));
+ document.documentElement.classList.add('ta-night-chain-retired');
+ document.querySelectorAll('#drift .word.ta-night-word:not(.got)').forEach(w=>{w.classList.add('got');w.style.pointerEvents='none';
+  w.animate([{opacity:+getComputedStyle(w).opacity||1},{opacity:0}],{duration:700,easing:'ease-out',fill:'forwards'}).onfinish=()=>w.remove();});
+ const roll=taNightBonus.roll;if(roll){taNightBonus.roll=null;roll.animate([{opacity:1},{opacity:0}],{duration:600,fill:'forwards'}).onfinish=()=>roll.remove();}
+ const hero=document.querySelector('#viewMain>.hero');
+ const curtain=document.createElement('div');curtain.className='ta-night-shared-curtain';
+ hero?.append(curtain);taNightBonus.curtain=curtain;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>curtain.classList.add('visible')));
+ const ov=taNightBonus.overlay;
+ if(ov){ov.classList.add('visible');ov.animate([{opacity:0},{opacity:1}],{duration:260,easing:'ease-out'});}   // 一打と同時に、すっと浮かぶ
+ const bo=taNightBonus.blackout;if(bo){taNightBonus.blackout=null;taNightLater(()=>bo.remove(),1600);}   // 幕（同じ黒）が下りきったら外す。夜明けに景色が戻るように
+ taNightLater(taNightReturn,4100);
 }
 function taNightSpawnBlue(){
  if(taNightBonus.phase!=='collect')return;
@@ -11154,7 +11207,7 @@ function taNightCollectBlue(w){
   const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];const pts=evs.length?evs.filter((_,i)=>i%2===1||i===evs.length-1):[e];for(const v of pts)pick(v.clientX,v.clientY);};
  document.addEventListener('pointerdown',on,true);document.addEventListener('pointermove',on,{capture:true,passive:true});})();
 function taNightSpawnFinalBlue(){
- if(taNightBonus.phase!=='interlude')return;
+ if(!['collect','interlude'].includes(taNightBonus.phase))return;
  const w=spawnWord({force:true,plain:true,nightBonus:true,forceBlue:true,summonX:19,summonY:40});
  if(!w){taNightLater(taNightSpawnFinalBlue,350);return;}
  w.textContent='ユラ　思考実験の記録';
@@ -15637,9 +15690,9 @@ body>.ta-dual-clock.clock-persistent{position:fixed!important;z-index:24!importa
   {night:1,title:'Beneath the Granite Sky',nights:'第一夜・第二夜',src:'../audio/Beneath_the_Granite_Sky.mp3?v=20261121'},
   {night:3,title:'Upon the Silent Threshold',nights:'第三夜・第四夜',src:'../audio/Upon_the_Silent_Threshold.mp3?v=20261102'},
   {night:5,title:'Where the Pendulum Rests',nights:'第五夜',src:'../audio/Where_the_Pendulum_Rests.mp3'},
-  {night:6,title:'Lament for a Forgotten King',nights:'第六夜',src:'../audio/Lament_for_a_Forgotten_King.mp3'},
-  {night:7,title:'Requiem for the Iron Rose',nights:'第七夜',src:'../audio/Requiem_for_the_Iron_Rose.mp3'},
-  {night:8,title:'Waltz for the Midnight Throne',nights:'第八夜',src:'../audio/Waltz_for_the_Midnight_Throne.mp3'}
+  {night:6,title:'Requiem for the Iron Rose',nights:'第六夜',src:'../audio/Requiem_for_the_Iron_Rose.mp3'},
+  {night:7,title:'Waltz for the Midnight Throne',nights:'第七夜',src:'../audio/Waltz_for_the_Midnight_Throne.mp3'},
+  {night:8,title:'Lament for a Forgotten King',nights:'第八夜',src:'../audio/Lament_for_a_Forgotten_King.mp3'}
  ];
  const KANJI=['','一','二','三','四','五','六','七','八'];
  const VOLUME=.3,FADE_IN=700,FADE_OUT=450;
@@ -16066,14 +16119,15 @@ window.taV54Report=function(){const p=window.__taV54Perf;return {
 #viewMain>.ta-items:not(.ta-thunder-locked) .ta-thunder-cost{display:inline-flex}
 </style>
 <script id="ta-kick-frame">
-// 第七夜（Requiem for the Iron Rose）・第八夜（Waltz for the Midnight Throne）の曲のバスドラムに合わせて、採集エリアの枠をほのかに光らせる。
-// バスドラムの時刻は曲を前もって解析した一覧（第七夜240回・第八夜196回）。曲の再生位置を毎コマ見て、時刻が来たら光らせる。
+// 第六夜（Requiem for the Iron Rose）・第七夜（Waltz for the Midnight Throne）・第八夜（Lament for a Forgotten King）の曲のバスドラムに合わせて、採集エリアの枠をほのかに光らせる。
+// バスドラムの時刻は曲を前もって解析した一覧（第六夜240回・第七夜196回・第八夜241回）。曲の再生位置を毎コマ見て、時刻が来たら光らせる。
 // 曲が Sora Vatum に替わったら（夜のボーナスから）光らない。曲が流れていない間は、0.5秒おきに様子を見るだけ。
 (()=>{
  const dec=enc=>{const T=[],S=[];let acc=0;for(let i=0;i<enc.length;i+=4){acc+=parseInt(enc.slice(i,i+3),36);T.push(acc/100);S.push(.55+.45*(+enc[i+3])/9);}return {T,S};};
  const SONGS={
-  7:{name:'Requiem_for_the_Iron_Rose',...dec("18h801i501e501e501e501e601e501d501f901e701d501f601d501f601d701e501e501f601d501f601e501e501d601f601e901e601d501f701d801e601e601f601d501f601e601e501e601e501e601d501e701f601e601e501d601e501e601f501d501f501d601f601d601f501d501e501f501e501e601d606x901h901d601d501b501g701g601c801f701d701f901e701f801c601f701f601d701f601c601g701e901c501d901f501h901d701d601e701e901c801e801h901d601e801e801f801e901e701e801b701h801b701g701f901e701d701f701e901d801e601f701d601f901e701e701e901e601d501e601e501f501d601f601d601e501e601e601f501e501e501e701d501e501f601e501d501e601e601e501e501e601d601f501d601f601f601d601e601f601d601f501e601e601e501e601d501e501f601d601e601e501e601e601f601e601c501g501e701d501e601e501f601e601d601f701c51fd901i601e601b801g801b901h701e801d901g701b601g901d701e601f701d601e701e701d601g801d801d701g601e801d501d501e601g601d701e501f601c901f901d601f701c801h801c701e801e701f901f701a601i701d601d501d701g801f701d801f601d601d601f801e701f501d601f701e701e601d701d601f601e7")},
-  8:{name:'Waltz_for_the_Midnight_Throne',...dec("006307m110u701e801e701e801e801e800s100m701e801e801e901e801e901e801e901e901e901e701e801e801e801e801e701e701e701e601d701f801e801e801e801e701e601e501d801f801e801e801e901e801e701d501f801e801e801e801e801e801e801e601e601e601e601e501e501e501e501d601f801e801e901e901e901e900o300q701d31b9901e900q400n801e901e900p100q901e101e801e701e700s100n401d701e601e801e301e601e401e501e101e501e301e601f101d601e601e601f301d700s100m501e601e301e701e701e701e901e600t000l801e701e601e801e801e701e701e701e701e601e601e601e501e501e301e501e401f501d501e700s000m801e601e900o000q601e600t100l30gp100r00fx11kx506w101e112y701e700q300o701e800s100m601e601e101e701f701d701e501e601e701e701e401e601e301f501d201e601f301d301e201e601f401d502q002x101c50b2201e001e101e001e002t101c001f201e001e201e201e002t102t101c001f001e102x001i001n1")}};
+  6:{name:'Requiem_for_the_Iron_Rose',...dec("18h801i501e501e501e501e601e501d501f901e701d501f601d501f601d701e501e501f601d501f601e501e501d601f601e901e601d501f701d801e601e601f601d501f601e601e501e601e501e601d501e701f601e601e501d601e501e601f501d501f501d601f601d601f501d501e501f501e501e601d606x901h901d601d501b501g701g601c801f701d701f901e701f801c601f701f601d701f601c601g701e901c501d901f501h901d701d601e701e901c801e801h901d601e801e801f801e901e701e801b701h801b701g701f901e701d701f701e901d801e601f701d601f901e701e701e901e601d501e601e501f501d601f601d601e501e601e601f501e501e501e701d501e501f601e501d501e601e601e501e501e601d601f501d601f601f601d601e601f601d601f501e601e601e501e601d501e501f601d601e601e501e601e601f601e601c501g501e701d501e601e501f601e601d601f701c51fd901i601e601b801g801b901h701e801d901g701b601g901d701e601f701d601e701e701d601g801d801d701g601e801d501d501e601g601d701e501f601c901f901d601f701c801h801c701e801e701f901f701a601i701d601d501d701g801f701d801f601d601d601f801e701f501d601f701e701e601d701d601f601e7")},
+  7:{name:'Waltz_for_the_Midnight_Throne',...dec("006307m110u701e801e701e801e801e800s100m701e801e801e901e801e901e801e901e901e901e701e801e801e801e801e701e701e701e601d701f801e801e801e801e701e601e501d801f801e801e801e901e801e701d501f801e801e801e801e801e801e801e601e601e601e601e501e501e501e501d601f801e801e901e901e901e900o300q701d31b9901e900q400n801e901e900p100q901e101e801e701e700s100n401d701e601e801e301e601e401e501e101e501e301e601f101d601e601e601f301d700s100m501e601e301e701e701e701e901e600t000l801e701e601e801e801e701e701e701e701e601e601e601e501e501e301e501e401f501d501e700s000m801e601e900o000q601e600t100l30gp100r00fx11kx506w101e112y701e700q300o701e800s100m601e601e101e701f701d701e501e601e701e701e401e601e301f501d201e601f301d301e201e601f401d502q002x101c50b2201e001e101e001e002t101c001f201e001e201e201e002t102t101c001f001e102x001i001n1")},
+  8:{name:'Lament_for_a_Forgotten_King',...dec("18m901e701f901d901f801d901e901f701e701d901f701d901e801e801e701e601e701f701d701e701e501e701e601e601f501d701e601e801e801e901f702r701e901e901e901e701e901e901f601e601d901e601e901e601e801e701e601e601e601e601e601e601e701e701e701e501e801e601e806y701e501e701e801e601e701f601d801e701e701e801e601e501e601e601e501e501e701f601d601g701c601e601e701e701e601f701d701f601d7046801e501e601e601e801e701e501e701e501e601e701e501f501d701e601e501e501e601f501d601g801c701f501d701e701e701f701d601e601e701e702s901f901d801e801e801e801e701e601e501d701g501c601f601e601e501e601e601f601d701e701e701e701e701e801f701e901d801e801e801e9046801f801d801e901f601e701d601e701f501d601e501e701e701e601e501f601e601d801f601d701f701e901e601d901e701e901e701e906y518g801e501e601e801d801f601e501e701f601d601e701e501f601d701e701e601e801e801f701d601d901f801e601e901e701e601e701e701e601e702p501h801e501e601e601e701e501e501e601e701e501f601d701f701d601e801f501e801d801f501d801f801d801e701e701e701f501d701e701e601e601f7")}};
  let T=SONGS[8].T,S=SONGS[8].S,cur=null;
  const song=()=>{try{return SONGS[Math.min(TA_LAST_NIGHT,taNightNumber)]||null;}catch(_){return null;}};
  const ATTACK=.03,TAU=.13,SPAN=.6;
@@ -16203,7 +16257,7 @@ const taEndRoll=(()=>{
   {s3.append(el('div','ta-er-r','原案'));const gn=el('div','ta-er-n','ユラ「思考実験の記録」');gn.append(el('div','ta-er-sub','note.com/whatif_lab'));s3.append(gn);}
   s3.append(el('div','ta-er-r','企画・制作'),el('div','ta-er-n','ユラ'));
   s3.append(el('div','ta-er-r','音楽'));const mn=el('div','ta-er-n','ユラ');mn.append(el('div','ta-er-sub','Google Gemini にて制作'));mn.style.marginBottom='14px';s3.append(mn);
-  for(const t of ['Beneath the Granite Sky','Upon the Silent Threshold','Where the Pendulum Rests','Lament for a Forgotten King','Requiem for the Iron Rose','Waltz for the Midnight Throne','Sora Vatum','Where the Map Ends',"Winter's Gentle Close"])s3.append(el('div','ta-er-song',t));
+  for(const t of ['Beneath the Granite Sky','Upon the Silent Threshold','Where the Pendulum Rests','Requiem for the Iron Rose','Waltz for the Midnight Throne','Lament for a Forgotten King','Sora Vatum','Where the Map Ends',"Winter's Gentle Close"])s3.append(el('div','ta-er-song',t));
   {const sp=el('div');sp.style.height='26px';s3.append(sp);}
   s3.append(el('div','ta-er-r','背景画像'),el('div','ta-er-n','ユラ'));
   s3.append(el('div','ta-er-r','効果音'),el('div','ta-er-n','ユラ'));
@@ -16272,7 +16326,7 @@ const taEndRoll=(()=>{
    setTimeout(()=>{running=false;root.remove();root=null;clearInterval(freeze);
     if(final){try{if(typeof taRunning!=='undefined'&&taRunning){taClearFin=true;taFinish();}}catch(e){console.warn('ending finish',e);}taEnding=false;return;}   // ボスを倒したあとのエンドロール：閉じたらプレイを終えて記録へ
     // 試作：ゲーム中に流したときは、その夜の曲を戻す
-    try{if(typeof taRunning!=='undefined'&&taRunning){if(taNightActive()&&taNightNumber>=5)taSilverMusic.start();else if(taStoryLevel()>=100||taNightNumber>=TA_MUSIC_FROM_START_NIGHT)taCenturyMusic.start();}}catch(_){}
+    try{if(typeof taRunning!=='undefined'&&taRunning){if(taNightActive())taSilverMusic.start();else if(taStoryLevel()>=100||taNightNumber>=TA_MUSIC_FROM_START_NIGHT)taCenturyMusic.start();}}catch(_){}
    },950);
   }
   skip.addEventListener('pointerdown',e=>e.stopPropagation());
@@ -16348,7 +16402,7 @@ window.taEndRoll=taEndRoll;
   try{
    if(taCenturyMusic.isActive()||taSilverMusic.isActive()){if(!taSilverMusic.isActive())taCenturyMusic.timeResume();taSilverMusic.timeResume();}
    else if(musicWas||document.visibilityState==='visible'){   // 画面を離れて曲が止まっていたら、流し直す
-    if(taStoryLevel()>=800&&taNightNumber>=5)taSilverMusic.start();else if(taStoryLevel()>=100||taNightNumber>=TA_MUSIC_FROM_START_NIGHT)taCenturyMusic.start();}
+    if(taStoryLevel()>=800)taSilverMusic.start();else if(taStoryLevel()>=100||taNightNumber>=TA_MUSIC_FROM_START_NIGHT)taCenturyMusic.start();}
   }catch(_){}
  }
  btn.addEventListener('click',e=>{e.stopPropagation();pause();});
@@ -16510,7 +16564,16 @@ html.ta-active-moon.ta-final-night #viewMain>.hero .ta-moon{opacity:0!important;
 html.ta-silver-music-started:not(.ta-800-lit) #viewMain>.hero.rush .ta-story-cine-bar::after{box-shadow:inset 0 0 0 1.5px rgba(236,247,255,.94),inset 0 0 34px rgba(184,216,245,.5)}
 html.ta-800-lit #viewMain>.hero .ta-story-cine-bar::after,html.ta-300-gold-fading:not(.ta-silver-music-started) #viewMain>.hero .ta-story-cine-bar::after{opacity:0}
 /* 章の題（前の章でいちばん多く拾った言葉）：採集エリアの中央。黒帯（z187）の奥、言霊より手前。触れられない */
-/* 夜の終わりの目次 */
+/* 夜のボーナス：曲の頭の一打で浮かぶ「この夜の物語」と、言霊の奥を下から上へ流れる、この夜の章の題 */
+#viewMain>.hero>.ta-night-opening{position:absolute;left:0;right:0;top:40%;transform:translateY(-50%);z-index:70;pointer-events:none;text-align:center;opacity:0;
+ font:500 20px/1.4 var(--mincho);letter-spacing:.5em;padding-left:.5em;color:#f1e8d6;text-shadow:0 0 14px rgba(200,220,255,.45),0 0 3px rgba(0,0,0,.9)}
+#viewMain>.hero>.ta-night-blackout{position:absolute;inset:0;z-index:2;pointer-events:none;background:#000;opacity:0;border-radius:inherit}
+#viewMain>.hero>.ta-night-roll{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;border-radius:inherit}
+#viewMain>.hero>.ta-night-roll>ol{list-style:none;margin:0;padding:0;position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;align-items:center;gap:22px;will-change:transform}
+#viewMain>.hero>.ta-night-roll li{display:flex;gap:16px;align-items:baseline;height:28px;font-family:var(--mincho);color:rgba(236,228,212,.78)}
+#viewMain>.hero>.ta-night-roll .c{font-size:12px;letter-spacing:.2em;opacity:.7;min-width:4.6em;text-align:right}
+#viewMain>.hero>.ta-night-roll .w{font-size:19px;letter-spacing:.18em;text-shadow:0 0 10px rgba(200,220,255,.3)}
+/* 夜の終わりの目次（今は使っていない。夜の章の題は、夜のボーナスの曲の間に流す） */
 #viewMain>.hero>.ta-night-toc{position:absolute;inset:0;z-index:189;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#efe6d4;font-family:var(--mincho)}
 #viewMain>.hero>.ta-night-toc>.h{margin:0;font-size:13px;letter-spacing:.4em;opacity:.75}
 #viewMain>.hero>.ta-night-toc>ol{list-style:none;margin:0;padding:0;display:grid;gap:9px}
