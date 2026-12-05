@@ -211,11 +211,15 @@ html[data-view="lib"] #taPlay{display:none!important}
 #taHud .ta-stats>div{position:relative;border:1px solid rgba(176,182,194,.38);border-radius:5px;padding:11px 6px 12px;box-sizing:border-box;min-width:0;background:rgba(255,255,255,.018)}
 #taHud #taTimeBox{border-color:rgba(135,197,236,.40)}
 #taHud #taScoreBox{border-color:rgba(235,197,126,.40)}
-#taHud .ta-stats>div.ta-frame-flash{animation:taFrameFlash .65s ease-out both}
-#taHud #taTimeBox.ta-frame-flash{--ta-frame-glow:rgba(107,200,255,.64);--ta-frame-border:rgba(155,223,255,.95)}
-#taHud #taScoreBox.ta-frame-flash{--ta-frame-glow:rgba(248,198,109,.62);--ta-frame-border:rgba(255,225,160,.95)}
+/* 負荷対策：枠の光は、光った姿を描いておいた子要素（.ta-fglow）の透明度だけを動かす（枠の影を毎コマ描き直さない） */
+#taHud .ta-stats>div>.ta-fglow{position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0;border:1px solid var(--ta-frame-border);box-shadow:0 0 16px var(--ta-frame-glow),inset 0 0 12px var(--ta-frame-glow)}
+#taHud .ta-stats>div.ta-frame-flash>.ta-fglow{animation:taFrameFlashO .65s ease-out both}
+@keyframes taFrameFlashO{0%{opacity:.4}35%{opacity:1}100%{opacity:0}}
+#taHud #taTimeBox{--ta-frame-glow:rgba(107,200,255,.64);--ta-frame-border:rgba(155,223,255,.95)}
+#taHud #taScoreBox{--ta-frame-glow:rgba(248,198,109,.62);--ta-frame-border:rgba(255,225,160,.95)}
+#slip #taHud .ta-stats>div:not(.ta-countdown-frame)>.ta-fglow,#taHud.ta-hud-demo .ta-stats>div>.ta-fglow{display:none}
 @keyframes taFrameFlash{0%{border-color:var(--ta-frame-border);box-shadow:0 0 5px var(--ta-frame-glow),inset 0 0 6px var(--ta-frame-glow)}35%{border-color:var(--ta-frame-border);box-shadow:0 0 16px var(--ta-frame-glow),inset 0 0 12px var(--ta-frame-glow)}100%{box-shadow:0 0 0 transparent,inset 0 0 0 transparent}}
-@media(prefers-reduced-motion:reduce){#taHud .ta-stats>div.ta-frame-flash{animation:none}}
+@media(prefers-reduced-motion:reduce){#taHud .ta-stats>div.ta-frame-flash>.ta-fglow{animation:none}}
 
 /* 100-chain milestone: light up the entire score box, not just its outline. */
 #taHud #taScoreBox.ta-century-score-flash{animation:taCenturyScoreFlash .9s ease-out both}
@@ -474,10 +478,10 @@ html.ta-lowfx .ta-ice-frozen-word{filter:none}
 /* Combo counter: slightly larger base frame, with number-only milestone pulses. */
 #combo.combo{padding:6px 15px;gap:8px;font-size:.81rem;min-height:31px;}
 #combo.combo #cbn{display:inline-block;font-size:1.14rem;transform-origin:50% 65%;}
-@keyframes ta-chain-ten-pulse{0%{transform:scale(1);filter:brightness(1)}22%{transform:scale(1.48);filter:brightness(1.9) drop-shadow(0 0 7px #ffc35d)}52%{transform:scale(1.24);filter:brightness(1.6) drop-shadow(0 0 5px #ffcd78)}100%{transform:scale(1);filter:brightness(1)}}
-@keyframes ta-chain-hundred-pulse{0%{transform:scale(1);filter:brightness(1)}20%{transform:scale(1.95);filter:brightness(2.3) drop-shadow(0 0 12px #ff6ed5)}50%{transform:scale(1.62);filter:brightness(2) drop-shadow(0 0 11px #ff9de5)}75%{transform:scale(1.78);filter:brightness(2.2) drop-shadow(0 0 14px #ff75d9)}100%{transform:scale(1);filter:brightness(1)}}
-#combo.combo #cbn.ta-chain-ten{animation:ta-chain-ten-pulse .62s ease-out both;color:#ffcf74;position:relative;z-index:2;}
-#combo.combo #cbn.ta-chain-hundred{animation:ta-chain-hundred-pulse 1.02s ease-out both;color:#ffb4e8;position:relative;z-index:2;}
+@keyframes ta-chain-ten-pulse{0%{transform:scale(1)}22%{transform:scale(1.48)}52%{transform:scale(1.24)}100%{transform:scale(1)}}   /* 負荷対策：filter は使わず拡大だけ */
+@keyframes ta-chain-hundred-pulse{0%{transform:scale(1)}20%{transform:scale(1.95)}50%{transform:scale(1.62)}75%{transform:scale(1.78)}100%{transform:scale(1)}}
+#combo.combo #cbn.ta-chain-ten{animation:ta-chain-ten-pulse .62s ease-out both;color:#fff0c8;text-shadow:0 0 6px #ffc35d,0 0 2px #ffcd78;position:relative;z-index:2;}
+#combo.combo #cbn.ta-chain-hundred{animation:ta-chain-hundred-pulse 1.02s ease-out both;color:#ffe2f6;text-shadow:0 0 10px #ff6ed5,0 0 3px #ff9de5;position:relative;z-index:2;}
 @media(prefers-reduced-motion:reduce){#combo.combo #cbn.ta-chain-ten,#combo.combo #cbn.ta-chain-hundred{animation:none;}}
 
 /* Mobile backgrounds: preserve the complete illustration, including Yura.
@@ -1142,9 +1146,12 @@ html.glow-moon .up-fly{color:#bcd0ff;text-shadow:0 0 8px rgba(160,190,255,.85);s
 @media (prefers-reduced-motion:reduce){#viewMain>.hero,#viewMain>.hero.rush,#viewMain>.hero .drift::after,#viewMain>.hero.rush .drift::after{transition:none;}#viewMain>.hero.rush .drift::after{opacity:.42;}}
 .combo.hit b{animation:comboHit .3s ease}
 /* 連鎖ボーナス：「連鎖 N」の文字がふわっと金色に光る */
-.combo.bonus{color:color-mix(in srgb,#c8861e 70%,var(--ink));animation:comboBonusRing 1s ease}
+.combo.bonus{color:color-mix(in srgb,#c8861e 70%,var(--ink))}
+.combo>.ta-cglow{position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0;border:1px solid #e4af3e;box-shadow:0 0 18px 2px rgba(240,180,70,.7),inset 0 0 8px rgba(255,220,140,.5)}
+.combo.bonus>.ta-cglow{animation:comboBonusGlow 1s ease}
+@keyframes comboBonusGlow{18%{opacity:1}100%{opacity:0}}
 .combo.bonus b,.combo.bonus em{animation:comboBonusText 1s ease}
-@keyframes comboBonusText{0%{text-shadow:none}18%{color:#d89a2a;text-shadow:0 0 6px rgba(255,214,130,1),0 0 16px rgba(245,180,70,.9),0 0 28px rgba(245,180,70,.55)}100%{text-shadow:none}}
+@keyframes comboBonusText{18%{color:#e6a83a}}   /* 負荷対策：文字の光のにじみ（text-shadow）は動かさず、色だけ */
 @keyframes comboBonusRing{18%{border-color:#e4af3e;box-shadow:0 0 18px 2px rgba(240,180,70,.7),inset 0 0 8px rgba(255,220,140,.5)}}
 [data-yura="black"] .combo.bonus{color:color-mix(in srgb,#ffd98a 75%,var(--ink))}
 /* 連鎖が90を超えると、100に近づくほど連鎖の表示が激しく光る（--heat：0.1→0.9） */
@@ -3300,7 +3307,7 @@ header>.brand.ta-face-header::before{background-position:center,-118px center!im
     
     <div class="drift" id="drift" aria-label="漂う言葉"></div>
     <div id="taDemoPlay" hidden aria-hidden="true">DEMO PLAY</div>
-    <div class="combo" id="combo" aria-hidden="true">連鎖 <b id="cbn">0</b><em id="cbx"></em><i></i><span class="cpause">一時停止</span></div>
+    <div class="combo" id="combo" aria-hidden="true">連鎖 <b id="cbn">0</b><em id="cbx"></em><i></i><span class="cpause">一時停止</span><span class="ta-cglow"></span></div>
     <div class="floodbar" id="floodbar" hidden><span>あの日のままで</span><i></i></div>
     <div class="ta-ultimate-labels" id="taUltimateLabels" aria-live="off"></div>
     <div class="floodbar glowbar" id="glowbar" hidden><span>昇る想い</span><i></i></div>
@@ -5171,9 +5178,9 @@ function gemBurst(r, f, lite, isClock=false){
   // 絵全体が一瞬あたたかく光る
   const hero = document.querySelector(".hero");
   // 軽く済ませたいとき（時間停止の解除）は、絵そのものに効果をかけず、上に光を重ねる
-  if(hero && lite){ const h = hero.getBoundingClientRect();
+  // 負荷対策：絵そのものに明るさのフィルターはかけず、いつも上に光を重ねる（絵全体の描き直しを避ける）
+  if(hero){ const h = hero.getBoundingClientRect();
     taHeroFlash(hero, "", cx - h.left, cy - h.top, [{opacity:0},{opacity:.45, offset:.3},{opacity:0}], {duration:1100, delay:250, easing:"ease-out", fill:"both"}); }
-  else if(hero) hero.animate([{filter:"brightness(1)"},{filter:"brightness(1.35) saturate(1.15)", offset:.3},{filter:"brightness(1)"}], {duration:1100, delay:250, easing:"ease-out"});
 }
 // 霧：言葉のあった場所に、淡くぼやけた靄の粒をいくつか生み、広がりながら消す
 function mist(r, n = 7){
@@ -6056,12 +6063,28 @@ function taStoryAdd(n){
   }
   if(taStory.chapter>=taStoryChapters())taStory.inChapter=0;
   try{window.taMoon?.update(advanced);}catch(_){}
+  // 章の4分の3まで来たら、次の章の景色の絵をもう一度展開しておく（章の始めに展開した分が追い出されていても間に合うように）
+  if(!advanced&&taStory.chapter<taStoryChapters()){const st=taStoryStep(taStory.chapter);if(taStory.inChapter>=st*.75&&taStory.inChapter-n<st*.75)taBgPredecodeNext();}
   if(!advanced&&taStory.chapter<taStoryChapters()&&taStory.inChapter>=taStoryStep(taStory.chapter)*.85)taYuraSay('moonNear');
   if(advanced){taStory.pendingAnnounce=true;if(!flood)taStoryApply(false);}
 }
 // 技などの上乗せ（言霊ごとの頁とは別に足す）
 function taStoryBonus(n){taStoryAdd(n);}
 // 今の章の景色・BGMを反映する
+// 負荷対策：次の章の景色の絵を、手の空いた時間に先に「展開（デコード）」しておく。
+// 章が変わった瞬間に大きな絵を初めて展開すると、そのコマが大きく止まる（演出が終わったあとのカクつきの一因）。
+// 先に展開するのは次の章の1枚（とその上に重なる景色）だけ。章の始めと、章の4分の3まで進んだときに行う（追い出されていても間に合うように）
+const TA_BG_BY_LEVEL={20:'ta-original-night',50:'ta-meteor50',100:'castle-dim',200:'ta-day300',300:'ta-day-silver',400:'ta-sky-ruins',500:'ta-stage08',600:'ta-stage09',700:'ta-stage10'};
+function taBgPredecodeNext(){
+  try{
+    const plan=taNightPlan(),next=taStory.chapter+1;if(next>=taStoryChapters())return;
+    const cls=[TA_BG_BY_LEVEL[plan.level[next]]];
+    if(taIsNight1()&&next===5)cls.push('ta-festival');
+    if(plan.waste>=0&&next===plan.waste)cls.push('ta-wasteland');
+    const run=()=>{for(const c of cls){if(!c)continue;const im=document.querySelector('#viewMain>.hero>picture.ta-bg-picture.'+c+' img');if(im&&im.decode)im.decode().catch(()=>{});}};
+    (window.requestIdleCallback||((f)=>setTimeout(f,200)))(run,{timeout:3000});
+  }catch(_){}
+}
 function taStoryApply(resumeFromStop){
   const lv=taStoryLevel();
   taApplyComboBackground(lv,resumeFromStop);
@@ -6082,6 +6105,7 @@ function taStoryApply(resumeFromStop){
     for(const name of ['bg/festival_night.webp','bg/wasteland_moon.webp','bg/red_sky_castle.webp','bg/green_meadow.webp','bg/neon_city.webp','bg/white_light_study.webp','bg/above_clouds.webp?v=20261127']){const im=new Image();im.decoding='async';im.src='../img/'+name;if(im.decode)im.decode().catch(()=>{});}
   }
   if(lv>=800)taNightStart();
+  else taBgPredecodeNext();
 }
 // 映画風の黒帯：上下の帯をフェードインし、上の帯に奥義名、下の帯に「第〇章」をにじませて、ふわっと消す。
 // 帯は章と奥義で共有し、どちらかの文字が出ている間は帯を残す。帯は右下の月の上にもかぶさる。中央の言霊は隠さない。
@@ -11991,6 +12015,12 @@ function taScoreReset(){if(taScoreAnim)cancelAnimationFrame(taScoreAnim);taScore
 // CSSアニメーションをレイアウト強制なしで先頭から再生する。
 function taReplayCssAnimation(el,cls,keyframe){
   if(!el)return;
+  // 時間・得点の枠の光は、子要素（.ta-fglow）の透明度で見せる。子要素がなければ作り、光らせ直すのは子要素のアニメーション
+  if(keyframe==='taFrameFlash'){const g=el.querySelector(':scope>.ta-fglow');if(!g){const n=document.createElement('i');n.className='ta-fglow';n.setAttribute('aria-hidden','true');el.append(n);}
+    if(!el.classList.contains(cls)){el.classList.add(cls);return;}
+    const now=performance.now();if(el._taFg&&now-el._taFg<90)return;el._taFg=now;
+    const gg=el.querySelector(':scope>.ta-fglow');let a=gg._taA;if(!a||a.playState==='idle'||!a.effect||a.effect.target!==gg){a=gg.getAnimations().find(x=>x.animationName==='taFrameFlashO');gg._taA=a||null;}
+    if(a){a.cancel();a.play();}return;}
   if(!el.classList.contains(cls)){el.classList.add(cls);return;}
   // 負荷対策：同じ欄の光り直しは0.09秒に1回まで（拾うたびに何十回も最初から光らせ直さない）
   const now=performance.now(),k='_taReplay_'+keyframe;if(el[k]&&now-el[k]<90)return;el[k]=now;
@@ -13629,7 +13659,8 @@ if(w.classList.contains('ta-metal')){const fl=type==='fire'?taMastery.level('fir
   const frozen=showIceVisual?document.createElement('span'):null;
   if(frozen)frozen.className='ta-ice-frozen-word';if(frozen)frozen.textContent=w.textContent;
   if(frozen){frozen.style.left=sx+'px';frozen.style.top=sy+'px';frozen.style.opacity='1';document.body.append(frozen);}
-  if(frozen){frozen.animate([{opacity:1,transform:'translate(-50%,-50%) scale(1)',filter:'brightness(1.2)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)',filter:'brightness(1.9)',offset:.12},{opacity:1,transform:'translate(-50%,-50%) scale(1)',filter:'brightness(1.4)',offset:.72},{opacity:0,transform:'translate(-50%,-50%) scale(.94)',filter:'brightness(1.1)'}],{duration:1000,easing:'ease-in',fill:'forwards'}).onfinish=()=>frozen.remove();}
+  // 負荷対策：凍った文字の光り方は透明度と大きさだけで見せる（明るさのフィルターを毎コマかけ直さない）
+  if(frozen){frozen.animate([{opacity:.7,transform:'translate(-50%,-50%) scale(1)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.04)',offset:.12},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.72},{opacity:0,transform:'translate(-50%,-50%) scale(.94)'}],{duration:1000,easing:'ease-in',fill:'forwards'}).onfinish=()=>frozen.remove();}
   w.classList.add('got');w.remove();if(!isSpecial&&typeof bumpCombo==='function')bumpCombo();
   // Each frozen word releases one orb toward the countdown display.
   const target=document.getElementById('taTimeBox')||document.getElementById('taTime');
@@ -16570,9 +16601,12 @@ html.ta-800-lit #viewMain>.hero .ta-story-cine-bar::after,html.ta-300-gold-fadin
  font:500 20px/1.4 var(--mincho);letter-spacing:.5em;padding-left:.5em;color:#f1e8d6;text-shadow:0 0 14px rgba(200,220,255,.45),0 0 3px rgba(0,0,0,.9)}
 #viewMain>.hero>.ta-night-blackout{position:absolute;inset:0;z-index:2;pointer-events:none;background:#000;opacity:0;border-radius:inherit}
 #viewMain>.hero>.ta-night-roll{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;border-radius:inherit}
-#viewMain>.hero>.ta-night-roll>ol{list-style:none;margin:0;padding:0;position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;align-items:center;gap:22px;will-change:transform}
-#viewMain>.hero>.ta-night-roll li{display:flex;gap:16px;align-items:baseline;height:28px;font-family:var(--mincho);color:rgba(236,228,212,.78)}
-#viewMain>.hero>.ta-night-roll .c{font-size:12px;letter-spacing:.2em;opacity:.7;min-width:4.6em;text-align:right}
+/* 「第〇章」の列は右そろえ、題の列は左そろえの2列。表全体を採集エリアの真ん中に置く（題の長さで横位置がずれない） */
+#viewMain>.hero>.ta-night-roll>ol{list-style:none;margin:0;padding:0;position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:max-content max-content;justify-content:center;column-gap:18px;row-gap:22px;align-items:baseline;will-change:transform}
+#viewMain>.hero>.ta-night-roll li{display:contents;font-family:var(--mincho);color:rgba(236,228,212,.78)}
+#viewMain>.hero>.ta-night-roll li>span{line-height:28px;font-family:var(--mincho);color:rgba(236,228,212,.78)}
+#viewMain>.hero>.ta-night-roll .c{font-size:12px;letter-spacing:.2em;opacity:.7;text-align:right}
+#viewMain>.hero>.ta-night-roll .w{text-align:left}
 #viewMain>.hero>.ta-night-roll .w{font-size:19px;letter-spacing:.18em;text-shadow:0 0 10px rgba(200,220,255,.3)}
 /* 夜の終わりの目次（今は使っていない。夜の章の題は、夜のボーナスの曲の間に流す） */
 #viewMain>.hero>.ta-night-toc{position:absolute;inset:0;z-index:189;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#efe6d4;font-family:var(--mincho)}
