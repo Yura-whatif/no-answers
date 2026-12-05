@@ -5700,7 +5700,7 @@ const taCenturyMusic=(()=>{
 // 夜のボーナス中は、流れている曲が終わってもくり返さない（ボーナス以外では従来どおりくり返す）
 setInterval(()=>{try{const on=!taNightActive();taCenturyMusic.setLoop(on);taSilverMusic.setLoop(on);}catch(_){}},300);
 // 300-chain music: fade out century over 4s, hold 1s silence, then start new track at full volume.
-const TA_CLIMAX_FADE=1200;    // 夜のボーナスに入ってから、前の曲が消え、画面が真っ黒になるまで（ms）
+const TA_CLIMAX_FADE=3500;    // 夜のボーナスに入ってから、前の曲がゆっくり消え、画面が真っ黒になるまで（ms）
 const TA_CLIMAX_SILENCE=2000; // そのあと、音も文字もない真っ黒な間（ms）
 const TA_CLIMAX_START=TA_CLIMAX_FADE+TA_CLIMAX_SILENCE;   // 「ここぞ」の曲の頭の一打（ボーナスの始まり）
 const TA_CLIMAX_FINAL=32000;  // 曲の頭から、最後の一打（演奏が止まる「ドーン」）まで（ms）
@@ -11109,8 +11109,8 @@ function taNightStart(){
  {const hero=document.querySelector('#viewMain>.hero');if(hero){const bo=document.createElement('div');bo.className='ta-night-blackout';bo.setAttribute('aria-hidden','true');
   hero.insertBefore(bo,document.getElementById('drift'));taNightBonus.blackout=bo;bo.animate([{opacity:0},{opacity:1}],{duration:TA_CLIMAX_FADE,easing:'ease-in-out',fill:'forwards'});}}
  // 夜のボーナスは「ここぞ」の曲に合わせて進む（長さは曲で決まる）：
- //  0〜1.2秒                前の曲が消え、景色が真っ黒に。そこから2秒、音も文字もない間
- //  TA_CLIMAX_START（3.2秒） 曲の頭の一打。「この夜の物語」が浮かび、この夜の章の題が奥を流れはじめる
+ //  0〜3.5秒                前の曲がゆっくり消え、景色が真っ黒に。そこから2秒、音も文字もない間
+ //  TA_CLIMAX_START（5.5秒） 曲の頭の一打。「この夜の物語」が浮かび、この夜の章の題が奥を流れはじめる
  //  ＋24秒                   特別な言霊「ユラ　思考実験の記録」が現れる（最後の一打までに拾える）
  //  ＋32秒                   最後の一打。「そして、また夜がくる」が浮かび、残っている言霊は消え、幕が下りる → 夜明けへ
  taNightLater(taNightOpening,TA_CLIMAX_START);
@@ -15700,7 +15700,8 @@ body>.ta-dual-clock.clock-persistent{position:fixed!important;z-index:24!importa
  let cleared=load();
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cleared));}catch(_){}};
  // その曲が流れる夜のどれかをクリアしていれば解放（第一夜をクリアすれば Granite、など）
- const unlocked=s=>{const last=s.night===1?2:s.night===3?4:s.night===5?6:s.night;return cleared.some(n=>n>=s.night&&n<=last);};
+ // 第五夜から先は、一夜に一曲
+ const unlocked=s=>{const last=s.night===1?2:s.night===3?4:s.night;return cleared.some(n=>n>=s.night&&n<=last);};
  window.taSongUnlock=n=>{n=+n;if(!Number.isInteger(n)||cleared.includes(n))return;cleared.push(n);cleared.sort((a,b)=>a-b);save();render();};
  let player=null,current=-1,fadeRaf=0,barRaf=0;
  const list=()=>document.getElementById('taMusicList');
@@ -15769,7 +15770,7 @@ body>.ta-dual-clock.clock-persistent{position:fixed!important;z-index:24!importa
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&current>=0)stop(false);});
  window.addEventListener('pagehide',()=>{if(current>=0)stop(false);});
  window.taMusicRoom={render,play,stop,get playing(){return current;}};
- const tb=document.getElementById('t-songs');if(tb)tb.onclick=()=>{[1,3,5,7,8].forEach(n=>window.taSongUnlock(n));try{toast('楽曲をすべて解放しました');}catch(_){}};
+ const tb=document.getElementById('t-songs');if(tb)tb.onclick=()=>{[1,2,3,4,5,6,7,8].forEach(n=>window.taSongUnlock(n));try{toast('楽曲をすべて解放しました');}catch(_){}};
  render();
 })();
 </script>
