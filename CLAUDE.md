@@ -52,7 +52,7 @@
 ## 5. ファイル構成
 - `index.html` … 本番の単一HTML（CSS/JS/埋め込みデータ全部入り、約400KB）。**これが唯一の本番ファイル。**
 - `data/works.txt` `data/words.txt` … 編集元データ。
-- `data/zankyo_words.txt` … **言葉の残響（zankyo/）専用**の漂う言葉の一覧（2026-12に本編の words.txt から切り離し）。形式は「言葉 | 主題 | 説明」（白黒の区分けなし。主題は 時間・別れ・記憶・夜・恋・繋がり・自分・仕事・建前 から1〜3個）。章の題（前の章でいちばん多く拾った言葉）の主題に合う言葉が次の章で約35%まで出やすくなり、題の下に説明を一行添える。夜の終わりに章の題を目次として並べる。章の番号は、最初の章（題の出ない序の章）を数えず、2つめの章から「第一章」と表示する（2026-12。記録は cv:2 で区別し、以前の記録は1つ繰り上げて表示）。編集したら `zankyo/index.html` の `words-fallback` も同じ内容に同期する。本編（違和感採集）は引き続き `data/words.txt` を読む。
+- `data/zankyo_words.txt` … **言葉の残響（zankyo/）専用**の漂う言葉の一覧（2026-12に本編の words.txt から切り離し）。形式は「言葉 | 主題 | 説明」（白黒の区分けなし。主題は 時間・別れ・記憶・夜・恋・繋がり・自分・仕事・建前 から1〜3個）。章の題（前の章でいちばん多く拾った言葉）の主題に合う言葉が次の章で約35%まで出やすくなり、題の下に説明を一行添える。夜の終わりに章の題を目次として並べる。夜のボーナスに入ると、曲が消えて景色が真っ黒になり、約2秒の無音・無字の間をおいてから、「ここぞ」の曲（audio/Night_Bonus_Climax.mp3：Lament for a Forgotten King の16〜48秒の切り出し、約35秒）が頭の一打から始まり、曲に合わせて進む：頭の一打で「この夜の物語」、章の題が言霊の奥を流れ、＋24秒で特別な言霊、＋32秒の最後の一打で「そして、また夜がくる」。Sora Vatum はエンドロールだけ。夜ごとの曲：第六夜=Requiem for the Iron Rose、第七夜=Waltz for the Midnight Throne、第八夜=Lament for a Forgotten King（どれもバスドラム連動の枠の光つき）。章の番号は、最初の章（題の出ない序の章）を数えず、2つめの章から「第一章」と表示する（2026-12。記録は cv:2 で区別し、以前の記録は1つ繰り上げて表示）。編集したら `zankyo/index.html` の `words-fallback` も同じ内容に同期する。本編（違和感採集）は引き続き `data/words.txt` を読む。
 - `img/` … キービジュアル（key-white/key-black/study.webp）、作品画像（w*/b*.webp）、OGP（ogp.jpg＝1200×630・JPEG。2026-10にタイトルロゴ入りの白黒キービジュアルへ差し替え。`og:image` は `?v=2` 付きでSNSのキャッシュを更新。次に差し替えるときは番号を上げる）、アイコン類。
 - `audio/where-the-map-ends.mp3` … 本棚（コレクション画面）の曲「Where the Map Ends」（約57秒・192kbps・1.4MB）。余韻の時（虚無）でも同じ曲が流れる。
 - `manifest.webmanifest` … PWA。`display:standalone`、`background_color`/`theme_color` は #eeebe4。
