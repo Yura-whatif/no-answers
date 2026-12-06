@@ -13083,7 +13083,7 @@ function taNightTimeRate(){const n=taNightLv();return n<=4?1+.1*(n-1):1.5+.12*(n
 
 // 800-chain loop-clear: one bonus per 800 chains, then stage 01 with score/time retained.
 // 夜のボーナスの青い言霊：30個（1つ+1秒、20秒のうちに現れる）
-const taNightBonus={phase:'idle',serial:0,timers:[],born:0,spawned:0,wordCount:36,roll:null,blackout:null,orbPending:false,specialWordStarted:false,overlay:null,curtain:null,unlockAtStart:false};
+const taNightBonus={phase:'idle',serial:0,timers:[],born:0,spawned:0,wordCount:28,roll:null,blackout:null,orbPending:false,specialWordStarted:false,overlay:null,curtain:null,unlockAtStart:false};
 const taNightActive=()=>taNightBonus.phase!=='idle';
 function taNightLater(fn,ms){const serial=taNightBonus.serial;const id=setTimeout(()=>{if(serial===taNightBonus.serial&&taRunning)fn();},ms);taNightBonus.timers.push(id);}
 // 新しい夜：「第〇夜」が収束し始めるのと重ねて、0.2秒ずつずらして「加速 Lv」「得点 Lv」の新しい文字も、にじんだ大きな文字から元の表記の上へ収束させる。
@@ -13157,12 +13157,14 @@ function taNightStart(){
 }
 function taNightScheduleBlue(){
  // 700+ words' ordinary drift/expiration are reused, not a second animation mode.
- // 青い言霊は、曲の頭の一打から約28秒のあいだに均等に生まれる（最後の一打の約3秒前まで）
+ // 青い言霊（28語。以前は36語）は前半に寄せて生まれる：曲の頭の一打から、はじめは密に、だんだんまばらに、約20秒まで。
+ // 15秒から浮かぶこの夜の作品を、言霊に隠されずに読めるように（2乗で間隔が開いていく。半分の14語が最初の約5秒に）
  const from=0;   // 呼ばれた時点が、曲の頭の一打
- for(let i=0;i<taNightBonus.wordCount;i++)taNightLater(()=>{
+ const n=taNightBonus.wordCount;
+ for(let i=0;i<n;i++)taNightLater(()=>{
   if(taNightBonus.phase!=='collect')return;
   taNightSpawnBlue();
- },from+Math.round(i*28000/taNightBonus.wordCount));
+ },from+Math.round(20000*Math.pow(i/(n-1),2)));
 }
 // 曲の頭の一打：「この夜の物語」を浮かべ、この夜の章の題を、言霊の奥でエンドロールのように下から上へ流す
 function taNightOpening(){
@@ -13191,8 +13193,17 @@ function taNightShowWork(){
  if(taNightBonus.phase!=='collect')return;
  const w=taNightWork();const hero=document.querySelector('#viewMain>.hero');if(!w||!hero)return;
  const box=document.createElement('div');box.className='ta-night-work';box.setAttribute('aria-hidden','true');
- const t=document.createElement('p');t.className='t';t.textContent=w.t;box.append(t);
- const ls=w.l.filter(Boolean).map(x=>{const p=document.createElement('p');p.className='l';p.textContent=x;box.append(p);return p;});
+ // この作品の言霊のうち、この夜いちばん多く拾った言葉を、本文（題名）の中で色づける。
+ // 言霊が本文を少し言い換えた形（「少しだけ苦い」→本文「少しだけ苦かった」）なら、本文に出てくるいちばん長い部分（2文字以上。ひらがなだけなら3文字以上）を色づける
+ const texts=[w.t,...w.l.filter(Boolean)];
+ const inText=x=>{for(let n=x.length;n>=2;n--)for(let i=0;i+n<=x.length;i++){const sub=x.slice(i,i+n);if(n<3&&/^[ぁ-ゖー]+$/.test(sub))continue;if(texts.some(tx=>tx.includes(sub)))return sub;}return '';};
+ const cand=w.words.map(x=>[x,window.taEndLog?taEndLog.countOf(x):0,inText(x)]).filter(c=>c[2]).sort((a,b)=>b[1]-a[1]);
+ const key=cand.length&&cand[0][1]>0?cand[0][2]:'';
+ const para=(cls,tx)=>{const p=document.createElement('p');p.className=cls;const i=key?tx.indexOf(key):-1;
+  if(i<0)p.textContent=tx;else{const m=document.createElement('em');m.textContent=key;p.append(tx.slice(0,i),m,tx.slice(i+key.length));}
+  box.append(p);return p;};
+ const t=para('t',w.t);
+ const ls=w.l.filter(Boolean).map(x=>para('l',x));
  hero.insertBefore(box,document.getElementById('drift'));taNightBonus.work=box;
  t.animate([{opacity:0,transform:'translate3d(0,6px,0)'},{opacity:1,transform:'none'}],{duration:1400,easing:'ease-out',fill:'both'});
  ls.forEach((p,i)=>p.animate([{opacity:0,transform:'translate3d(0,6px,0)'},{opacity:1,transform:'none'}],{duration:1600,delay:2200+i*2600,easing:'ease-out',fill:'both'}));
@@ -18268,6 +18279,7 @@ const taEndLog=(()=>{
   chapterTop(skip){let best='',n=0;for(const [k,v] of chap)if(v>n&&!(skip&&skip.has(k))){n=v;best=k;}return best;},   // skip：この夜にもう題になった言葉（同じ夜に同じ題を出さない）
   chapterReset(){chap=new Map();},
   get list(){return list;},get total(){return total;},
+  countOf(t){return count.get(t)||0;},
   top(){let best='',n=1;for(const [k,v] of count)if(v>n&&k!=='爆弾発言'){n=v;best=k;}return best;}   // 2回以上拾った言葉だけ（爆弾発言は数えない）
  };
 })();
@@ -18641,6 +18653,7 @@ html.ta-800-lit #viewMain>.hero .ta-story-cine-bar::after,html.ta-300-gold-fadin
 /* 夜のボーナス：この夜の作品（題名と本文3行）。言霊の奥、採集エリアの中央に */
 #viewMain>.hero>.ta-night-work{position:absolute;left:7%;right:7%;top:50%;transform:translateY(-50%);z-index:2;pointer-events:none;text-align:center;font-family:var(--mincho);color:rgba(236,228,212,.86)}
 #viewMain>.hero>.ta-night-work>p{margin:0;opacity:0}
+#viewMain>.hero>.ta-night-work em{font-style:normal;color:#ffd27a;text-shadow:0 0 10px rgba(255,200,110,.7)}   /* この夜いちばん多く拾った言葉（金色） */
 #viewMain>.hero>.ta-night-work>.t{font-size:16px;letter-spacing:.14em;margin-bottom:18px;color:rgba(214,226,255,.92);text-shadow:0 0 10px rgba(200,220,255,.35)}
 #viewMain>.hero>.ta-night-work>.l{font-size:13.5px;line-height:1.75;letter-spacing:.04em;margin-top:10px;text-shadow:0 0 6px rgba(0,0,0,.6)}
 /* 夜の終わりの目次（今は使っていない。夜の章の題は、夜のボーナスの曲の間に流す） */
