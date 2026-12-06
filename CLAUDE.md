@@ -110,3 +110,10 @@
 - 追加した背景：dawn_wasteland_study / sunset_city / night_city / burning_city / sepia_ruins / neon_storm（img/bg/、1670×942 webp）。
 - テストの「開始：第〇夜」は第一夜〜第八夜を順に切り替えられる。
 - `index.html` 内の `words-fallback` は data/zankyo_words.txt の写し。一覧を変えたら写しも更新する。
+
+## 言霊と作品（2026-12 改）
+- 漂う言霊は `data/zankyo_works.txt`（【3行思考】の作品ごとに 言霊・主題・除外）から作る。`data/zankyo_words.txt` はもう読まない（参考に残す）。`index.html` の `words-fallback` は zankyo_works.txt の写し。
+- 言霊は8文字まで。除外: はい の作品（起承転結の4部作・引用を含む作品など）は使わない。
+- 章の題は言葉だけ（説明は出さない）。主題の寄せ（35%）は今までどおり。
+- 消した言霊を夜ごとに作品単位で数え（taStory.works）、夜のボーナスで章の題の流れ（12秒）のあと、曲の頭の一打から15秒で、いちばん多い作品の題名と本文3行を一行ずつ出す（taNightShowWork）。最後の一打で消える。
+- 言葉の残響には辞典・作品の表示はない（違和感採集ゲームの名残のコードはあるが使っていない）。
