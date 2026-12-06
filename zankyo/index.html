@@ -8148,7 +8148,7 @@ function taStoryLevel(){return taStory.chapter>=taStoryChapters()?800:taNightPla
 function taStoryProgress(){return taStory.chapter>=taStoryChapters()?1:Math.min(1,taStory.inChapter/taStoryStep(taStory.chapter));}
 function taStoryChainRate(){return combo>=600?1.5:combo>=300?1.35:combo>=100?1.2:1;}
 function taStoryReset(){
-  taStory.pages=0;taStory.chapter=0;taStory.inChapter=0;taStory.pendingAnnounce=false;taStory.theme=null;taStory.titles=[];taStory.scene=null;taStory.looped=false;taStory.adv=0;taStory.sceneCh=-1;taStory.works=new Map();taStory.workSeq=0;
+  taStory.pages=0;taStory.chapter=0;taStory.inChapter=0;taStory.pendingAnnounce=false;taStory.theme=null;taStory.titles=[];taStory.scene=null;taStory.looped=false;taStory.adv=0;taStory.sceneCh=-1;taStory.works=new Map();taStory.workSeq=0;try{window.taEndLog&&taEndLog.nightReset();}catch(_){}taNightBonus.top='';
   try{window.taEndLog?.chapterReset();}catch(_){}   // 新しい夜は、まっさらな流れから始める
   document.documentElement.classList.remove('ta-festival-lit','ta-wasteland-lit');
   taCine.clear();
@@ -13395,8 +13395,8 @@ function taNightOpening(){
  if(!T.length)return;
  const roll=document.createElement('div');roll.className='ta-night-roll';roll.setAttribute('aria-hidden','true');
  const list=document.createElement('ol');
- // この夜の章の題のうち、いちばん多く拾った言葉は金色（同じ数なら先の章）
- let gold='',gn=0;T.forEach(t=>{const n=window.taEndLog?taEndLog.countOf(t.word):0;if(n>gn){gn=n;gold=t.word;}});
+ // この夜にいちばん多く拾った言霊を、章の題の中で金色に（作品の中の金色と同じ言葉。ここで決めて、作品もこの言葉の作品にする）
+ const gold=taNightBonus.top=window.taEndLog?taEndLog.topWorkWord():'';
  T.forEach(t=>{const li=document.createElement('li');const c=document.createElement('span');c.className='c';c.textContent='第'+taNightKanji(t.ch)+'章';const w=document.createElement('span');w.className='w'+(t.word===gold?' gold':'');w.textContent=t.word;li.append(c,w);list.append(li);});
  roll.append(list);hero.insertBefore(roll,document.getElementById('drift'));taNightBonus.roll=roll;
  // 流れる長さ：最初の題が下から現れ（2.2秒後）、約14秒で最後の題が上へ抜ける（そのあと、この夜の作品が浮かぶ）。
@@ -13406,19 +13406,24 @@ function taNightOpening(){
 }
 const TA_NIGHT_ROLL_MS=12000,TA_NIGHT_WORK_AT=15000;   // 章の題の流れ（12秒）と、作品が浮かぶ時刻（曲の頭の一打から15秒）
 // この夜にいちばん多く消した言霊の作品（同じ数なら、あとからその数に届いた作品）
-function taNightWork(){const m=taStory.works;if(!m||!m.size)return null;let best=null,bn=0,ba=0;
+function taNightWork(){
+ // この夜にいちばん多く拾った言霊の作品（章の題の金色と同じ言葉）。決まっていなければ、作品ごとの合計がいちばん多い作品
+ const top=taNightBonus.top;if(top&&TA_WORD_WORK[top]&&TA_ZWORKS[TA_WORD_WORK[top]])return TA_ZWORKS[TA_WORD_WORK[top]];
+ const m=taStory.works;if(!m||!m.size)return null;let best=null,bn=0,ba=0;
  for(const [id,e] of m){if(!TA_ZWORKS[id])continue;if(e.n>bn||(e.n===bn&&e.at>ba)){best=id;bn=e.n;ba=e.at;}}return best?TA_ZWORKS[best]:null;}
 // 章の題が流れ終わったら、この夜の作品（題名と本文3行）を一行ずつ浮かべる。最後の一打で消える
 function taNightShowWork(){
  if(taNightBonus.phase!=='collect')return;
+ if(!taNightBonus.top&&window.taEndLog)taNightBonus.top=taEndLog.topWorkWord();   // 章の題の流れがなかったとき
  const w=taNightWork();const hero=document.querySelector('#viewMain>.hero');if(!w||!hero)return;
  const box=document.createElement('div');box.className='ta-night-work';box.setAttribute('aria-hidden','true');
  // この作品の言霊のうち、この夜いちばん多く拾った言葉を、本文（題名）の中で色づける。
  // 言霊が本文を少し言い換えた形（「少しだけ苦い」→本文「少しだけ苦かった」）なら、本文に出てくるいちばん長い部分（2文字以上。ひらがなだけなら3文字以上）を色づける
  const texts=[w.t,...w.l.filter(Boolean)];
  const inText=x=>{for(let n=x.length;n>=2;n--)for(let i=0;i+n<=x.length;i++){const sub=x.slice(i,i+n);if(n<3&&/^[ぁ-ゖー]+$/.test(sub))continue;if(texts.some(tx=>tx.includes(sub)))return sub;}return '';};
- const cand=w.words.map(x=>[x,window.taEndLog?taEndLog.countOf(x):0,inText(x)]).filter(c=>c[2]).sort((a,b)=>b[1]-a[1]);
- const key=cand.length&&cand[0][1]>0?cand[0][2]:'';
+ const top=taNightBonus.top&&w.words.includes(taNightBonus.top)?taNightBonus.top:'';
+ const cand=w.words.map(x=>[x,window.taEndLog?taEndLog.nightCountOf(x):0,inText(x)]).filter(c=>c[2]).sort((a,b)=>b[1]-a[1]);
+ const key=top?inText(top):(cand.length&&cand[0][1]>0?cand[0][2]:'');   // 章の題で金色にした言葉と同じ言葉を色づける
  const para=(cls,tx)=>{const p=document.createElement('p');p.className=cls;const i=key?tx.indexOf(key):-1;
   if(i<0)p.textContent=tx;else{const m=document.createElement('em');m.textContent=key;p.append(tx.slice(0,i),m,tx.slice(i+key.length));}
   box.append(p);return p;};
@@ -16652,7 +16657,14 @@ taBorderGlow(g);if(g.type==='summon'){if(!taGreenTouchesInfinity(g.points))summo
  // 魔法陣から伸びる稲妻の先に言葉が1つずつ顕現する。言葉の数・時刻・自動回収・得点は従来どおり。
  // 描画は採集エリア内の描画面2枚（言葉の奥／言葉の手前の閃光）だけで行う。
  let thunderEpoch=0,thunderTimers=[],thunderStage=null,thunderAC=null,thunderBusy=false;
- function thunderLater(fn,delay){const id=setTimeout(fn,delay);thunderTimers.push(id);return id;}
+ // 一時停止に合わせて止まる時計：予定の時刻を、止めていた時間だけ後ろへずらす（止めている間は待つ）
+ const thunderPauseNow=()=>window.taPauseClock?taPauseClock():0;
+ const thunderCancelled=new Set();
+ function thunderLater(fn,delay){const p0=thunderPauseNow();let paid=0,id=0;
+  const run=()=>{if(thunderCancelled.has(id)){thunderCancelled.delete(id);return;}if(taPaused){thunderTimers.push(setTimeout(run,200));return;}const owe=thunderPauseNow()-p0-paid;if(owe>1){paid+=owe;thunderTimers.push(setTimeout(run,owe));return;}fn();};
+  id=setTimeout(run,delay);thunderTimers.push(id);return id;}
+ function thunderCancel(id){clearTimeout(id);thunderCancelled.add(id);}   // 止めていた分ずらした予定も含めて取り消す
+ window.taThunderPauseAudio=on=>{try{if(!thunderAC)return;if(on){if(thunderAC.state==='running')thunderAC.suspend();}else if(thunderAC.state==='suspended')thunderAC.resume();}catch(_){}};
  function thunderClear(){document.documentElement.classList.remove('ta-thunder-running');thunderEpoch++;thunderTimers.forEach(clearTimeout);thunderTimers=[];if(thunderStage){if(thunderStage._raf)cancelAnimationFrame(thunderStage._raf);if(thunderStage._back)thunderStage._back.remove();thunderStage.remove();thunderStage=null;}thunderBusy=false;selected=selected==='thunder'?null:selected;sync();}
  // 音：溜め（澄んだ高まり）、落雷（裂ける音＋轟き＋聖なる鐘の和音）、放電（パチパチ）、顕現（鈴）
  // 黄玉の出現・消滅SE：事前制作済み音源をHTML内に埋め込み、描画中の重いリアルタイム合成を回避する。
@@ -16847,14 +16859,14 @@ taBorderGlow(g);if(g.type==='summon'){if(!taGreenTouchesInfinity(g.points))summo
   const bolts=[],sparks=[],rings=[],motes=[];
   const addBolt=(ax,ay,bx2,by2,life,{width=1,regen=2,rough=.2,branchy=.35}={})=>{const b={ax,ay,bx:bx2,by:by2,born:now(),life,width,regen,rough,branchy,shape:genBolt(ax,ay,bx2,by2,rough,branchy),next:0};bolts.push(b);return b;};
   const burst=(x,y,n,sp=110)=>{if(reduce)return;for(let k=0;k<n;k++){const a=Math.random()*Math.PI*2,v=sp*(.35+Math.random());sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-20,born:now(),life:320+Math.random()*380,r:.7+Math.random()*1.3});}};
-  const born=performance.now(),now=()=>performance.now()-born;
+  const born=performance.now(),bornPause=thunderPauseNow(),now=()=>performance.now()-born-(thunderPauseNow()-bornPause);   // 一時停止の間は進まない
   let flashA=0,flashAt=-1e9,pillars=[],circleBoost=0,dissolveAt=0,raf=0,frontLit=false,idleWake=0,sealAt=-1e9,nextCrackle=SEAL+900;
   const DARK_IN=300,DARK_OUT=300; // 先に暗転→魔法陣→一拍→明転→落雷
   const CHARGE=1150,PAUSE=400;
   const RESTORE_AT=CHARGE+PAUSE,SCATTER1=RESTORE_AT+DARK_OUT+80;
   let darkOutAt=0;
   const strike=(power)=>{
-   if(idleWake){clearTimeout(idleWake);idleWake=0;raf=requestAnimationFrame(draw);stage._raf=raf;}
+   if(idleWake){thunderCancel(idleWake);idleWake=0;raf=requestAnimationFrame(draw);stage._raf=raf;}
    const t=now();draw.last=-1e9;pillars.push({born:t,power});flashAt=t;flashA=power;circleBoost=1;
    // 縦横比に依存しない同心円の波紋。画面短辺に収めて軽量描画する。
    const rippleRadius=Math.max(R*1.8,Math.min(fw,fh)*.48);
@@ -18491,12 +18503,15 @@ window.taV54Report=function(){const p=window.__taV54Perf;return {
 <script id="ta-endroll">
 // ── 拾った言霊の記録（エンドロールで流す）。1回のプレイごとに作り直す ──
 const taEndLog=(()=>{
- let list=[],count=new Map(),total=0,chap=new Map();
+ let list=[],count=new Map(),total=0,chap=new Map(),last=new Map(),seq=0,night=new Map();   // night：この夜に拾った数（夜のボーナスの金色と作品に使う）
  return {
   add(text,kind){text=String(text||'').trim();if(!text)return;total++;
    // この夜に消した言霊を、作品ごとに数える（夜のボーナスに、いちばん多い作品を出す）
-   try{const id=TA_WORD_WORK[text];if(id&&kind!=='boss'){const m=taStory.works||(taStory.works=new Map());const e=m.get(id)||{n:0,at:0};e.n++;e.at=++taStory.workSeq;m.set(id,e);}}catch(_){}count.set(text,(count.get(text)||0)+1);if(kind!=='boss'&&text!=='爆弾発言')chap.set(text,(chap.get(text)||0)+1);if(list.length<4000)list.push({t:text,k:kind||''});},
-  reset(){list=[];count=new Map();total=0;chap=new Map();},
+   try{const id=TA_WORD_WORK[text];if(id&&kind!=='boss'){const m=taStory.works||(taStory.works=new Map());const e=m.get(id)||{n:0,at:0};e.n++;e.at=++taStory.workSeq;m.set(id,e);}}catch(_){}count.set(text,(count.get(text)||0)+1);if(kind!=='boss'){last.set(text,++seq);night.set(text,(night.get(text)||0)+1);}if(kind!=='boss'&&text!=='爆弾発言')chap.set(text,(chap.get(text)||0)+1);if(list.length<4000)list.push({t:text,k:kind||''});},
+  reset(){list=[];count=new Map();total=0;chap=new Map();last=new Map();seq=0;night=new Map();},
+  nightReset(){night=new Map();},nightCountOf(t){return night.get(t)||0;},
+  // この夜にいちばん多く拾った言霊（作品のある言葉だけ。同じ数なら、あとからその数に届いた言葉）。夜のボーナスの金色と作品はこの1語で決める
+  topWorkWord(){let best='',n=0,at=0;for(const [k,v] of night){if(!TA_WORD_WORK[k])continue;const a=last.get(k)||0;if(v>n||(v===n&&a>at)){best=k;n=v;at=a;}}return best;},
   // 章ごと：その章でいちばん多く拾った言葉（同じ数なら先にその数に届いた言葉）。章が変わったら数え直す
   chapterTop(skip){let best='',n=0;for(const [k,v] of chap)if(v>n&&!(skip&&skip.has(k))){n=v;best=k;}return best;},   // skip：この夜にもう題になった言葉（同じ夜に同じ題を出さない）
   chapterReset(){chap=new Map();},
@@ -18667,6 +18682,8 @@ window.taEndRoll=taEndRoll;
 (()=>{
  const btn=document.getElementById('taPauseBtn');
  let veil=null,since=0,anims=[],comboLeft=-1,musicWas=false;
+ // 止めていた時間の合計（今止めている分も含む。ms）。黄玉の雷など、自分の時計で動く演出が止まっていた分だけ遅らせるのに使う
+ window.taPauseClock=()=>taPauseTotal+(taPaused?performance.now()-since:0);
  const can=()=>typeof taRunning!=='undefined'&&taRunning&&!taPaused&&!taEnding&&!flood&&!taNightActive()&&!(typeof taTutOn==='function'&&taTutOn())&&!(window.taEndRoll&&taEndRoll.running)&&!(window.taSoumatou&&taSoumatou.active&&taSoumatou.active());
  function pause(){
   if(!can())return false;
@@ -18681,6 +18698,7 @@ window.taEndRoll=taEndRoll;
   musicWas=false;
   try{musicWas=taCenturyMusic.isActive()||taSilverMusic.isActive();taCenturyMusic.timeStop();taSilverMusic.timeStop();}catch(_){}
   try{typeof taHeartbeatStop==='function'&&taHeartbeatStop();}catch(_){}
+  try{window.taThunderPauseAudio&&taThunderPauseAudio(true);}catch(_){}   // 黄玉の雷の音も止める
   veil=document.createElement('div');veil.className='ta-pause';veil.setAttribute('role','dialog');veil.setAttribute('aria-label','一時停止中');
   veil.innerHTML='<div class="ta-pause-t">一時停止</div><button type="button" class="ta-pause-b">再開</button><div class="ta-pause-n">タップで再開</div>';
   veil.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();});
@@ -18692,6 +18710,7 @@ window.taEndRoll=taEndRoll;
   if(!taPaused)return;
   const v=veil;veil=null;if(v){v.classList.remove('on');v.style.pointerEvents='none';setTimeout(()=>v.remove(),260);}
   taPauseTotal+=performance.now()-since;taPaused=false;
+  try{window.taThunderPauseAudio&&taThunderPauseAudio(false);}catch(_){}
   try{taLast=performance.now();}catch(_){}
   for(const a of anims){try{if(a.playState==='paused')a.play();}catch(_){}}anims=[];
   try{if(comboLeft>=0&&combo>0){comboAt=Date.now()-(comboWindowMs-comboLeft);clearTimeout(bumpCombo.h);bumpCombo.h=setTimeout(expireCombo,comboLeft);}}catch(_){}
