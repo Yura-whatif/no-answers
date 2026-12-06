@@ -7840,7 +7840,7 @@ setInterval(()=>{try{const on=!taNightActive();taCenturyMusic.setLoop(on);taSilv
 const TA_CLIMAX_FADE=3500;    // 夜のボーナスに入ってから、前の曲がゆっくり消え、画面が真っ黒になるまで（ms）
 const TA_CLIMAX_SILENCE=2000; // そのあと、音も文字もない真っ黒な間（ms）
 const TA_CLIMAX_START=TA_CLIMAX_FADE+TA_CLIMAX_SILENCE;   // 「ここぞ」の曲の頭の一打（ボーナスの始まり）
-const TA_NIGHT_HANDOFF_MS=5000;   // 夜のボーナスの曲が終わる何ms前から次の夜へ移りはじめるか
+const TA_NIGHT_HANDOFF_MS=4500;   // 夜のボーナスの曲が終わる何ms前から次の夜へ移りはじめるか
 const TA_CLIMAX_FINAL=32000;  // 曲の頭から、曲が消え終わるまで（ms）。最後の一打（ドーン）は鳴らさず、28秒から4秒かけてフェードアウトする
 const taSilverMusic=(()=>{
   let audio=null,active=false,pausedForTime=false,fadeTimer=0,fadeTicket=0,outroTimer=0;
@@ -13415,14 +13415,14 @@ function taNightStart(){
 }
 function taNightScheduleBlue(){
  // 700+ words' ordinary drift/expiration are reused, not a second animation mode.
- // 青い言霊（20語。以前は36語）は前半に寄せて生まれる：曲の頭の一打から、はじめは密に、だんだんまばらに、約20秒まで。
+ // 青い言霊（20語。以前は36語）は前半に寄せて生まれる：曲の頭の一打から、はじめは密に、だんだんまばらに、約8秒まで。
  // 15秒から浮かぶこの夜の作品を、言霊に隠されずに読めるように（2乗で間隔が開いていく。半分の10語が最初の約5秒に）
  const from=0;   // 呼ばれた時点が、曲の頭の一打
  const n=taNightBonus.wordCount;
  for(let i=0;i<n;i++)taNightLater(()=>{
   if(taNightBonus.phase!=='collect')return;
   taNightSpawnBlue();
- },from+Math.round(20000*Math.pow(i/(n-1),2)));
+ },from+Math.round(8000*Math.pow(i/(n-1),2)));   // 0〜8秒に生まれる（作品が浮かぶ11.8秒で、残っている青い言霊は消える）
 }
 // 曲の頭の一打：「この夜の物語」を浮かべ、この夜の章の題を、言霊の奥でエンドロールのように下から上へ流す
 function taNightOpening(){
@@ -13447,7 +13447,7 @@ function taNightOpening(){
  const H=hero.clientHeight||480,listH=T.length*50;
  list.animate([{transform:`translate3d(0,${H}px,0)`},{transform:`translate3d(0,${-listH}px,0)`}],{duration:TA_NIGHT_ROLL_MS,delay:2200,easing:'linear',fill:'both'});
 }
-const TA_NIGHT_ROLL_MS=12000,TA_NIGHT_WORK_AT=15000;   // 章の題の流れ（12秒）と、作品が浮かぶ時刻（曲の頭の一打から15秒）
+const TA_NIGHT_ROLL_MS=9000,TA_NIGHT_WORK_AT=11800;   // 章の題の流れ（9秒。2.2秒から11.2秒まで）と、作品が浮かぶ時刻（曲の頭の一打から11.8秒）。作品は次の夜へ移りはじめる27.5秒まで浮かぶ
 // この夜にいちばん多く消した言霊の作品（同じ数なら、あとからその数に届いた作品）
 function taNightWork(){
  // この夜にいちばん多く拾った言霊の作品（章の題の金色と同じ言葉）。決まっていなければ、作品ごとの合計がいちばん多い作品
@@ -13483,7 +13483,10 @@ function taNightShowWork(){
  hero.insertBefore(box,document.getElementById('drift'));taNightBonus.work=box;
  try{taReadWorks.mark(w.id,taNightNumber);taReadWorks.thisRun.add(w.id);taNightBonus.shownWork=w;}catch(_){}   // 読んだ作品として記録（記録のページの「作品」に並ぶ）
  t.animate([{opacity:0,transform:'translate3d(0,6px,0)'},{opacity:1,transform:'none'}],{duration:1400,easing:'ease-out',fill:'both'});
- ls.forEach((p,i)=>p.animate([{opacity:0,transform:'translate3d(0,6px,0)'},{opacity:1,transform:'none'}],{duration:1600,delay:2200+i*2600,easing:'ease-out',fill:'both'}));
+ ls.forEach((p,i)=>p.animate([{opacity:0,transform:'translate3d(0,6px,0)'},{opacity:1,transform:'none'}],{duration:1600,delay:1600+i*1800,easing:'ease-out',fill:'both'}));
+ // 作品が浮かんでいる間は青い言霊を出さない：残っている青い言霊は静かに消す（「ユラ　思考実験の記録」だけはこのあと浮かんでよい）
+ document.querySelectorAll('#drift .word.ta-night-word:not(.got):not(.ta-night-final-word)').forEach(x=>{x.classList.add('got');x.style.pointerEvents='none';
+  x.animate([{opacity:+getComputedStyle(x).opacity||1},{opacity:0}],{duration:800,easing:'ease-out',fill:'forwards'}).onfinish=()=>x.remove();});
 }
 // 最後の一打：「そして、また夜がくる」を浮かべ、残っている言霊と章の題を消し、幕を下ろして夜明けへ
 function taNightFinale(){
