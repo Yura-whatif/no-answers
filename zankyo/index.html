@@ -13481,7 +13481,7 @@ function taNightShowWork(){
  const t=para('t',w.t);
  const ls=w.l.filter(Boolean).map(x=>para('l',x));
  hero.insertBefore(box,document.getElementById('drift'));taNightBonus.work=box;
- try{taReadWorks.mark(w.id,taNightNumber);taReadWorks.thisRun.add(w.id);}catch(_){}   // 読んだ作品として記録（記録のページの「作品」に並ぶ）
+ try{taReadWorks.mark(w.id,taNightNumber);taReadWorks.thisRun.add(w.id);taNightBonus.shownWork=w;}catch(_){}   // 読んだ作品として記録（記録のページの「作品」に並ぶ）
  t.animate([{opacity:0,transform:'translate3d(0,6px,0)'},{opacity:1,transform:'none'}],{duration:1400,easing:'ease-out',fill:'both'});
  ls.forEach((p,i)=>p.animate([{opacity:0,transform:'translate3d(0,6px,0)'},{opacity:1,transform:'none'}],{duration:1600,delay:2200+i*2600,easing:'ease-out',fill:'both'}));
 }
@@ -13662,6 +13662,8 @@ function taNightReturn(){
    if(taNightBonus.phase!=='return')return;
    try{window.taSongUnlock&&taSongUnlock(taNightNumber);}catch(_){}   // この夜をクリア：楽曲タブにこの夜の曲を加える
    taNightNumber++;taUpdateNightHud();
+   // この夜の物語を綴じた知らせ（★と同じ音・見た目）。次の景色が出きってから
+   {const wk=taNightBonus.shownWork;taNightBonus.shownWork=null;if(wk)setTimeout(()=>{try{taRunning&&window.taStars?.notice?.('物語が綴じられました','「'+wk.t+'」','✦');}catch(_){}},900);}
    const settled=document.getElementById('taNightStageLabel');
    if(settled)settled.classList.add('ta-night-seal-settled');
    requestAnimationFrame(()=>requestAnimationFrame(()=>echo.classList.add('handoff')));
@@ -14124,6 +14126,12 @@ const taStars=(()=>{
   busy=true;
   const token=sequenceToken,g=queue.shift();
   const toast=document.createElement('div');toast.className='ta-star-toast';
+  if(g.notice){   // ★ではない知らせ（「物語が綴じられました」など）：★の知らせと同じ音・見た目で出す
+   toast.textContent=g.text;const d=document.createElement('small');d.textContent=g.detail||'';const em=document.createElement('span');em.className='ta-star-toast-emblem';em.textContent=g.emblem||'★';em.setAttribute('aria-hidden','true');
+   toast.append(em,d);document.body.append(toast);playAwardSound();
+   setTimeout(()=>{if(token!==sequenceToken)return;toast.classList.add('ta-star-toast-out');setTimeout(()=>{toast.remove();if(token!==sequenceToken)return;busy=false;notify();},380);},DISPLAY_MS);
+   return;
+  }
   toast.textContent=(g.kind.startsWith('ultimate')||g.kind.startsWith('gessen')||g.kind==='nightEnd')?'特殊効果を発動':g.goal.toLocaleString('ja-JP')+g.unit+'達成';
   const detail=document.createElement('small');detail.textContent='「'+g.title.replace(/\s+(?:I|II|III|IV|V|VI)$/,'')+'」を獲得しました。';
   const emblem=document.createElement('span');emblem.className='ta-star-toast-emblem';emblem.textContent='★';emblem.setAttribute('aria-hidden','true');
@@ -14241,7 +14249,9 @@ const taStars=(()=>{
  function renderIfDirty(){if(starsDirty){starsDirty=false;render();}}
  function demo(){clearEffects();session=[];draw();}
  function reset(){clearEffects();state={earned:[],plays:0,bestChain:0,bestScore:0,fire:0,ice:0,green:0,silver:0,words:0,totalTime:0};runColors={fire:0,ice:0,green:0};runSpecial={ultimateCross:0,ultimateEclipse:0,ultimateStop:0,gessen3:0,gessen4:0,gessen5:0,stop20:0};session=[];sessionStartStars=0;try{localStorage.removeItem(KEY);}catch(_e){}draw();render();const result=document.getElementById('taStarResult');if(result){result.hidden=true;result.textContent='';}}
- return{check,track,start,finish,render,renderIfDirty,demo,reset,playAwardSound,awardById,hasSessionAwards:()=>sessionStarTotal()>0,hasAward:id=>state.earned.includes(id)};
+ // ★の知らせと同じ音・見た目で、任意の知らせを出す（★の知らせの列に並ぶ）
+ function notice(text,detail,emblem){queue.push({notice:true,text,detail,emblem});notify();}
+ return{check,track,start,finish,render,renderIfDirty,demo,reset,playAwardSound,awardById,notice,hasSessionAwards:()=>sessionStarTotal()>0,hasAward:id=>state.earned.includes(id)};
 })();
 window.taStars=taStars;
 
@@ -18040,8 +18050,9 @@ body>.ta-dual-clock.clock-persistent{position:fixed!important;z-index:24!importa
 /* 記録のページ「作品」：読んだ作品を、紙のページに墨色で並べる */
 .ta-works-list{list-style:none;margin:16px 0 4px;padding:0;display:flex;flex-direction:column}
 .ta-works-item{padding:14px 3px 15px;border-bottom:1px solid color-mix(in srgb,var(--page-ink) 16%,transparent);color:var(--page-ink)}
-.ta-works-item .ttl{font-family:var(--mincho);font-weight:600;font-size:.98rem;letter-spacing:.02em;line-height:1.4;margin-bottom:6px}
-.ta-works-item p{margin:3px 0 0;font-family:var(--mincho);font-size:.86rem;line-height:1.7}
+.ta-works-item .ttl{font-family:var(--mincho);font-weight:700;font-size:1.08rem;letter-spacing:.04em;line-height:1.45;margin-bottom:10px;padding-left:10px;border-left:3px solid #b07a34;color:#6e4614}
+.ta-works-item p{margin:3px 0 0 13px;font-family:var(--mincho);font-size:.84rem;line-height:1.75;color:color-mix(in srgb,var(--page-ink) 82%,transparent)}
+.ta-works-item .sub{margin-left:13px}
 .ta-works-item .sub{margin-top:7px;font-size:.7rem;letter-spacing:.1em;color:color-mix(in srgb,var(--page-ink) 62%,transparent)}
 .ta-works-empty{padding:18px 3px;font-size:.84rem;color:color-mix(in srgb,var(--page-ink) 70%,transparent);line-height:1.7}
 </style>
