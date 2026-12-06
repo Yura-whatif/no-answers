@@ -13082,8 +13082,8 @@ function taNightScoreRate(){const n=taNightLv();return n<=5?1+.25*(n-1):2+.3*(n-
 function taNightTimeRate(){const n=taNightLv();return n<=4?1+.1*(n-1):1.5+.12*(n-5);}
 
 // 800-chain loop-clear: one bonus per 800 chains, then stage 01 with score/time retained.
-// 夜のボーナスの青い言霊：30個（1つ+1秒、20秒のうちに現れる）
-const taNightBonus={phase:'idle',serial:0,timers:[],born:0,spawned:0,wordCount:28,roll:null,blackout:null,orbPending:false,specialWordStarted:false,overlay:null,curtain:null,unlockAtStart:false};
+// 夜のボーナスの青い言霊：20個（1つ+2秒、曲の頭の一打から20秒のうちに、前半に寄せて現れる）
+const taNightBonus={phase:'idle',serial:0,timers:[],born:0,spawned:0,wordCount:20,roll:null,blackout:null,orbPending:false,specialWordStarted:false,overlay:null,curtain:null,unlockAtStart:false};
 const taNightActive=()=>taNightBonus.phase!=='idle';
 function taNightLater(fn,ms){const serial=taNightBonus.serial;const id=setTimeout(()=>{if(serial===taNightBonus.serial&&taRunning)fn();},ms);taNightBonus.timers.push(id);}
 // 新しい夜：「第〇夜」が収束し始めるのと重ねて、0.2秒ずつずらして「加速 Lv」「得点 Lv」の新しい文字も、にじんだ大きな文字から元の表記の上へ収束させる。
@@ -13157,8 +13157,8 @@ function taNightStart(){
 }
 function taNightScheduleBlue(){
  // 700+ words' ordinary drift/expiration are reused, not a second animation mode.
- // 青い言霊（28語。以前は36語）は前半に寄せて生まれる：曲の頭の一打から、はじめは密に、だんだんまばらに、約20秒まで。
- // 15秒から浮かぶこの夜の作品を、言霊に隠されずに読めるように（2乗で間隔が開いていく。半分の14語が最初の約5秒に）
+ // 青い言霊（20語。以前は36語）は前半に寄せて生まれる：曲の頭の一打から、はじめは密に、だんだんまばらに、約20秒まで。
+ // 15秒から浮かぶこの夜の作品を、言霊に隠されずに読めるように（2乗で間隔が開いていく。半分の10語が最初の約5秒に）
  const from=0;   // 呼ばれた時点が、曲の頭の一打
  const n=taNightBonus.wordCount;
  for(let i=0;i<n;i++)taNightLater(()=>{
@@ -13177,7 +13177,9 @@ function taNightOpening(){
  if(!T.length)return;
  const roll=document.createElement('div');roll.className='ta-night-roll';roll.setAttribute('aria-hidden','true');
  const list=document.createElement('ol');
- T.forEach(t=>{const li=document.createElement('li');const c=document.createElement('span');c.className='c';c.textContent='第'+taNightKanji(t.ch)+'章';const w=document.createElement('span');w.className='w';w.textContent=t.word;li.append(c,w);list.append(li);});
+ // この夜の章の題のうち、いちばん多く拾った言葉は金色（同じ数なら先の章）
+ let gold='',gn=0;T.forEach(t=>{const n=window.taEndLog?taEndLog.countOf(t.word):0;if(n>gn){gn=n;gold=t.word;}});
+ T.forEach(t=>{const li=document.createElement('li');const c=document.createElement('span');c.className='c';c.textContent='第'+taNightKanji(t.ch)+'章';const w=document.createElement('span');w.className='w'+(t.word===gold?' gold':'');w.textContent=t.word;li.append(c,w);list.append(li);});
  roll.append(list);hero.insertBefore(roll,document.getElementById('drift'));taNightBonus.roll=roll;
  // 流れる長さ：最初の題が下から現れ（2.2秒後）、約14秒で最後の題が上へ抜ける（そのあと、この夜の作品が浮かぶ）。
  // 高さは行数から見積もる（配置の計算をさせない）
@@ -13245,7 +13247,7 @@ function taNightCollectBlue(w){
  try{const v=document.querySelector('#viewMain>.hero>.ta-stage9-void');const black=!v||+getComputedStyle(v).opacity>=.97;
   if(black)sfx.goldTap();else sfx.touch();taCenturyDust.emit(r,w.textContent,'high',null);}catch(_){}
  // Only time is awarded. The 800 combo and the score remain frozen.
- taAward(true,0,true,false,true,1,false);
+ taAward(true,0,true,false,true,2,false);   // 1つ +2秒
  try{w.animate([{opacity:1},{opacity:0,transform:'translateY(-7px) scale(.9)'}],{duration:300,easing:'ease-out'});}catch(_){}
  setTimeout(()=>w.remove(),310);
 }
@@ -18650,6 +18652,7 @@ html.ta-800-lit #viewMain>.hero .ta-story-cine-bar::after,html.ta-300-gold-fadin
 #viewMain>.hero>.ta-night-roll .c{font-size:12px;letter-spacing:.2em;opacity:.7;text-align:right}
 #viewMain>.hero>.ta-night-roll .w{text-align:left}
 #viewMain>.hero>.ta-night-roll .w{font-size:19px;letter-spacing:.18em;text-shadow:0 0 10px rgba(200,220,255,.3)}
+#viewMain>.hero>.ta-night-roll .w.gold{color:#ffd27a;text-shadow:0 0 10px rgba(255,200,110,.7)}   /* この夜の章の題で、いちばん多く拾った言葉（作品の中と同じ金色） */
 /* 夜のボーナス：この夜の作品（題名と本文3行）。言霊の奥、採集エリアの中央に */
 #viewMain>.hero>.ta-night-work{position:absolute;left:7%;right:7%;top:50%;transform:translateY(-50%);z-index:2;pointer-events:none;text-align:center;font-family:var(--mincho);color:rgba(236,228,212,.86)}
 #viewMain>.hero>.ta-night-work>p{margin:0;opacity:0}
