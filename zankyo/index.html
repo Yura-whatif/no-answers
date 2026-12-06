@@ -7830,6 +7830,7 @@ setInterval(()=>{try{const on=!taNightActive();taCenturyMusic.setLoop(on);taSilv
 const TA_CLIMAX_FADE=3500;    // 夜のボーナスに入ってから、前の曲がゆっくり消え、画面が真っ黒になるまで（ms）
 const TA_CLIMAX_SILENCE=2000; // そのあと、音も文字もない真っ黒な間（ms）
 const TA_CLIMAX_START=TA_CLIMAX_FADE+TA_CLIMAX_SILENCE;   // 「ここぞ」の曲の頭の一打（ボーナスの始まり）
+const TA_NIGHT_HANDOFF_MS=5000;   // 夜のボーナスの曲が終わる何ms前から次の夜へ移りはじめるか
 const TA_CLIMAX_FINAL=32000;  // 曲の頭から、曲が途切れるまで（ms）。最後の一打（ドーン）は鳴らさず、その手前のドラムロールでぷつりと切れる
 const taSilverMusic=(()=>{
   let audio=null,active=false,pausedForTime=false,fadeTimer=0,fadeTicket=0,outroTimer=0;
@@ -13357,7 +13358,9 @@ function taNightStart(){
  taNightLater(taNightOpening,TA_CLIMAX_START);
  taNightLater(taNightShowWork,TA_CLIMAX_START+TA_NIGHT_WORK_AT);   // 章の題が流れ終わったら、この夜の作品
  taNightLater(()=>{if(taNightBonus.phase==='collect')taNightSpawnFinalBlue();},TA_CLIMAX_START+24000);
- taNightLater(taNightFinale,TA_CLIMAX_START+TA_CLIMAX_FINAL);
+ // 曲が終わる約5秒前から次の夜へ移りはじめ、曲が途切れる頃には次の景色が出きっている（「そして、また夜がくる」は出さない）
+ taNightBonus.musicEndAt=performance.now()+TA_CLIMAX_START+TA_CLIMAX_FINAL;
+ taNightLater(taNightFinale,TA_CLIMAX_START+TA_CLIMAX_FINAL-TA_NIGHT_HANDOFF_MS);
  // 夜のボーナスに持ち越した普通の言霊（金属・爆弾発言も）は、ボーナス中は拾えないので、画面が黒くなりきったところで一緒に静かに消す。
  // 黒くなる演出がない場合も、4秒たったら消す
  const serial=taNightBonus.serial,born=performance.now();
@@ -13444,14 +13447,13 @@ function taNightFinale(){
  const roll=taNightBonus.roll;if(roll){taNightBonus.roll=null;roll.animate([{opacity:1},{opacity:0}],{duration:1800,easing:'ease-in-out',fill:'forwards'}).onfinish=()=>roll.remove();}
  const wk=taNightBonus.work;if(wk){taNightBonus.work=null;wk.animate([{opacity:1},{opacity:0}],{duration:2600,easing:'ease-in-out',fill:'forwards'}).onfinish=()=>wk.remove();}
  const hero=document.querySelector('#viewMain>.hero');
- const curtain=document.createElement('div');curtain.className='ta-night-shared-curtain';curtain.style.transition='opacity 2.6s ease-in-out';
+ const curtain=document.createElement('div');curtain.className='ta-night-shared-curtain';curtain.style.transition='opacity 1.6s ease-in-out';
  hero?.append(curtain);taNightBonus.curtain=curtain;
  requestAnimationFrame(()=>requestAnimationFrame(()=>curtain.classList.add('visible')));
  const ov=taNightBonus.overlay;
- // 「そして、また夜がくる」は、作品が沈みはじめてから、ゆっくり浮かぶ（静寂の中に）
- if(ov){ov.style.setProperty('transition','opacity 2.8s ease-in-out','important');taNightLater(()=>{if(taNightBonus.phase==='message')ov.classList.add('visible');},1400);}
- const bo=taNightBonus.blackout;if(bo){taNightBonus.blackout=null;taNightLater(()=>bo.remove(),2800);}   // 幕（同じ黒）が下りきったら外す。夜明けに景色が戻るように
- taNightLater(taNightReturn,7600);
+ // 「そして、また夜がくる」は出さない（ov は使わない）。幕が下りきったら、すぐに次の夜の景色へ
+ const bo=taNightBonus.blackout;if(bo){taNightBonus.blackout=null;taNightLater(()=>bo.remove(),1700);}   // 幕（同じ黒）が下りきったら外す。夜明けに景色が戻るように
+ taNightLater(taNightReturn,1800);
 }
 function taNightSpawnBlue(){
  if(taNightBonus.phase!=='collect')return;
@@ -13579,7 +13581,7 @@ function taNightReturn(){
  taNightBonus.phase='return';
  // Wait until the first phrase has completely faded (1.1 s), then keep a full second of silence.
  {const ov=taNightBonus.overlay;if(ov){ov.style.removeProperty('transition');ov.classList.remove('visible');}}   // 消えるときは今までどおり1.1秒
- // 「そして、また夜がくる」が消えたら、中央に夜の名前は出さず、そのまま景色を戻して右上に「第〇夜」を浮かび上がらせる。
+ // 中央に夜の名前は出さず、そのまま景色を戻して右上に「第〇夜」を浮かび上がらせる（文言を待たないので、すぐ）。
  taNightLater(()=>{
   if(taNightBonus.phase!=='return')return;
   const hero=document.querySelector('#viewMain>.hero');
@@ -13591,7 +13593,11 @@ function taNightReturn(){
   const seal=document.createElement('div');seal.className='ta-night-echo-seal';seal.textContent=nextNight;seal.dataset.night=nextNight;
   echo.append(veil,seal);hero?.append(echo);
   taFadeChainScene();
-  taSilverMusic.stop(false,3200);taCenturyMusic.stop(false,3200);taSilverDust.sync(false);taNightBonus.musicStopAt=performance.now();
+  // 夜のボーナスの曲は、次の景色が出たあとも最後まで流し、途切れたところで終える（フェードで止めない）
+  {const left=Math.max(0,(taNightBonus.musicEndAt||0)-performance.now());taNightBonus.musicStopAt=performance.now()+left;
+   setTimeout(()=>{if(!taNightActive()){taSilverMusic.stop(false,300);}},left+250);
+   taCenturyMusic.stop(false,3200);}
+  taSilverDust.sync(false);
   // 右上の「第〇夜」は従来どおり：文字の波紋がHUDの位置へ収束して現れる
   const target=document.getElementById('taNightStageLabel');
   if(target&&hero){
@@ -13642,7 +13648,7 @@ function taNightReturn(){
      }
      taLast=performance.now();taRender();
     },1750);
- },1300);
+ },150);
 }
 
 let taSessionMaxCombo=0,taSessionTimeGain=0;
