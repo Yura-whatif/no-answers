@@ -3417,7 +3417,7 @@ header>.brand.ta-face-header::before{background-position:center,-118px center!im
         <button type="button" id="taGuideTabStars" aria-pressed="false">成長と星</button>
         <button type="button" id="taGuideTabGuide" aria-pressed="false">説明書</button>
         <button type="button" id="taGuideTabMusic" aria-pressed="false">楽曲</button>
-        <button type="button" id="taGuideTabWorks" aria-pressed="false">作品</button>
+        <button type="button" id="taGuideTabWorks" aria-pressed="false">綴じた物語</button>
       </nav>
       <div id="taGuideRankingPanel" hidden>
         
@@ -3454,8 +3454,8 @@ header>.brand.ta-face-header::before{background-position:center,-118px center!im
         <div class="bookcover ta-record-cover"><div class="spread one ta-record-spread">
           <section class="page solo ta-record-page">
             <div class="pg-head"><span>NO ANSWERS</span><span>STORIES</span></div>
-            <div class="ta-ranking-heading"><h3>作品</h3><p>夜の終わりに読んだ物語が、ここに綴じられます。</p><div class="ta-rank-count-inline"><span class="count" id="taWorksCount"></span></div></div>
-            <ol id="taWorksList" class="ta-works-list" aria-label="読んだ作品"></ol>
+            <div class="ta-ranking-heading"><h3>綴じた物語</h3><p>夜の終わりに読んだ物語が、ここに綴じられます。</p><div class="ta-rank-count-inline"><span class="count" id="taWorksCount"></span></div></div>
+            <ol id="taWorksList" class="ta-works-list" aria-label="綴じた物語"></ol>
           </section>
         </div></div>
       </div>
@@ -18018,8 +18018,8 @@ body>.ta-dual-clock.clock-persistent{position:fixed!important;z-index:24!importa
  function renderWorks(){
   const ol=document.getElementById('taWorksList'),cnt=document.getElementById('taWorksCount');if(!ol)return;
   const ZW=typeof TA_ZWORKS!=='undefined'?TA_ZWORKS:{};const L=(window.taReadWorks?taReadWorks.list():[]).filter(([id])=>ZW[id]);
-  ol.textContent='';if(cnt)cnt.textContent=L.length+' / '+Object.keys(ZW).length+' 作品';
-  if(!L.length){const li=document.createElement('li');li.className='ta-works-empty';li.textContent='まだ読んだ作品はありません。夜の終わりに、その夜の物語が現れます。';ol.append(li);return;}
+  ol.textContent='';if(cnt)cnt.textContent=L.length+' / '+Object.keys(ZW).length+' 編';
+  if(!L.length){const li=document.createElement('li');li.className='ta-works-empty';li.textContent='まだ綴じた物語はありません。夜の終わりに、その夜の物語が現れます。';ol.append(li);return;}
   for(const [id,e] of L){const w=ZW[id];const li=document.createElement('li');li.className='ta-works-item';
    const t=document.createElement('div');t.className='ttl';t.textContent=w.t;li.append(t);
    for(const x of w.l){if(!x)continue;const p=document.createElement('p');p.textContent=x;li.append(p);}
