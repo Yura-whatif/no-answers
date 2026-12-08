@@ -2681,6 +2681,17 @@ html.ta-native-return-all.ta-native-return-800 #viewMain>.hero.ta-active-visual>
  border:2px solid var(--ta-stage-edge);box-shadow:inset 0 0 calc(var(--ta-stage-soft) * 1.8) 2px var(--ta-stage-edge),inset 0 0 3px var(--ta-stage-edge);
  opacity:min(.85,calc(var(--ta-stage-strength) * 2.4))}
 @media(prefers-reduced-motion:reduce){.ta-kickframe{display:none}}
+/* 炎上の枠（第二夜の赤い空の城・第五夜の燃える街）：赤い光の枠が、炎のように不規則に揺らめく。透明度だけを動かす（2層の周期をずらして不規則に見せる） */
+#viewMain>.hero>.ta-fireframe{position:absolute;inset:0;z-index:187;pointer-events:none;border-radius:inherit;opacity:0;transition:opacity 2.4s ease-in-out}
+#viewMain>.hero>.ta-fireframe.on{opacity:1}
+:root.ta-800-lit #viewMain>.hero>.ta-fireframe,:root.ta-boss-bg #viewMain>.hero>.ta-fireframe{opacity:0!important;transition:opacity 1.2s ease!important}   /* 夜のボーナスの黒・ボス戦の間は出さない */
+#viewMain>.hero>.ta-fireframe::before,#viewMain>.hero>.ta-fireframe>i{content:"";position:absolute;inset:0;border-radius:inherit;will-change:opacity}
+#viewMain>.hero>.ta-fireframe::before{box-shadow:inset 0 0 0 1.5px rgba(255,92,48,.85),inset 0 0 22px 5px rgba(255,64,28,.55),inset 0 0 60px 8px rgba(190,28,10,.28);
+ animation:taFireA 2.3s ease-in-out infinite}
+#viewMain>.hero>.ta-fireframe>i{box-shadow:inset 0 0 0 1px rgba(255,170,80,.7),inset 0 0 14px 3px rgba(255,140,40,.5);animation:taFireB 1.7s ease-in-out infinite}
+@keyframes taFireA{0%{opacity:.55}13%{opacity:.9}27%{opacity:.62}41%{opacity:1}56%{opacity:.5}68%{opacity:.82}83%{opacity:.6}100%{opacity:.55}}
+@keyframes taFireB{0%{opacity:.2}18%{opacity:.65}31%{opacity:.3}52%{opacity:.75}64%{opacity:.25}81%{opacity:.55}100%{opacity:.2}}
+@media(prefers-reduced-motion:reduce){#viewMain>.hero>.ta-fireframe::before,#viewMain>.hero>.ta-fireframe>i{animation:none}}
 </style>
 <style id="ta-orbframe-css">
 /* 紅・蒼 Lv5：炎・氷が出ている間の枠の光 */
@@ -8135,17 +8146,17 @@ const taStory={pages:0,chapter:0,inChapter:0,pendingAnnounce:false,theme:null,ti
 //  第八夜は一章めが夜の書斎、そのあとはランダム（同じ景色は続けない。最後の夜は章をくり返す）。
 const TA_NIGHT_PLANS={
   1:{steps:[150,180,195,210],level:[0,100,200,200],eq:[0,3,5,7],scenes:['night_study','lantern_study','meteor_night','festival_night']},
-  2:{steps:[175,195,260,280],level:[0,100,200,300],eq:[1,3,5,7],scenes:['festival_night','dawn_castle','sunset_castle','red_sky_castle']},
+  2:{steps:[175,210,225,300],level:[0,100,200,300],eq:[1,3,5,7],scenes:['festival_night','dawn_castle','sunset_castle','red_sky_castle']},
   3:{steps:[210,280,295,310],level:[0,100,300,400],eq:[1,3,6,8],scenes:['red_sky_castle','wasteland_moon','wasteland_moon','dawn_wasteland_study']},
   4:{steps:[215,280,295,310],level:[0,100,500,600],eq:[1,4,7,9],scenes:['dawn_wasteland_study','green_meadow','green_meadow','day_city']},
   5:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['day_city','night_city','burning_city','sepia_ruins']},
-  6:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['sepia_ruins','sepia_ruins','neon_city','neon_storm']},
+  6:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['sepia_ruins','neon_city','neon_storm','neon_storm']},
   7:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['neon_storm','white_light_study','above_clouds','night_study']},
   8:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['night_study','*','*','*']}
 };
 // 景色ごとの縁の光の色（採集エリアの縁）
 const TA_SCENE_EDGE={night_study:'#9FB8E8',lantern_study:'#F0B46A',meteor_night:'#8FB4FF',festival_night:'#FFD27A',dawn_castle:'#E9C58B',sunset_castle:'#FFB347',red_sky_castle:'#D94A62',wasteland_moon:'#B7A6D6',dawn_wasteland_study:'#F4B8C8',green_meadow:'#73D6A0',day_city:'#8CC8FF',night_city:'#8F9BFF',burning_city:'#FF5A3C',sepia_ruins:'#D9A066',neon_city:'#44D9F5',neon_storm:'#E05CFF',white_light_study:'#DCE5F5',above_clouds:'#A7C9FF'};
-const TA_SCENE_SRC=n=>'../img/bg/'+n+'.webp'+(n==='above_clouds'?'?v=20261127':'');
+const TA_SCENE_SRC=n=>'../img/bg/'+n+'.webp'+(n==='above_clouds'?'?v=20261127':n==='neon_storm'?'?v=20261208':'');   // 差し替えた絵は版を付けて、古い絵のキャッシュを使わせない
 function taNightPlan(){const n=typeof taNightNumber==='number'?taNightNumber:1;return TA_NIGHT_PLANS[Math.max(1,Math.min(8,n))];}
 function taIsNight2(){return typeof taNightNumber==='number'&&taNightNumber===2;}
 function taIsNight1(){return (typeof taNightNumber==='number'?taNightNumber:1)<=1;}
@@ -8168,7 +8179,7 @@ function taStoryReset(){
 // n頁を足す。章をまたいだら景色・BGMを進める（時止め中は、時が戻ったときにまとめて進める）。
 const TA_LAST_NIGHT=8;   // 最後の夜（ボスが出て、倒すとエンドロール）
 const TA_MUSIC_FROM_START_NIGHT=6;   // この夜からは、第一章から曲を流す（第六夜・第七夜・第八夜）
-const taMusicFromStart=n=>n===2||n===4||n>=TA_MUSIC_FROM_START_NIGHT;   // 第一章から曲を流す夜（第二夜・第四夜と、第六夜〜第八夜）。ほかの夜は第二章から
+const taMusicFromStart=n=>n===4||n>=7;   // 開幕（題の出ない序の章）から曲を流す夜（第四夜・第七夜・第八夜）。ほかの夜は「第一章」（2つめの章、level 100）から
 function taFinalNight(){return typeof taRunning!=='undefined'&&taRunning&&typeof taNightNumber==='number'&&taNightNumber>=TA_LAST_NIGHT;}
 function taStoryAdd(n){
   if(!taRunning||!(n>0)||taTutOn())return;
@@ -8217,8 +8228,16 @@ const taScene=(()=>{
     cache[src]=(im.decode?im.decode():Promise.resolve()).catch(()=>{});return cache[src];}
   function edge(name){const hero=document.querySelector('#viewMain>.hero');if(!hero)return;
     if(name&&TA_SCENE_EDGE[name])hero.style.setProperty('--ta-stage-edge',TA_SCENE_EDGE[name]);else hero.style.removeProperty('--ta-stage-edge');}
+  // 炎上している景色（第二夜の赤い空の城・第五夜の燃える街）の間は、枠を赤く揺らめかせる
+  function fire(name){const hero=document.querySelector('#viewMain>.hero');if(!hero)return;
+    let n=1;try{n=taNightNumber;}catch(_){}
+    const on=!!name&&((n===2&&name==='red_sky_castle')||(n===5&&name==='burning_city'));
+    let el=hero.querySelector(':scope>.ta-fireframe');
+    if(on&&!el){el=document.createElement('div');el.className='ta-fireframe';el.setAttribute('aria-hidden','true');el.innerHTML='<i></i>';hero.appendChild(el);}
+    if(el){if(on)requestAnimationFrame(()=>el.classList.add('on'));else el.classList.remove('on');}}
   function show(name){
     if(!ensure()||!name)return;
+    fire(name);
     const root=document.documentElement,wasOn=root.classList.contains('ta-scene-on');
     root.classList.add('ta-scene-on');box.dataset.scene=name;edge(name);
     if(name===curName&&wasOn)return;
@@ -8236,7 +8255,7 @@ const taScene=(()=>{
       top=back;
     });
   }
-  function off(){const root=document.documentElement;root.classList.remove('ta-scene-on');curName=null;edge(null);
+  function off(){const root=document.documentElement;root.classList.remove('ta-scene-on');curName=null;edge(null);fire(null);
     if(anim){try{anim.cancel();}catch(_){}anim=null;}
     // 板そのものの透明度の移ろい（CSS）が終わってから絵を下ろす
     clearTimeout(off.t);off.t=setTimeout(()=>{if(!root.classList.contains('ta-scene-on')){layers.forEach(l=>{l.style.opacity='0';});top=null;}},1300);}
@@ -18523,13 +18542,12 @@ window.taV54Report=function(){const p=window.__taV54Perf;return {
 #viewMain>.ta-items:not(.ta-thunder-locked) .ta-thunder-cost{display:inline-flex}
 </style>
 <script id="ta-kick-frame">
-// 第四夜（Requiem for the Iron Rose）・第六夜（Steel Waltz for the Lost）・第七夜（Waltz for the Midnight Throne）・第八夜（Lament for a Forgotten King）の曲のバスドラムに合わせて、採集エリアの枠をほのかに光らせる。
-// バスドラムの時刻は曲を前もって解析した一覧（第四夜240回・第六夜156回・第七夜196回・第八夜241回。第六夜は2026-12-08に拍の位置と低音の立ち上がりから解析）。曲の再生位置を毎コマ見て、時刻が来たら光らせる。
+// 第六夜（Steel Waltz for the Lost）・第七夜（Waltz for the Midnight Throne）・第八夜（Lament for a Forgotten King）の曲のバスドラムに合わせて、採集エリアの枠をほのかに光らせる。
+// バスドラムの時刻は曲を前もって解析した一覧（第六夜156回・第七夜196回・第八夜241回。第六夜は2026-12-08に拍の位置と低音の立ち上がりから解析）。曲の再生位置を毎コマ見て、時刻が来たら光らせる。
 // 曲が Sora Vatum に替わったら（夜のボーナスから）光らない。曲が流れていない間は、0.5秒おきに様子を見るだけ。
 (()=>{
  const dec=enc=>{const T=[],S=[];let acc=0;for(let i=0;i<enc.length;i+=4){acc+=parseInt(enc.slice(i,i+3),36);T.push(acc/100);S.push(.55+.45*(+enc[i+3])/9);}return {T,S};};
  const SONGS={
-  4:{name:'Requiem_for_the_Iron_Rose',...dec("18h801i501e501e501e501e601e501d501f901e701d501f601d501f601d701e501e501f601d501f601e501e501d601f601e901e601d501f701d801e601e601f601d501f601e601e501e601e501e601d501e701f601e601e501d601e501e601f501d501f501d601f601d601f501d501e501f501e501e601d606x901h901d601d501b501g701g601c801f701d701f901e701f801c601f701f601d701f601c601g701e901c501d901f501h901d701d601e701e901c801e801h901d601e801e801f801e901e701e801b701h801b701g701f901e701d701f701e901d801e601f701d601f901e701e701e901e601d501e601e501f501d601f601d601e501e601e601f501e501e501e701d501e501f601e501d501e601e601e501e501e601d601f501d601f601f601d601e601f601d601f501e601e601e501e601d501e501f601d601e601e501e601e601f601e601c501g501e701d501e601e501f601e601d601f701c51fd901i601e601b801g801b901h701e801d901g701b601g901d701e601f701d601e701e701d601g801d801d701g601e801d501d501e601g601d701e501f601c901f901d601f701c801h801c701e801e701f901f701a601i701d601d501d701g801f701d801f601d601d601f801e701f501d601f701e701e601d701d601f601e7")},
   6:{name:'Steel_Waltz_for_the_Lost',...dec("007901r101l101k201n009q101g001j10fw50ga101a404z902r201n901n903b2039901n201o202r501o501n401m701o601n303b901m401o401o3013301n001o601n701m101o2039801q001l102r301n401p301m901n301n403b901n901n903a201n4032801e101m301m901m901p305g001r201l103a101o001o104x201o504w906m701m104x503e1039404w301o304w101o901n904z901p301l601o101m201o201n301o301n701m801p401m101n901m603c501m101o702q901n901o301o601n701o301n402q201m401p201m901o101o3039901m901o901y901e101m301e901e0039201u201f901q501l201l001n10ee40ed309s301r109760812069901m401m401t206d201n001q601n901o101n404x101o501n903g001i901n304y101n303a101n303g1035301n203a201n806n801l4053101p406j401j2")},
   7:{name:'Waltz_for_the_Midnight_Throne',...dec("006307m110u701e801e701e801e801e800s100m701e801e801e901e801e901e801e901e901e901e701e801e801e801e801e701e701e701e601d701f801e801e801e801e701e601e501d801f801e801e801e901e801e701d501f801e801e801e801e801e801e801e601e601e601e601e501e501e501e501d601f801e801e901e901e901e900o300q701d31b9901e900q400n801e901e900p100q901e101e801e701e700s100n401d701e601e801e301e601e401e501e101e501e301e601f101d601e601e601f301d700s100m501e601e301e701e701e701e901e600t000l801e701e601e801e801e701e701e701e701e601e601e601e501e501e301e501e401f501d501e700s000m801e601e900o000q601e600t100l30gp100r00fx11kx506w101e112y701e700q300o701e800s100m601e601e101e701f701d701e501e601e701e701e401e601e301f501d201e601f301d301e201e601f401d502q002x101c50b2201e001e101e001e002t101c001f201e001e201e201e002t102t101c001f001e102x001i001n1")},
   8:{name:'Lament_for_a_Forgotten_King',...dec("18m901e701f901d901f801d901e901f701e701d901f701d901e801e801e701e601e701f701d701e701e501e701e601e601f501d701e601e801e801e901f702r701e901e901e901e701e901e901f601e601d901e601e901e601e801e701e601e601e601e601e601e601e701e701e701e501e801e601e806y701e501e701e801e601e701f601d801e701e701e801e601e501e601e601e501e501e701f601d601g701c601e601e701e701e601f701d701f601d7046801e501e601e601e801e701e501e701e501e601e701e501f501d701e601e501e501e601f501d601g801c701f501d701e701e701f701d601e601e701e702s901f901d801e801e801e801e701e601e501d701g501c601f601e601e501e601e601f601d701e701e701e701e701e801f701e901d801e801e801e9046801f801d801e901f601e701d601e701f501d601e501e701e701e601e501f601e601d801f601d701f701e901e601d901e701e901e701e906y518g801e501e601e801d801f601e501e701f601d601e701e501f601d701e701e601e801e801f701d601d901f801e601e901e701e601e701e701e601e702p501h801e501e601e601e701e501e501e601e701e501f601d701f701d601e801f501e801d801f501d801f801d801e701e701e701f501d701e701e601e601f7")}};
@@ -19462,7 +19480,7 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
  // 映す景色：同じ書斎の「別の時」。夜の書斎に近すぎる灯りの書斎・流星の夜は外し、燃える城（赤い空）と燃えた後（荒野の月）は多めに
  const W8={'red_sky_castle':3,'wasteland_moon':3,'lantern_study':0,'meteor_night':0};
  const srcs=[...hero.querySelectorAll(':scope>picture.ta-bg-picture img')].map(im=>im.getAttribute('src')).filter(Boolean)
-  .concat(['dawn_wasteland_study','day_city','night_city','burning_city','sepia_ruins','neon_storm'].map(n=>'../img/bg/'+n+'.webp'))   // 2026-12 に足した景色も混線に映す
+  .concat(['dawn_wasteland_study','day_city','night_city','burning_city','sepia_ruins','neon_storm'].map(n=>TA_SCENE_SRC(n)))   // 2026-12 に足した景色も混線に映す
   .flatMap(u=>{const k=(u.split('/').pop()||'').split('.')[0];const n=k in W8?W8[k]:1;return Array(n).fill(u);});
  const baseSrc=(hero.querySelector(':scope>picture.ta-bg-picture.ta-dark-start img')||{}).getAttribute?.('src')||null;
  if(srcs.length<2)return;
