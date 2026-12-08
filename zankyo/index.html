@@ -8137,14 +8137,14 @@ const TA_NIGHT_PLANS={
   1:{steps:[150,180,195,210],level:[0,100,200,200],eq:[0,3,5,7],scenes:['night_study','lantern_study','meteor_night','festival_night']},
   2:{steps:[175,230,245,260],level:[0,100,200,300],eq:[1,3,5,7],scenes:['festival_night','dawn_castle','sunset_castle','red_sky_castle']},
   3:{steps:[210,280,295,310],level:[0,100,300,400],eq:[1,3,6,8],scenes:['red_sky_castle','wasteland_moon','wasteland_moon','dawn_wasteland_study']},
-  4:{steps:[215,280,295,310],level:[0,100,500,600],eq:[1,4,7,9],scenes:['dawn_wasteland_study','green_meadow','green_meadow','sunset_city']},
-  5:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['sunset_city','night_city','burning_city','sepia_ruins']},
+  4:{steps:[215,280,295,310],level:[0,100,500,600],eq:[1,4,7,9],scenes:['dawn_wasteland_study','green_meadow','green_meadow','day_city']},
+  5:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['day_city','night_city','burning_city','sepia_ruins']},
   6:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['sepia_ruins','sepia_ruins','neon_city','neon_storm']},
   7:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['neon_storm','white_light_study','above_clouds','night_study']},
   8:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['night_study','*','*','*']}
 };
 // 景色ごとの縁の光の色（採集エリアの縁）
-const TA_SCENE_EDGE={night_study:'#9FB8E8',lantern_study:'#F0B46A',meteor_night:'#8FB4FF',festival_night:'#FFD27A',dawn_castle:'#E9C58B',sunset_castle:'#FFB347',red_sky_castle:'#D94A62',wasteland_moon:'#B7A6D6',dawn_wasteland_study:'#F4B8C8',green_meadow:'#73D6A0',sunset_city:'#FFB37A',night_city:'#8F9BFF',burning_city:'#FF5A3C',sepia_ruins:'#D9A066',neon_city:'#44D9F5',neon_storm:'#E05CFF',white_light_study:'#DCE5F5',above_clouds:'#A7C9FF'};
+const TA_SCENE_EDGE={night_study:'#9FB8E8',lantern_study:'#F0B46A',meteor_night:'#8FB4FF',festival_night:'#FFD27A',dawn_castle:'#E9C58B',sunset_castle:'#FFB347',red_sky_castle:'#D94A62',wasteland_moon:'#B7A6D6',dawn_wasteland_study:'#F4B8C8',green_meadow:'#73D6A0',day_city:'#8CC8FF',night_city:'#8F9BFF',burning_city:'#FF5A3C',sepia_ruins:'#D9A066',neon_city:'#44D9F5',neon_storm:'#E05CFF',white_light_study:'#DCE5F5',above_clouds:'#A7C9FF'};
 const TA_SCENE_SRC=n=>'../img/bg/'+n+'.webp'+(n==='above_clouds'?'?v=20261127':'');
 function taNightPlan(){const n=typeof taNightNumber==='number'?taNightNumber:1;return TA_NIGHT_PLANS[Math.max(1,Math.min(8,n))];}
 function taIsNight2(){return typeof taNightNumber==='number'&&taNightNumber===2;}
@@ -8600,7 +8600,7 @@ const TA_SCENE_MOOD={
   wasteland_moon:[['せつない'],['別れ','記憶']],
   dawn_wasteland_study:[['余韻','せつない'],['時間','記憶','自分']],
   green_meadow:[['余韻','せつない'],['恋','繋がり']],
-  sunset_city:[['皮肉'],['仕事','自分']],
+  day_city:[['皮肉'],['仕事','自分']],
   night_city:[['せつない','余韻'],['夜','繋がり','恋']],
   burning_city:[['皮肉'],['繋がり','建前']],
   sepia_ruins:[['せつない'],['記憶','別れ']],
@@ -19451,7 +19451,7 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
  // 映す景色：同じ書斎の「別の時」。夜の書斎に近すぎる灯りの書斎・流星の夜は外し、燃える城（赤い空）と燃えた後（荒野の月）は多めに
  const W8={'red_sky_castle':3,'wasteland_moon':3,'lantern_study':0,'meteor_night':0};
  const srcs=[...hero.querySelectorAll(':scope>picture.ta-bg-picture img')].map(im=>im.getAttribute('src')).filter(Boolean)
-  .concat(['dawn_wasteland_study','sunset_city','night_city','burning_city','sepia_ruins','neon_storm'].map(n=>'../img/bg/'+n+'.webp'))   // 2026-12 に足した景色も混線に映す
+  .concat(['dawn_wasteland_study','day_city','night_city','burning_city','sepia_ruins','neon_storm'].map(n=>'../img/bg/'+n+'.webp'))   // 2026-12 に足した景色も混線に映す
   .flatMap(u=>{const k=(u.split('/').pop()||'').split('.')[0];const n=k in W8?W8[k]:1;return Array(n).fill(u);});
  const baseSrc=(hero.querySelector(':scope>picture.ta-bg-picture.ta-dark-start img')||{}).getAttribute?.('src')||null;
  if(srcs.length<2)return;
