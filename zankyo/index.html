@@ -4593,7 +4593,7 @@ id: n259cbf3c62e7
 3行目: できれば、自分といた頃より少しだけ不幸であってほしい。
 note: https://note.com/whatif_lab/n/n259cbf3c62e7
 主題: 別れ・恋
-言霊: 別れた恋人 / 少しだけの不幸 / 幸せになって
+言霊: 別れた恋人 / 少しだけ不幸に / 幸せになって
 雰囲気: せつない
 除外: 
 ---
@@ -4619,7 +4619,7 @@ id: n4dbc14f86fd9
 3行目: それでも彼女は、駅まで迎えに来てほしかった。
 note: https://note.com/whatif_lab/n/n4dbc14f86fd9
 主題: 恋・繋がり
-言霊: 隣にいるみたい / 待ち合わせ不要 / 駅まで迎えに来て
+言霊: 隣にいるように / 待ち合わせ不要 / 駅まで迎えに
 雰囲気: せつない
 除外: 
 ---
@@ -4983,7 +4983,7 @@ id: n2843c233f805
 3行目: 「怒られる」ほうが、まだ人間として扱われていた気がした。
 note: https://note.com/whatif_lab/n/n2843c233f805
 主題: 仕事・自分
-言霊: 遅刻癖 / 怒られたかった / ぐうの音も出ない
+言霊: 遅刻癖 / 怒られるほうが / ぐうの音も出ない
 雰囲気: せつない
 除外: 
 ---
@@ -5009,7 +5009,7 @@ id: nc20b7b413070
 3行目: 人類はついに、自分たちは天才なのではないかと思い始めた。
 note: https://note.com/whatif_lab/n/nc20b7b413070
 主題: 自分
-言霊: 素晴らしい着眼点 / 天才なのでは / 何でも肯定
+言霊: 素晴らしい着眼点 / 天才なのでは / 何を言っても
 雰囲気: 皮肉
 除外: 
 ---
@@ -5204,7 +5204,7 @@ id: nab6c6b27b39e
 3行目: ついに僕は、存在しない誰かからの連絡まで受信し始めた。
 note: https://note.com/whatif_lab/n/nab6c6b27b39e
 主題: 繋がり・自分
-言霊: 震えた気がした / 来ていない通知 / 存在しない誰か
+言霊: 震えた気がして / 来ていない通知 / 存在しない誰か
 雰囲気: 皮肉
 除外: 
 ---
@@ -6036,7 +6036,7 @@ id: nc02471406cc9
 3行目: 私は今、救われているのだろうか、それとも、あの日に縛られているのだろうか。
 note: https://note.com/whatif_lab/n/nc02471406cc9
 主題: 別れ・夜
-言霊: もう寝なよー / 止まった指 / あの日に縛られる
+言霊: もう寝なよー / 止まった指 / あの日に縛られて
 雰囲気: せつない
 除外: 
 ---
@@ -6192,7 +6192,7 @@ id: n8da5eea2d772
 3行目: 気づけば、静かな場所より炎のまわりが賑わっていた。
 note: https://note.com/whatif_lab/n/n8da5eea2d772
 主題: 繋がり・自分
-言霊: 少しだけ火を放つ / 炎のまわり / 静かな場所
+言霊: 少しだけ火を / 炎のまわり / 静かな場所
 雰囲気: 皮肉
 除外: 
 ---
@@ -6595,7 +6595,7 @@ id: n65ebd445b0ea
 3行目: みんな、“正しい意見”より“生存確率の高い意見”を探していた。
 note: https://note.com/whatif_lab/n/n65ebd445b0ea
 主題: 仕事・建前
-言霊: 自由な意見 / 静かな会議室 / 生存確率
+言霊: 自由に意見を / 静かな会議室 / 生存確率
 雰囲気: 皮肉
 除外: 
 ---
@@ -6647,7 +6647,7 @@ id: n45c6920f3a33
 3行目: 玄関には、断れなかった善意が積み上がっていた。
 note: https://note.com/whatif_lab/n/n45c6920f3a33
 主題: 繋がり
-言霊: 昨日も来た / そして今日も / 断れなかった善意
+言霊: 昨日も / そして今日も / 断れなかった善意
 雰囲気: 皮肉
 除外: 
 ---
@@ -8219,7 +8219,6 @@ const taScene=(()=>{
     if(name&&TA_SCENE_EDGE[name])hero.style.setProperty('--ta-stage-edge',TA_SCENE_EDGE[name]);else hero.style.removeProperty('--ta-stage-edge');}
   function show(name){
     if(!ensure()||!name)return;
-    if(holdT){clearTimeout(holdT);holdT=0;}
     const root=document.documentElement,wasOn=root.classList.contains('ta-scene-on');
     root.classList.add('ta-scene-on');box.dataset.scene=name;edge(name);
     if(name===curName&&wasOn)return;
@@ -8237,16 +8236,12 @@ const taScene=(()=>{
       top=back;
     });
   }
-  // Time Over の後しばらくは章の景色を残す（昔の背景がいきなり見えないように）。DEMO PLAY に戻るときにゆっくり下ろす
-  let holdT=0;
-  function hold(ms){clearTimeout(holdT);holdT=setTimeout(()=>{holdT=0;if(typeof taRunning!=='undefined'&&(taRunning||taStarting))return;
-    if(box){box.style.transition='opacity 2.4s ease-in-out';setTimeout(()=>{if(box)box.style.transition='';},2600);}off();},ms);}
-  function off(){if(holdT)return;const root=document.documentElement;root.classList.remove('ta-scene-on');curName=null;edge(null);
+  function off(){const root=document.documentElement;root.classList.remove('ta-scene-on');curName=null;edge(null);
     if(anim){try{anim.cancel();}catch(_){}anim=null;}
     // 板そのものの透明度の移ろい（CSS）が終わってから絵を下ろす
     clearTimeout(off.t);off.t=setTimeout(()=>{if(!root.classList.contains('ta-scene-on')){layers.forEach(l=>{l.style.opacity='0';});top=null;}},1300);}
   function current(){return curName;}
-  return{show,off,hold,decode,current};
+  return{show,off,decode,current};
 })();
 window.taScene=taScene;
 function taStoryApply(resumeFromStop){
@@ -13686,9 +13681,9 @@ function taNightReturn(){
      document.documentElement.classList.remove('ta-night-chain-retired');
      comboPaused=true;comboWindowMs=COMBO_MS;clearTimeout(bumpCombo.h);
      taStoryReset();comboRush(false);   // 新しい夜は第一章から（得点・連鎖はそのまま）。縁は第一章の色（消灯）に戻す
-     // 第五夜は第一章から曲を流す。前の夜の曲が消えきってから（3.2秒のフェードのあと）始める
+     // 第一章から曲を流す夜（第二夜・第六夜〜）は、夜の幕開けから曲を流す。前の夜の曲が消えきってから（3.2秒のフェードのあと）始める
      if(taNightNumber>=5)nextBombAt=Math.min(nextBombAt,Date.now()+4000);   // 第五夜は始まってすぐから爆弾発言が出られる
-     if(taNightNumber>=5){const wait=Math.max(0,3400-(performance.now()-(taNightBonus.musicStopAt||0)));
+     if(taMusicFromStart(taNightNumber)){const wait=Math.max(0,3400-(performance.now()-(taNightBonus.musicStopAt||0)));
       setTimeout(()=>{if(taRunning&&taMusicFromStart(taNightNumber)&&['idle','return'].includes(taNightBonus.phase)&&!taCenturyMusic.isActive()&&!taSilverMusic.isActive())taCenturyMusic.start();},wait);}
      taYuraSayLater('nightAgain',1800);
      const el=document.getElementById('combo');el?.classList.remove('run','hold','ta-skill-grace');el?.classList.add('paused');
@@ -14549,7 +14544,10 @@ function taFadeCollectionAtTimeOver(){
     .some(cls=>root.classList.contains(cls));
   // Do not restart a running combo-expiry fade: that would jump back to the
   // original opacity and cause a brightness flash.
-  if(hasMilestone && !taChainReturnTimer){
+  // 章の景色（taScene）が出ているときは、その下に隠れた昔の段階の絵（近未来など）を残してフェードさせない。
+  // 残すと、景色の板が消えた瞬間にその絵が一瞬見えてしまう。景色の板から夜の書斎へ直接戻す。
+  const sceneOn=root.classList.contains('ta-scene-on');
+  if(hasMilestone && !taChainReturnTimer && !sceneOn){
     taFadeChainScene();
   }
   const ticket=++taDemoReturnTicket;
@@ -14668,7 +14666,9 @@ function taFinish(manualExit=false){
   taUpdateNightHud();
   window.taSoumatou?.stop();
   document.body.classList.add('ta-timeover-finished');
-  if(taRunning||taStarting)try{taScene.hold(3700);}catch(_){}   // 章の景色は DEMO PLAY に戻るまで残す
+  // 章の景色が出ているときは、下の昔の背景を移ろわせずに一気に夜の書斎へ（途中の段階の絵を見せない）
+  const taSnapBg=(taRunning||taStarting)&&document.documentElement.classList.contains('ta-scene-on');
+  if(taSnapBg)document.documentElement.classList.add('ta-snap-return');
   // Clear legacy void-only counter before Time Over; never expose '違和感 0' in results.
   document.querySelectorAll('.void-pts').forEach(el=>el.remove());
   if(window.taOrbDiag)setTimeout(()=>window.taOrbDiag.report(),2100);
@@ -14691,6 +14691,7 @@ function taFinish(manualExit=false){
   taCancelFloodResume();combo=0;comboAt=0;comboWindowMs=COMBO_MS;comboPaused=false;
   taFloodComboRemaining=null;
   taScene.off();document.documentElement.classList.remove("ta-century-lit","ta-lamp-lit","ta-meteor-lit","ta-night-lit","ta-200-lit","ta-300-lit","ta-400-lit","ta-500-lit","ta-600-lit","ta-700-lit","ta-800-lit","ta-word-300");
+  if(taSnapBg){void document.querySelector('#viewMain>.hero')?.offsetWidth;setTimeout(()=>document.documentElement.classList.remove('ta-snap-return'),300);}
   const finishedComboEl=document.getElementById('combo');
   if(finishedComboEl){
     finishedComboEl.classList.remove('on','x2','x3','run','heat','hold','paused','hit','up','ta-skill-grace');
@@ -19422,6 +19423,8 @@ html.ta-tut.ta-tut-allow-fire .ta-items .ta-orb.fire,html.ta-tut.ta-tut-allow-ic
 /* スマホ縦：人物を左端へ寄せ、窓の外を広く見せる */
 @media (max-width:600px){#viewMain>.hero>.ta-scene>img,#viewMain>.hero>picture.ta-bg-picture>img{object-position:54% center!important}}
 html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>.ta-scene{opacity:1}
+/* Time Over で景色の板から夜の書斎へ直接戻すとき、昔の背景の移ろいを止める */
+html.ta-snap-return #viewMain#viewMain>.hero>picture.ta-bg-picture,html.ta-snap-return #viewMain#viewMain>.hero>picture.ta-bg-picture>img,html.ta-snap-return #viewMain#viewMain>.hero>.ta-stage9-void{transition:none!important;animation:none!important}
 /* 板が出ている間は、下の昔の背景を隠して重ね描きを省く（板が出きってから） */
 html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-bg-picture{visibility:hidden;transition:visibility 0s 1.2s}
 /* ボス戦中は、景色の板も下ろして最初の夜（夜の書斎）を見せる（混線の景色はさらに上に載る） */
