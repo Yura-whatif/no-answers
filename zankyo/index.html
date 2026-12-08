@@ -8116,7 +8116,7 @@ function taApplyComboBackground(finalCombo, resumeFromStop=false){
   const tg=(c,on)=>{const keep=lit(c);root.classList.toggle(c,keep===null?on:keep);};
   tg("ta-200-lit",finalCombo>=200);
   tg("ta-300-lit",finalCombo>=300);
-  tg("ta-word-300",finalCombo>=600);
+  tg("ta-word-300",false);   // 言霊の枠は章が進んでも銀のまま（金の枠への切り替えはやめた。2026-12-08）
   taSilverDust.sync(false); // Performance: disable persistent upward silver particle layer.
   tg("ta-400-lit",finalCombo>=400);
   if(finalCombo>=800)taCancelVoidReturn();
@@ -8235,7 +8235,18 @@ const taScene=(()=>{
     let el=hero.querySelector(':scope>.ta-fireframe');
     if(on&&!el){el=document.createElement('div');el.className='ta-fireframe';el.setAttribute('aria-hidden','true');el.innerHTML='<i></i>';hero.appendChild(el);}
     if(el){if(on)requestAnimationFrame(()=>el.classList.add('on'));else el.classList.remove('on');}}
-  function show(name){
+  // 黒を挟む景色の替え方（第七夜の第三章、夜の書斎へ戻るとき）：1.5秒で黒へ沈め、黒の間に景色を替え、1.5秒で明ける。
+  // 黒は景色の板の中だけ（言霊の層より下）なので、その間も言霊はふつうに出る
+  let blk=null,blkT=0,blkTarget=null;
+  function showBlack(name){
+    if(!ensure()||!name||name===curName||name===blkTarget)return;
+    blkTarget=name;decode(name);
+    if(!blk||!blk.isConnected){blk=document.createElement('div');blk.className='ta-scene-black';box.append(blk);}
+    blk.style.transition='opacity 1.5s ease-in-out';void blk.offsetWidth;blk.style.opacity='1';
+    clearTimeout(blkT);blkT=setTimeout(()=>{if(blkTarget!==name)return;show(name,true);
+      blkT=setTimeout(()=>{if(blk)blk.style.opacity='0';blkTarget=null;},120);},1500);
+  }
+  function show(name,instant){
     if(!ensure()||!name)return;
     fire(name);
     const root=document.documentElement,wasOn=root.classList.contains('ta-scene-on');
@@ -8248,7 +8259,7 @@ const taScene=(()=>{
       if(curName!==name)return;
       back.src=src;box.append(back);   // 新しい絵を上へ
       if(anim){try{anim.finish();}catch(_){}}
-      if(first||matchMedia('(prefers-reduced-motion: reduce)').matches){back.style.opacity='1';if(front)front.style.opacity='0';top=back;return;}
+      if(first||instant||matchMedia('(prefers-reduced-motion: reduce)').matches){back.style.opacity='1';if(front)front.style.opacity='0';top=back;return;}
       back.style.opacity='1';
       anim=back.animate([{opacity:0},{opacity:1}],{duration:2600,easing:'ease-in-out'});
       anim.onfinish=()=>{anim=null;if(top===back&&front&&front!==back)front.style.opacity='0';};
@@ -8256,11 +8267,12 @@ const taScene=(()=>{
     });
   }
   function off(){const root=document.documentElement;root.classList.remove('ta-scene-on');curName=null;edge(null);fire(null);
+    clearTimeout(blkT);blkTarget=null;if(blk){blk.style.transition='none';blk.style.opacity='0';}
     if(anim){try{anim.cancel();}catch(_){}anim=null;}
     // 板そのものの透明度の移ろい（CSS）が終わってから絵を下ろす
     clearTimeout(off.t);off.t=setTimeout(()=>{if(!root.classList.contains('ta-scene-on')){layers.forEach(l=>{l.style.opacity='0';});top=null;}},1300);}
   function current(){return curName;}
-  return{show,off,decode,current};
+  return{show,showBlack,off,decode,current};
 })();
 window.taScene=taScene;
 function taStoryApply(resumeFromStop){
@@ -8277,7 +8289,8 @@ function taStoryApply(resumeFromStop){
       name=taStory.scene;
     }
     taStory.sceneCh=taStory.adv;
-    taScene.show(name);
+    if(taNightNumber===7&&taStory.chapter===3&&name==='night_study'&&taScene.current()&&taScene.current()!=='night_study')taScene.showBlack(name);   // 第七夜：光の旅から夜の書斎へは、黒を挟んで戻る
+    else taScene.show(name);
   }
   comboRush(lv>=100);   // 採集エリアの縁は章ごとの色だけで光る（連鎖の数は関係しない）。一章めは消灯
   const taNightNo=typeof taNightNumber==='number'?taNightNumber:1;
@@ -18636,7 +18649,7 @@ const taEndLog=(()=>{
   chapterReset(){chap=new Map();},
   get list(){return list;},get total(){return total;},
   countOf(t){return count.get(t)||0;},
-  top(){let best='',n=1;for(const [k,v] of count)if(v>n&&k!=='爆弾発言'){n=v;best=k;}return best;}   // 2回以上拾った言葉だけ（爆弾発言は数えない）
+  top(){const skip=new Set(['爆弾発言','芽生え','引き寄せ']);let best='',n=1;for(const [k,v] of count)if(v>n&&!skip.has(k)){n=v;best=k;}return best;}   // 2回以上拾った言葉だけ（技で生まれる「爆弾発言」「芽生え」「引き寄せ」は数えない）
  };
 })();
 window.taEndLog=taEndLog;
@@ -19437,7 +19450,8 @@ html.ta-tut.ta-tut-allow-fire .ta-items .ta-orb.fire,html.ta-tut.ta-tut-allow-ic
 </script>
 <style id="ta-scene-css">
 /* 章の景色の板（taScene）：昔の背景の上、夜のボーナスの黒（.ta-stage9-void）の下。透明度だけで入れ替える */
-#viewMain>.hero>.ta-scene{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit;opacity:0;transition:opacity 1.1s ease}
+#viewMain>.hero>.ta-scene{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit;opacity:0;isolation:isolate;transition:opacity 1.1s ease}   /* isolation：板の中の黒（z-index）が言霊の層より上に出ないように */
+#viewMain>.hero>.ta-scene>.ta-scene-black{position:absolute;inset:0;background:#000;opacity:0;z-index:5;pointer-events:none}
 #viewMain>.hero>.ta-scene>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;display:block}
 /* スマホ縦：人物を左端へ寄せ、窓の外を広く見せる */
 @media (max-width:600px){#viewMain>.hero>.ta-scene>img,#viewMain>.hero>picture.ta-bg-picture>img{object-position:54% center!important}}
