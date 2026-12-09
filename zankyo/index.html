@@ -8044,7 +8044,7 @@ const taStory={pages:0,chapter:0,inChapter:0,pendingAnnounce:false,theme:null,ti
 //  musicFromOpen：true＝開幕から曲を流す／false＝第一章（level 100）から
 //  kick：曲のバスドラムに合わせて枠を光らせる（打撃の時刻の一覧は ta-kick-frame の BEATS。曲のファイル名で引く）
 //  fireScene：この景色の間だけ枠が赤く揺らめく（炎上）／blackChapter：この章へ入るときは黒を挟んで景色を替える
-//  bombEarly：夜の始まってすぐから爆弾発言が出られる
+//  bombEarly：夜の始まってすぐから爆弾発言が出られる／bossAtMusic：ボスが姿を現す曲の秒（第八夜だけ）
 const TA_NIGHTS={
   1:{steps:[150,180,195,210],level:[0,100,200,200],eq:[0,3,5,7],scenes:['night_study','lantern_study','meteor_night','festival_night'],
      song:{file:'The_Last_March_of_the_Masquerade.mp3',title:'The Last March of the Masquerade'},musicFromOpen:false,kick:false,fireScene:null,blackChapter:null,bombEarly:false},
@@ -8061,7 +8061,8 @@ const TA_NIGHTS={
   7:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['neon_storm','white_light_study','above_clouds','night_study'],
      song:{file:'Lament_for_a_Forgotten_King.mp3',title:'Lament for a Forgotten King'},musicFromOpen:true,kick:true,fireScene:null,blackChapter:3,bombEarly:true},
   8:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['night_study','*','*','*'],
-     song:{file:'Waltz_for_the_Midnight_Throne.mp3',title:'Waltz for the Midnight Throne'},musicFromOpen:true,kick:true,fireScene:null,blackChapter:null,bombEarly:true}
+     song:{file:'Waltz_for_the_Midnight_Throne.mp3',title:'Waltz for the Midnight Throne'},musicFromOpen:true,kick:true,fireScene:null,blackChapter:null,bombEarly:true,
+     bossAtMusic:16.0}   // ボス「答えはない」は、曲のこの秒（静かな前奏から一気に盛り上がる所）に姿を現す
 };
 const TA_NIGHT_PLANS=TA_NIGHTS;   // 以前の名前（章立てを読む所はこちらの名前のまま）
 const TA_NIGHT_KANJI=['','一','二','三','四','五','六','七','八'];
@@ -12921,11 +12922,11 @@ function taNightStart(){
  //  0〜3.5秒                  前の曲がゆっくり消え、景色が真っ黒に。そこから2秒、音も文字もない間（青い言霊はこの間から）
  //  5.5秒                     曲が小さな前振りから鳴りはじめる
  //  TA_CLIMAX_START（6.26秒） 曲の大きな一打。「この夜の物語」が浮かぶ
- //  ＋11.8秒                  この夜にいちばん多く拾った言霊の物語が、題名から一行ずつ浮かぶ（曲はこの頃から静かな終わりへ）
+ //  ＋9.5秒                   この夜にいちばん多く拾った言霊の物語の題名。本文は＋11.7・＋14.5・＋17.3秒に一行ずつゆっくり浮かぶ
  //  ＋24秒                    特別な言霊「ユラ　思考実験の記録」が現れる
  //  ＋31.4秒                  幕が下りはじめ、曲が消え終わる＋35.9秒には次の夜の景色が出きっている
  taNightLater(taNightOpening,TA_CLIMAX_START);
- taNightLater(taNightShowWork,TA_CLIMAX_START+TA_NIGHT_WORK_AT);   // 曲の頭から11.8秒：この夜の作品（題名から一行ずつ）
+ taNightLater(taNightShowWork,TA_CLIMAX_START+TA_NIGHT_WORK_AT);   // 一打から9.5秒：この夜の物語（題名から一行ずつ、ゆっくり）
  taNightLater(()=>{if(taNightBonus.phase==='collect')taNightSpawnFinalBlue();},TA_CLIMAX_START+24000);
  // 曲が終わる約5秒前から次の夜へ移りはじめ、曲が途切れる頃には次の景色が出きっている（「そして、また夜がくる」は出さない）
  taNightBonus.musicEndAt=performance.now()+TA_CLIMAX_START+TA_CLIMAX_FINAL;
@@ -12974,7 +12975,7 @@ const TA_NIGHT_ROLL_MS=9000;   // （使っていない：章の題の流れは�
 //  −2〜8秒  青い言霊が生まれる（画面が真っ黒になった無音の間から。前半に寄せて。1つ+3秒）
 //  11.8秒   作品の題名が浮かび、1.6秒後から1行目・2行目・3行目が1.8秒おきに浮かぶ（約18.6秒で出そろう）。青い言霊は消さない
 //  27.5秒まで読む時間（そのあと次の夜へ）
-const TA_NIGHT_WORK_AT=11800,TA_NIGHT_LINE_AT=1600,TA_NIGHT_LINE_GAP=1800;
+const TA_NIGHT_WORK_AT=9500,TA_NIGHT_LINE_AT=2200,TA_NIGHT_LINE_GAP=2800,TA_NIGHT_LINE_FADE=2400;   // 題名は一打から9.5秒、本文は2.2秒後から2.8秒おきに2.4秒かけて浮かぶ
 const TA_NIGHT_BLUE_UNTIL=8000;   // 青い言霊は曲の頭からこの時刻までに生まれる（無音の間の2秒前から）
 // この夜にいちばん多く消した言霊の作品（同じ数なら、あとからその数に届いた作品）
 function taNightWork(){
@@ -13008,7 +13009,7 @@ function taNightShowWork(){
  try{taReadWorks.mark(w.id,taNightNumber);taReadWorks.thisRun.add(w.id);taNightBonus.shownWork=w;}catch(_){}   // 読んだ作品として記録（記録のページの「綴じた物語」に並ぶ）
  // 題名 → 1行目 → 2行目 → 3行目 の順に、ふつうに浮かべる（章の題になった言葉は本文の中で金色）
  t.animate([{opacity:0,transform:'translate3d(0,6px,0)'},{opacity:1,transform:'none'}],{duration:1400,easing:'ease-out',fill:'both'});
- [...box.querySelectorAll(':scope>p.l')].forEach((p,i)=>p.animate([{opacity:0,transform:'translate3d(0,6px,0)'},{opacity:1,transform:'none'}],{duration:1600,delay:TA_NIGHT_LINE_AT+i*TA_NIGHT_LINE_GAP,easing:'ease-out',fill:'both'}));
+ [...box.querySelectorAll(':scope>p.l')].forEach((p,i)=>p.animate([{opacity:0,transform:'translate3d(0,6px,0)'},{opacity:1,transform:'none'}],{duration:TA_NIGHT_LINE_FADE,delay:TA_NIGHT_LINE_AT+i*TA_NIGHT_LINE_GAP,easing:'ease-out',fill:'both'}));
  // 残っている青い言霊は消さない（拾えるまま。作品と重なっても、プレイヤーの拾う楽しみを優先）
 }
 // 最後の一打：「そして、また夜がくる」を浮かべ、残っている言霊と章の題を消し、幕を下ろして夜明けへ
@@ -18271,7 +18272,7 @@ const taEndRoll=(()=>{
  return {start,get running(){return running;}};
 })();
 window.taEndRoll=taEndRoll;
-// 最後の夜（第八夜）：始まってから16秒（時止め・夜の演出中・画面を離れている間は数えない）でボス「答えはない」が現れる。1回のプレイで1度だけ
+// 最後の夜（第八夜）：曲の盛り上がり（16秒）に合わせてボス「答えはない」が現れる（曲がないときは始まってから20秒。時止め・夜の演出中・画面を離れている間は数えない）。1回のプレイで1度だけ
 (()=>{
  let acc=0,spawned=false,last=performance.now();
  setInterval(()=>{
@@ -18282,7 +18283,11 @@ window.taEndRoll=taEndRoll;
   if(!spawned&&acc<1){try{sfx._appLoad&&sfx._appLoad();sfx._defLoad&&sfx._defLoad();sfx._zapLoad&&sfx._zapLoad();}catch(_){}}   // 出現・撃破の音を先に読み込んでおく
   if(spawned||taBoss||taEnding||taPaused||flood||document.hidden||(typeof taNightActive==='function'&&taNightActive())||(typeof taTutOn==='function'&&taTutOn()))return;
   acc+=dt;
-  if(acc>=16){spawned=true;try{taBossSpawn(800);}catch(e){console.warn('boss spawn',e);}}
+  // 曲の盛り上がり（TA_NIGHTS の bossAtMusic）に姿が重なるよう、現れる演出（暗くなって1.5秒）の分だけ先に呼ぶ。
+  // 曲が流れていない（音を切っている等）ときは、始まってから20秒
+  const at=(taNightConf().bossAtMusic||16)-1.5;
+  let mt=-1;try{mt=taCenturyMusic.playingAt(taNightSongName());}catch(_){}
+  if(mt>=0?mt>=at:acc>=20){spawned=true;try{taBossSpawn(800);}catch(e){console.warn('boss spawn',e);}}
  },250);
 })();
 </script>
