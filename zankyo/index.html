@@ -184,7 +184,6 @@ html[data-view="lib"] #taPlay{display:none!important}
 /* Compact, softly faded OGP image and one-time manuscript-unlock sparkle. */
 
 #taLaunch .ta-card::after{content:'';position:absolute;inset:-2px;pointer-events:none;border-radius:10px;box-shadow:0 0 0 rgba(255,224,153,0);animation:taUnlockGleam 1.25s .16s ease-out both}
-@keyframes taUnlockSweep{0%{transform:translateX(-110%) rotate(-7deg);opacity:0}16%{opacity:1}75%{opacity:1}100%{transform:translateX(110%) rotate(-7deg);opacity:0}}
 @keyframes taUnlockGleam{0%,100%{box-shadow:0 0 0 rgba(255,224,153,0)}34%{box-shadow:0 0 24px rgba(255,220,140,.68),inset 0 0 18px rgba(255,230,170,.15)}}
 @media(prefers-reduced-motion:reduce){#taLaunch .ta-card::after{animation:none;opacity:0}}
 
@@ -456,7 +455,6 @@ html[data-view="lib"] #taPlay{display:none!important}
 
 /* 100連鎖以降: 小さく淡い白色の星光が中心へ収束する。 */
 
-@keyframes taGoldStarContract{0%{opacity:.70;transform:translate(-50%,-50%) scale(1)}45%{opacity:.75;transform:translate(-50%,-50%) scale(.56)}77%{opacity:.55;transform:translate(-50%,-50%) scale(.18)}100%{opacity:0;transform:translate(-50%,-50%) scale(0)}}
 
 #taHud #taScore{font-variant-numeric:tabular-nums;letter-spacing:-.035em;font-size:clamp(1.12rem,3.8vw,1.8rem)!important;white-space:nowrap}
 
@@ -488,8 +486,7 @@ html.ta-lowfx .ta-ice-frozen-word{filter:none}
    Both layers share identical geometry so dawn crossfade never shifts. */
 @media(max-width:600px){
 
-  #viewMain>.hero img.b,
-  #viewMain>.hero img.b.castle-dim{
+  #viewMain>.hero img.b{
     object-fit:contain!important;
     object-position:center center!important;
   }
@@ -499,8 +496,6 @@ html.ta-lowfx .ta-ice-frozen-word{filter:none}
 #viewMain>.hero>picture.ta-bg-picture{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:hidden;pointer-events:none;opacity:0;transform:scale(1);transition:opacity 1.1s ease;}
 #viewMain>.hero>picture.ta-bg-picture>img{display:block;width:100%;height:100%;object-fit:cover;object-position:center center;opacity:1!important;transform:none!important;filter:none!important;}
 html[data-yura="black"] #viewMain>.hero>picture.ta-bg-picture.b:not(.castle-dim){opacity:1;}
-#viewMain>.hero>picture.ta-bg-picture.castle-dim{opacity:0!important;transition:opacity 4.5s ease-in-out;}
-html[data-yura="black"].ta-century-lit #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.castle-dim{opacity:1!important;transition-duration:10s;}
 @media(max-width:600px){
 
  #viewMain>.hero{background:#10141c;}
@@ -562,35 +557,16 @@ html[data-yura="black"].ta-century-lit #viewMain>.hero.ta-active-visual>picture.
 #taLoading .ta-loading-track{height:3px;background:#3c3940;border-radius:6px;overflow:hidden;margin:18px 0 10px}
 #taLoading .ta-loading-fill{height:100%;width:0;background:linear-gradient(90deg,#8b765a,#f2dcab);transition:width .2s ease}
 #taLoading .ta-loading-percent{font:12px sans-serif;color:#b5ac9d}
-@keyframes taLoadingBreathe{50%{opacity:.65;transform:scale(1.045)}}
 
 /* 200 chains: existing golden sunrise artwork; files remain unchanged. */
-#viewMain>.hero>picture.ta-bg-picture.ta-day300{opacity:0!important;transition:opacity 4.5s ease-in-out;pointer-events:none;}
 /* 第一夜・六章：祝祭の夜（夕焼けの上に、5秒かけて重ねる） */
-#viewMain>.hero>picture.ta-bg-picture.ta-festival{opacity:0!important;transition:opacity 5s ease-in-out;pointer-events:none;}
-html[data-yura="black"].ta-festival-lit #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-festival{opacity:1!important;transition-duration:5s;}
-html:not(.ta-festival-lit) #viewMain>.hero>picture.ta-bg-picture.ta-festival{opacity:0!important;transition-duration:0s!important;}
 /* 第二夜の七章：荒野の月夜（bg_wasteland）。赤い空の城の上に5秒かけて重ねる */
-#viewMain>.hero>picture.ta-bg-picture.ta-wasteland{opacity:0!important;transition:opacity 5s ease-in-out;pointer-events:none;}
-html[data-yura="black"].ta-wasteland-lit #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-wasteland{opacity:1!important;transition-duration:5s;}
-html:not(.ta-wasteland-lit) #viewMain>.hero>picture.ta-bg-picture.ta-wasteland{opacity:0!important;transition-duration:0s!important;}
-html[data-yura="black"].ta-200-lit #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-day300{opacity:1!important;transition-duration:5s;}
 
 /* 300 / 400 chains: static silver and floating-sky artwork, no animation loop. */
-#viewMain>.hero>picture.ta-bg-picture.ta-day-silver,
-#viewMain>.hero>picture.ta-bg-picture.ta-sky-ruins{opacity:0!important;transition:opacity 4.5s ease-in-out;pointer-events:none;}
-html[data-yura="black"].ta-300-lit #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-day-silver{opacity:1!important;transition-duration:5s;}
-html[data-yura="black"].ta-400-lit #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-sky-ruins{opacity:1!important;transition-duration:5s;}
-@media(prefers-reduced-motion:reduce){
- #viewMain>.hero>picture.ta-bg-picture.ta-day-silver,
- #viewMain>.hero>picture.ta-bg-picture.ta-sky-ruins{transition-duration:0s!important;}
-}
+
 
 /* 50-chain meteor background: between night and existing 100-chain scene. */
-#viewMain>.hero>picture.ta-bg-picture.ta-meteor50{opacity:0!important;transition:opacity 3s ease-in-out;pointer-events:none;}
-html[data-yura="black"].ta-meteor-lit #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-meteor50{opacity:1!important;}
 /* On leaving 100 chains, skip the meteor image and return directly to night. */
-html.ta-meteor-skip #viewMain>.hero>picture.ta-bg-picture.ta-meteor50{opacity:0!important;transition-duration:0s!important;}
 
 /* 月閃：軽量な単一SVG演出。ゲームのヒットテストを妨げない。 */
 .ta-gessen-effect{position:fixed;z-index:2147482000;pointer-events:none;filter:drop-shadow(0 0 3px #26eaff) drop-shadow(0 0 5px #5acfff)}
@@ -673,11 +649,8 @@ html.ta-800-lit #viewMain>.hero.rush{
 
 /* 黄玉の連続採集：装飾をCSS合成レイヤーで軽量化。1語ごとのWAAPI生成を回避 */
 
-@keyframes taThunderCollectEcho{from{opacity:.85;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(-9px) scale(1.08)}}
 
 /* Fast pickup orbs: GPU-composited transforms, one visual per collected word. */
-.orb.ta-thunder-fast-orb{z-index:10020;animation:none!important;transition:none;contain:layout style paint;filter:none!important;box-shadow:0 0 8px 2px rgba(245,219,130,.5)}
-.orb.ta-thunder-fast-orb.ta-orb-in-flight{transform:translate3d(var(--ta-flight-x),var(--ta-flight-y),0) scale(.3);opacity:0;transition:transform 440ms cubic-bezier(.25,.1,.55,1),opacity 440ms ease-in}
 
 /* 黄玉の雷の枝先に生まれた言霊：枠だけ一瞬金色に発光。
    擬似要素のアニメーションなので、通常のdriftと採集判定に干渉しない。 */
@@ -911,7 +884,6 @@ html.ta-lowfx .ta-bomb-core{mix-blend-mode:normal;opacity:.8}
   animation:smoteRise var(--d,8s) linear infinite}
 
 @keyframes smoteRise{0%{transform:translate(0,0);opacity:0}14%{opacity:1}23%{opacity:.45}32%{opacity:1}41%{opacity:.5}50%{opacity:1}59%{opacity:.45}68%{opacity:1}75%{opacity:.55}82%{opacity:.9}100%{transform:translate(var(--dx,0),var(--rise,-320px));opacity:0}}
-@keyframes smoteTw{0%,100%{filter:brightness(.75)}50%{filter:brightness(1.75)}}
 .glow-fx.moon{background:radial-gradient(ellipse 80% 70% at 22% 8%,rgba(205,220,255,.30),rgba(150,175,235,.12) 50%,transparent 80%),rgba(40,60,120,.16)}
 .glow-fx.moon .mote{position:absolute;top:-6%;width:3px;height:3px;border-radius:50%;background:#eef3ff;box-shadow:0 0 6px 1px rgba(200,215,255,.9);
   scale:var(--s,1);animation:moteFall 7s linear infinite}
@@ -1149,7 +1121,6 @@ html.glow-moon .up-fly{color:#bcd0ff;text-shadow:0 0 8px rgba(160,190,255,.85);s
 .combo.bonus{color:color-mix(in srgb,#c8861e 70%,var(--ink))}
 .combo>.ta-cglow{position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0;border:1px solid #e4af3e;box-shadow:0 0 18px 2px rgba(240,180,70,.7),inset 0 0 8px rgba(255,220,140,.5)}
 /* 連鎖ボーナスの光（輪の透明度・文字の色）は comboGlow() で直接動かす */   /* 負荷対策：文字の光のにじみ（text-shadow）は動かさず、色だけ */
-@keyframes comboBonusRing{18%{border-color:#e4af3e;box-shadow:0 0 18px 2px rgba(240,180,70,.7),inset 0 0 8px rgba(255,220,140,.5)}}
 [data-yura="black"] .combo.bonus{color:color-mix(in srgb,#ffd98a 75%,var(--ink))}
 /* 連鎖が90を超えると、100に近づくほど連鎖の表示が激しく光る（--heat：0.1→0.9） */
 .combo.heat{border-color:color-mix(in srgb,#e8b04a calc(40% + var(--heat) * 60%),var(--line));
@@ -2009,8 +1980,6 @@ body > .dcut{position:fixed;top:0;left:0;right:0;bottom:auto;margin:0 auto;width
 /* Identical, full-frame backgrounds: normal beneath the lit 100-chain layer. */
 .hero img.b{filter:none;transition:opacity 1.1s ease,transform 6s cubic-bezier(.2,.6,.2,1)}
 .hero.ta-active-visual img.b{filter:none}
-.hero img.b.castle-dim{pointer-events:none;filter:none;opacity:0!important;transition:opacity 4.5s ease-in-out,transform 6s cubic-bezier(.2,.6,.2,1)}
-html[data-yura="black"].ta-century-lit .hero.ta-active-visual img.b.castle-dim{opacity:1!important;transition-duration:10s;}
 /* Elemental items: compact HUD without changing the collection image height. */
 #viewMain{gap:8px}
 #viewMain>.slip{padding:5px 12px 6px;gap:0}
@@ -2305,27 +2274,12 @@ html.ta-lowfx #viewMain>.ta-items[data-selected="summon"] .ta-orb.summon{animati
   100%{opacity:0;transform:translateY(-17px) scale(.77);outline-color:transparent;box-shadow:none;border-color:transparent}
 }
 /* The century state keeps its gold language while sharing the same exit motion. */
-html.ta-word-300 #viewMain .drift .word.got:not(.special):not(.multi):not(.odd):not(.petal):not(.crack):not(.vortex):not(.flying):not(.still):not(.stop-tearing):not(.pull):not(.glow):not(.reso){animation-name:taWordGoldFlashV3!important}
-@keyframes taWordGoldFlashV3{
-  0%{opacity:1;transform:translateY(0) scale(1);outline:1.5px solid rgba(255,235,169,.98);outline-offset:1px;border-color:#ffdc86;box-shadow:inset 0 0 0 1px rgba(255,239,188,.85),0 0 0 2px rgba(255,219,122,.9),0 0 10px 2px rgba(255,192,80,.65)}
-  24%{opacity:1;transform:translateY(-2px) scale(1.025);outline:2px solid #fff2c1;outline-offset:2px;border-color:#fff1b7;box-shadow:inset 0 0 0 1px #fff2c1,0 0 0 2px rgba(255,223,141,.98),0 0 14px 3px rgba(255,193,85,.8)}
-  55%{opacity:.85;transform:translateY(-7px) scale(.94);outline:1px solid rgba(255,223,152,.7);outline-offset:1px;box-shadow:0 0 0 1px rgba(255,217,135,.6),0 0 9px 2px rgba(255,185,75,.42)}
-  100%{opacity:0;transform:translateY(-17px) scale(.77);outline-color:transparent;box-shadow:none;border-color:transparent}
-}
 @media(prefers-reduced-motion:reduce){#viewMain .drift .word.got:not(.special):not(.multi):not(.odd):not(.petal):not(.crack):not(.vortex):not(.flying):not(.still):not(.stop-tearing):not(.pull):not(.glow):not(.reso){animation-duration:120ms!important}}
 </style>
 <style id="ta-stage9-century-word-rim">
 /* Gold rims for ordinary floating words at 300+ combo.
    Do not alter skill/special-word silhouettes or hit targets. */
-html.ta-word-300 #viewMain .drift .word:not(.got):not(.special):not(.multi):not(.odd):not(.petal):not(.crack):not(.vortex):not(.sk-fall):not(.flying){
-  border-color:rgba(247,196,91,.92);
-  box-shadow:0 0 8px 1px rgba(255,210,105,.48),0 0 17px 3px rgba(237,168,60,.22);
-}
 /* Preserve the blue word's distinctive color while changing its rim to gold. */
-html.ta-word-300 #viewMain .drift .word.ta-blue:not(.got):not(.special):not(.crack):not(.vortex):not(.sk-fall){
-  border-color:rgba(250,209,125,.96);
-  box-shadow:0 0 9px 2px rgba(255,214,133,.43),0 0 17px 4px rgba(89,165,255,.22);
-}
 /* Moonlit silver rim for ordinary words before 300 chains.
    The gold rules above take precedence at 300 chains. */
 html:not(.ta-word-300) #viewMain .drift .word:not(.got):not(.special):not(.multi):not(.odd):not(.petal):not(.crack):not(.vortex):not(.sk-fall):not(.flying):not(.ta-blue){
@@ -2352,11 +2306,10 @@ window.taOrbDiag={mark(){},error(where,e){console.warn('Orb effect:',where,e)},r
 <style id="ta-background-story-20-50-v1">
 /* Story backgrounds: 0 dark / 20 lamplight / 50 meteor-blue / 100 sunrise. Mobile images share the same composition. */
 html[data-yura="black"] #viewMain>.hero>picture.ta-bg-picture.ta-dark-start{opacity:1!important;transition:none!important;}
-html[data-yura="black"] #viewMain>.hero>picture.ta-bg-picture.ta-original-night{opacity:0!important;transition:opacity 2.2s ease-in-out!important;}
 /* No persistent stage 02 at 20 chains. */
 /* Keep DEMO free of any artificial darkening overlay. */
 #taDemoShade{display:none!important;}
-@media(prefers-reduced-motion:reduce){html[data-yura="black"] #viewMain>.hero>picture.ta-bg-picture.ta-original-night{transition-duration:0s!important;}}
+
 </style>
 <style id="ta-seven-stage-exclusive-20261105">
 /* Seven-stage background: 1-7 images shared by PC and mobile; exactly one visible scene for each combo range.
@@ -2364,12 +2317,6 @@ html[data-yura="black"] #viewMain>.hero>picture.ta-bg-picture.ta-original-night{
 html[data-yura="black"] #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.b{opacity:0!important;}
 html[data-yura="black"] #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-dark-start{opacity:1!important;}
 /* 第二章：ランタンの灯る書斎（stage_02）を章の景色として表示する。 */
-html[data-yura="black"].ta-lamp-lit:not(.ta-meteor-lit) #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-original-night{opacity:1!important;transition:opacity 3s ease-in-out!important;}
-html[data-yura="black"].ta-meteor-lit:not(.ta-century-lit) #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-meteor50{opacity:1!important;}
-html[data-yura="black"].ta-century-lit:not(.ta-200-lit) #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.castle-dim{opacity:1!important;}
-html[data-yura="black"].ta-200-lit:not(.ta-300-lit) #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-day300{opacity:1!important;}
-html[data-yura="black"].ta-300-lit:not(.ta-400-lit) #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-day-silver{opacity:1!important;}
-html[data-yura="black"].ta-400-lit:not(.ta-500-lit) #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-sky-ruins{opacity:1!important;}
 /* Avoid an extra original-night layer on initial load; same viewport and cropping for every stage. */
 #viewMain>.hero>picture.ta-bg-picture>img{width:100%;height:100%;object-fit:cover!important;object-position:center center!important;}
 @media(max-width:600px){#viewMain>.hero>picture.ta-bg-picture>img{object-fit:cover!important;object-position:center center!important;}}
@@ -2486,14 +2433,6 @@ html[data-yura="black"].ta-800-lit #viewMain>.hero.ta-active-visual>.ta-stage9-v
 <style id="ta-stage-exit-no-flash-20261106">
 /* On combo expiration / Time Over, hide old milestone layers immediately.
    Keep the original 5-second fade when ENTERING a milestone. */
-html[data-yura="black"]:not(.ta-lamp-lit) #viewMain>.hero>picture.ta-bg-picture.ta-original-night,
-html:not(.ta-meteor-lit) #viewMain>.hero>picture.ta-bg-picture.ta-meteor50,
-html:not(.ta-century-lit) #viewMain>.hero>picture.ta-bg-picture.castle-dim,
-html:not(.ta-200-lit) #viewMain>.hero>picture.ta-bg-picture.ta-day300,
-html:not(.ta-300-lit) #viewMain>.hero>picture.ta-bg-picture.ta-day-silver,
-html:not(.ta-400-lit) #viewMain>.hero>picture.ta-bg-picture.ta-sky-ruins{
-  opacity:0!important;transition-duration:0s!important;
-}
 html:not(.ta-800-lit) #viewMain>.hero>.ta-stage9-void{
   opacity:0!important;transition-duration:0s!important;
 }
@@ -2522,26 +2461,10 @@ body.ta-launch-shown:not(#ta-no-such) .void-pts{display:none!important;}
 <style id="ta-50-native-fade-20261107">
 /* Fade the actual stage_03 picture, not a translucent composite snapshot.
    The permanent stage_01 remains underneath; drifting words stay above. */
-html.ta-native-return-50 #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-meteor50{
-  opacity:0!important;
-  transition-property:opacity!important;
-  transition-duration:2.6s!important;
-  transition-timing-function:ease-in-out!important;
-}
 </style>
 <style id="ta-all-native-fade-20261107">
 /* On expiry, fade actual background elements, never a cloned composite.
    Preserve the drifting word layer above all background artwork. */
-html.ta-native-return-all #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-meteor50,
-html.ta-native-return-all #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.castle-dim,
-html.ta-native-return-all #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-day300,
-html.ta-native-return-all #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-day-silver,
-html.ta-native-return-all #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-sky-ruins{
-  opacity:0!important;
-  transition-property:opacity!important;
-  transition-duration:2.6s!important;
-  transition-timing-function:ease-in-out!important;
-}
 html.ta-native-return-all.ta-native-return-800 #viewMain>.hero>.ta-stage9-void{
   opacity:0!important;
   transition-property:opacity!important;
@@ -2571,36 +2494,14 @@ html.ta-native-return-all.ta-native-return-800 #viewMain>.hero>.ta-stage9-void{
 /* 500/600/700 are image stages; 800+ alone uses the black void.
    Exactly one stage image is visible at a time, at the original picture geometry.
    No cloned composite, canvas or image transform (past brightness/zoom regressions). */
-#viewMain>.hero>picture.ta-bg-picture.ta-stage08,
-#viewMain>.hero>picture.ta-bg-picture.ta-stage09,
-#viewMain>.hero>picture.ta-bg-picture.ta-stage10{
- opacity:0!important;transition:opacity 5s ease-in-out!important;pointer-events:none;
-}
-html[data-yura="black"].ta-500-lit:not(.ta-600-lit) #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-stage08,
-html[data-yura="black"].ta-600-lit:not(.ta-700-lit) #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-stage09,
-html[data-yura="black"].ta-700-lit #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-stage10{
- opacity:1!important;
-}
 /* 800+ is black, over stage10. Black is not displayed before 800. */
 html[data-yura="black"].ta-800-lit #viewMain>.hero.ta-active-visual>.ta-stage9-void{opacity:1!important;}
 /* Retain the proven 50+ native fade: fade the ACTUAL image, never an overlay
    that can brighten or cover the word layer. */
-html.ta-native-return-all #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-stage08,
-html.ta-native-return-all #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-stage09,
-html.ta-native-return-all #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-stage10{
- opacity:0!important;transition:opacity 2.6s ease-in-out!important;
-}
-html.ta-native-return-800 #viewMain>.hero.ta-active-visual>picture.ta-bg-picture.ta-stage10{
- opacity:0!important;transition-duration:0s!important;
-}
 html.ta-native-return-all.ta-native-return-800 #viewMain>.hero.ta-active-visual>.ta-stage9-void{
  opacity:0!important;transition:opacity 3.5s ease-in-out!important;
 }
-@media(prefers-reduced-motion:reduce){
- #viewMain>.hero>picture.ta-bg-picture.ta-stage08,
- #viewMain>.hero>picture.ta-bg-picture.ta-stage09,
- #viewMain>.hero>picture.ta-bg-picture.ta-stage10{transition-duration:0s!important;}
-}
+
 </style>
 
 <style id="ta-result-hint-group-fix">
@@ -3287,17 +3188,6 @@ header>.brand.ta-face-header::before{background-position:center,-118px center!im
   <figure class="hero"><span id="taNightStageLabel" aria-hidden="true"></span>
     <img class="w" src="../img/key-white.webp" alt="白ユラ：祈るように手を組む人物。The world is less in order than I expected.">
     <picture class="ta-bg-picture b ta-dark-start" aria-hidden="true"><img src="../img/bg/night_study.webp" alt="" decoding="async"></picture>
-    <picture class="ta-bg-picture b ta-original-night"><img src="../img/bg/lantern_study.webp" alt="夜の書斎と城下町"></picture>
-    <picture class="ta-bg-picture b ta-meteor50" aria-hidden="true"><img src="../img/bg/meteor_night.webp" alt="" decoding="async"></picture>
-    <picture class="ta-bg-picture b castle-dim" aria-hidden="true"><img src="../img/bg/dawn_castle.webp" alt=""></picture>
-    <picture class="ta-bg-picture b ta-day300" aria-hidden="true"><img src="../img/bg/sunset_castle.webp" alt="" decoding="async"></picture>
-    <picture class="ta-bg-picture b ta-festival" aria-hidden="true"><img src="../img/bg/festival_night.webp" alt="" decoding="async"></picture>
-    <picture class="ta-bg-picture b ta-day-silver" aria-hidden="true"><img src="../img/bg/red_sky_castle.webp" alt="" decoding="async"></picture>
-    <picture class="ta-bg-picture b ta-wasteland" aria-hidden="true"><img src="../img/bg/wasteland_moon.webp" alt="" decoding="async"></picture>
-    <picture class="ta-bg-picture b ta-sky-ruins" aria-hidden="true"><img src="../img/bg/green_meadow.webp" alt="" decoding="async"></picture>
-    <picture class="ta-bg-picture b ta-stage08" aria-hidden="true"><img src="../img/bg/neon_city.webp" alt="" decoding="async"></picture>
-    <picture class="ta-bg-picture b ta-stage09" aria-hidden="true"><img src="../img/bg/white_light_study.webp" alt="" decoding="async"></picture>
-    <picture class="ta-bg-picture b ta-stage10" aria-hidden="true"><img src="../img/bg/above_clouds.webp?v=20261127" alt="" decoding="async"></picture>
     <div class="ta-stage9-void" aria-hidden="true"></div>
     <!-- 髪だけを、ゆるやかな揺らぎで重ねてなびかせる -->
     <img class="w hair hair-w" src="../img/key-white.webp" alt="" aria-hidden="true">
@@ -7138,6 +7028,9 @@ function writeStep(){
 // 新しい断片が現れたとき、手元に余っている違和感があれば、自動でペンに注いで書き進める
 const CARRY_RATE = 2;   // 持ち越しの違和感でペンを走らせるときの消費倍率
 function autoPour(){
+  // 言葉の残響では句の欄とペンは使わない（違和感採集から引き継いだ仕組み）。隠れた違和感の欄（画面の左上 0,0）から
+  // 隠れたペン（採集エリアの左上）へ光の玉が飛んでしまうので、注がない（2026-12-09）
+  return;
   if(libOpen || open || charging || document.hidden || !penActive()) return;
   const d = curPiece(); if(!d || ikan <= 0) return;
   // 1・2行目を書き切るのに必要な分だけ注ぐ（残りは最後の一行のために手元に残す）
@@ -7737,7 +7630,7 @@ function comboStepBonus(n){
 const taCenturyMusic=(()=>{
   // 夜ごとの曲: 第一夜=The Last March of the Masquerade / 第二夜=Granite / 第三夜=Threshold / 第四夜=Requiem for the Iron Rose / 第五夜=Pendulum / 第六夜=Steel Waltz for the Lost / 第七夜=Waltz for the Midnight Throne / 第八夜=Lament for a Forgotten King
   // 流れ始める章：第一〜五夜は夜明けの城（画面の番号で第三章）から、第六〜八夜は最初の章から
-  function srcForNight(){const n=typeof taNightNumber==='number'?taNightNumber:1;return n<=1?'../audio/The_Last_March_of_the_Masquerade.mp3':n===2?'../audio/Beneath_the_Granite_Sky.mp3?v=20261121':n===3?'../audio/Upon_the_Silent_Threshold.mp3?v=20261102':n===4?'../audio/Requiem_for_the_Iron_Rose.mp3':n===5?'../audio/Where_the_Pendulum_Rests.mp3':n===6?'../audio/Steel_Waltz_for_the_Lost.mp3':n===7?'../audio/Waltz_for_the_Midnight_Throne.mp3':'../audio/Lament_for_a_Forgotten_King.mp3';}
+  function srcForNight(){return taNightSongSrc();}   // 夜の曲は夜ごとの設定（TA_NIGHTS の song）から
   let audio=null,curSrc='',active=false,stoppedForTime=false,fadeId=0,fadeTimer=0,serial=0,endedHold=false;
   const volume=.33; // 曲の音量（以前.38）
   let heartbeatDuck=false,duckTimer=0;
@@ -8116,7 +8009,6 @@ function taApplyComboBackground(finalCombo, resumeFromStop=false){
   const tg=(c,on)=>{const keep=lit(c);root.classList.toggle(c,keep===null?on:keep);};
   tg("ta-200-lit",finalCombo>=200);
   tg("ta-300-lit",finalCombo>=300);
-  tg("ta-word-300",false);   // 言霊の枠は章が進んでも銀のまま（金の枠への切り替えはやめた。2026-12-08）
   taSilverDust.sync(false); // Performance: disable persistent upward silver particle layer.
   tg("ta-400-lit",finalCombo>=400);
   if(finalCombo>=800)taCancelVoidReturn();
@@ -8130,8 +8022,6 @@ function taApplyComboBackground(finalCombo, resumeFromStop=false){
 // ── 物語の頁 ─────────────────────────────────────────
 // 背景・BGMは連鎖数ではなく「頁」で進む。頁は言霊を拾うたびにたまり、連鎖が切れても減らない。
 // 連鎖は頁のたまる速さ（上乗せ）として残る。最終章を読み終えるとボーナス区間（夜の終わり）へ。
-const TA_STORY_STEPS=[80,90,100,120,120,135,135,135,150,150];   // 以前の十章構成（今は TA_NIGHT_PLANS を使う。参考として残す）
-const TA_STORY_LEVEL=[0,20,50,100,200,300,400,500,600,700];    // 20＝ランタンの灯る書斎（stage_02）    // 各章の景色（従来の連鎖数の段階にあたる）
 const taStory={pages:0,chapter:0,inChapter:0,pendingAnnounce:false,theme:null,titles:[],works:new Map(),workSeq:0};   // theme：今の章の題の主題（次の章へ流れを引き継ぐ）／titles：この夜の章の題（夜の終わりの目次）
 // 以前の夜ごとの章立て（六〜九章、段階と景色が結びついていた）は 2026-12 に四章構成（下の TA_NIGHT_PLANS）へ置き換えた
 // 背景画像は img/bg/ に景色の名前で置く（旧名）：night_study(stage_01) lantern_study(02) meteor_night(03) dawn_castle(04)
@@ -8144,22 +8034,43 @@ const taStory={pages:0,chapter:0,inChapter:0,pendingAnnounce:false,theme:null,ti
 //   level は、縁の光・言霊の金の縁（600〜）・曲の始まり（100＝二章めから。第六夜以降は一章めから）などに使う。
 //  eq＝言霊の量・金属文字の出方を、以前の十章のどこにあたるかで読み替えたもの（以前の各夜の頁ごとの平均）。
 //  第八夜は一章めが夜の書斎、そのあとはランダム（同じ景色は続けない。最後の夜は章をくり返す）。
-const TA_NIGHT_PLANS={
-  1:{steps:[150,180,195,210],level:[0,100,200,200],eq:[0,3,5,7],scenes:['night_study','lantern_study','meteor_night','festival_night']},
-  2:{steps:[175,210,225,300],level:[0,100,200,300],eq:[1,3,5,7],scenes:['festival_night','dawn_castle','sunset_castle','red_sky_castle']},
-  3:{steps:[210,280,295,310],level:[0,100,300,400],eq:[1,3,6,8],scenes:['red_sky_castle','wasteland_moon','wasteland_moon','dawn_wasteland_study']},
-  4:{steps:[215,280,295,310],level:[0,100,500,600],eq:[1,4,7,9],scenes:['dawn_wasteland_study','green_meadow','green_meadow','day_city']},
-  5:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['day_city','night_city','burning_city','sepia_ruins']},
-  6:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['sepia_ruins','neon_city','neon_storm','neon_storm']},
-  7:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['neon_storm','white_light_study','above_clouds','night_study']},
-  8:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['night_study','*','*','*']}
+// ══════ 夜ごとの設定（この表だけを見れば、どの夜に何が起きるかが分かる。2026-12-09 に一か所へまとめた） ══════
+// 章の数え方：scenes などの4つは［開幕（題の出ない序の章）, 第一章, 第二章, 第三章］の順。
+//  steps：各章の頁数（合計が夜の必要頁）／level：進み具合の段階（縁の光・曲の始まり 100 などに使う。800＝夜のボーナス）
+//  eq：言霊の量・金属文字の出方を、以前の十章のどこにあたるかで読み替えたもの
+//  scenes：各章の景色（img/bg/ の名前。'*'＝ランダム、第八夜の繰り返し用）
+//  song：夜の曲（file＝audio/ のファイル名、v＝キャッシュ対策の版、title＝音楽室・エンドロールに出す名前）
+//  musicFromOpen：true＝開幕から曲を流す／false＝第一章（level 100）から
+//  kick：曲のバスドラムに合わせて枠を光らせる（打撃の時刻の一覧は ta-kick-frame の BEATS。曲のファイル名で引く）
+//  fireScene：この景色の間だけ枠が赤く揺らめく（炎上）／blackChapter：この章へ入るときは黒を挟んで景色を替える
+//  bombEarly：夜の始まってすぐから爆弾発言が出られる
+const TA_NIGHTS={
+  1:{steps:[150,180,195,210],level:[0,100,200,200],eq:[0,3,5,7],scenes:['night_study','lantern_study','meteor_night','festival_night'],
+     song:{file:'The_Last_March_of_the_Masquerade.mp3',title:'The Last March of the Masquerade'},musicFromOpen:false,kick:false,fireScene:null,blackChapter:null,bombEarly:false},
+  2:{steps:[175,210,225,300],level:[0,100,200,300],eq:[1,3,5,7],scenes:['festival_night','dawn_castle','sunset_castle','red_sky_castle'],
+     song:{file:'Beneath_the_Granite_Sky.mp3',v:'20261121',title:'Beneath the Granite Sky'},musicFromOpen:false,kick:false,fireScene:'red_sky_castle',blackChapter:null,bombEarly:false},
+  3:{steps:[210,280,295,310],level:[0,100,300,400],eq:[1,3,6,8],scenes:['red_sky_castle','wasteland_moon','wasteland_moon','dawn_wasteland_study'],
+     song:{file:'Upon_the_Silent_Threshold.mp3',v:'20261102',title:'Upon the Silent Threshold'},musicFromOpen:false,kick:false,fireScene:null,blackChapter:null,bombEarly:false},
+  4:{steps:[215,280,295,310],level:[0,100,500,600],eq:[1,4,7,9],scenes:['dawn_wasteland_study','green_meadow','green_meadow','day_city'],
+     song:{file:'Requiem_for_the_Iron_Rose.mp3',title:'Requiem for the Iron Rose'},musicFromOpen:true,kick:false,fireScene:null,blackChapter:null,bombEarly:false},
+  5:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['day_city','night_city','burning_city','sepia_ruins'],
+     song:{file:'Where_the_Pendulum_Rests.mp3',title:'Where the Pendulum Rests'},musicFromOpen:false,kick:false,fireScene:'burning_city',blackChapter:null,bombEarly:true},
+  6:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['sepia_ruins','neon_city','neon_storm','neon_storm'],
+     song:{file:'Steel_Waltz_for_the_Lost.mp3',title:'Steel Waltz for the Lost'},musicFromOpen:false,kick:true,fireScene:null,blackChapter:null,bombEarly:true},
+  7:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['neon_storm','white_light_study','above_clouds','night_study'],
+     song:{file:'Waltz_for_the_Midnight_Throne.mp3',title:'Waltz for the Midnight Throne'},musicFromOpen:true,kick:true,fireScene:null,blackChapter:3,bombEarly:true},
+  8:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['night_study','*','*','*'],
+     song:{file:'Lament_for_a_Forgotten_King.mp3',title:'Lament for a Forgotten King'},musicFromOpen:true,kick:true,fireScene:null,blackChapter:null,bombEarly:true}
 };
+const TA_NIGHT_PLANS=TA_NIGHTS;   // 以前の名前（章立てを読む所はこちらの名前のまま）
+const TA_NIGHT_KANJI=['','一','二','三','四','五','六','七','八'];
+function taNightConf(n){if(n==null)n=typeof taNightNumber==='number'?taNightNumber:1;return TA_NIGHTS[Math.max(1,Math.min(8,n))];}
+function taNightSongSrc(n){const sg=taNightConf(n).song;return '../audio/'+sg.file+(sg.v?'?v='+sg.v:'');}
+function taNightSongName(n){return taNightConf(n).song.file.replace(/\.mp3$/,'');}
 // 景色ごとの縁の光の色（採集エリアの縁）
 const TA_SCENE_EDGE={night_study:'#9FB8E8',lantern_study:'#F0B46A',meteor_night:'#8FB4FF',festival_night:'#FFD27A',dawn_castle:'#E9C58B',sunset_castle:'#FFB347',red_sky_castle:'#D94A62',wasteland_moon:'#B7A6D6',dawn_wasteland_study:'#F4B8C8',green_meadow:'#73D6A0',day_city:'#8CC8FF',night_city:'#8F9BFF',burning_city:'#FF5A3C',sepia_ruins:'#D9A066',neon_city:'#44D9F5',neon_storm:'#E05CFF',white_light_study:'#DCE5F5',above_clouds:'#A7C9FF'};
 const TA_SCENE_SRC=n=>'../img/bg/'+n+'.webp'+(n==='above_clouds'?'?v=20261127':n==='neon_storm'?'?v=20261208':'');   // 差し替えた絵は版を付けて、古い絵のキャッシュを使わせない
-function taNightPlan(){const n=typeof taNightNumber==='number'?taNightNumber:1;return TA_NIGHT_PLANS[Math.max(1,Math.min(8,n))];}
-function taIsNight2(){return typeof taNightNumber==='number'&&taNightNumber===2;}
-function taIsNight1(){return (typeof taNightNumber==='number'?taNightNumber:1)<=1;}
+function taNightPlan(){return taNightConf();}
 // 今の章の景色。第八夜の「*」はランダム（taStory.scene に決めたものを使う）
 function taStorySceneName(i){const sc=taNightPlan().scenes[Math.max(0,Math.min(3,i))];return sc==='*'?null:sc;}
 function taStoryStep(i){return taNightPlan().steps[i];}
@@ -8178,8 +8089,7 @@ function taStoryReset(){
 }
 // n頁を足す。章をまたいだら景色・BGMを進める（時止め中は、時が戻ったときにまとめて進める）。
 const TA_LAST_NIGHT=8;   // 最後の夜（ボスが出て、倒すとエンドロール）
-const TA_MUSIC_FROM_START_NIGHT=6;   // この夜からは、第一章から曲を流す（第六夜・第七夜・第八夜）
-const taMusicFromStart=n=>n===4||n>=7;   // 開幕（題の出ない序の章）から曲を流す夜（第四夜・第七夜・第八夜）。ほかの夜は「第一章」（2つめの章、level 100）から
+const taMusicFromStart=n=>!!taNightConf(n).musicFromOpen;   // 開幕から曲を流す夜（夜ごとの設定 TA_NIGHTS の musicFromOpen）
 function taFinalNight(){return typeof taRunning!=='undefined'&&taRunning&&typeof taNightNumber==='number'&&taNightNumber>=TA_LAST_NIGHT;}
 function taStoryAdd(n){
   if(!taRunning||!(n>0)||taTutOn())return;
@@ -8231,7 +8141,7 @@ const taScene=(()=>{
   // 炎上している景色（第二夜の赤い空の城・第五夜の燃える街）の間は、枠を赤く揺らめかせる
   function fire(name){const hero=document.querySelector('#viewMain>.hero');if(!hero)return;
     let n=1;try{n=taNightNumber;}catch(_){}
-    const on=!!name&&((n===2&&name==='red_sky_castle')||(n===5&&name==='burning_city'));
+    const on=!!name&&taNightConf(n).fireScene===name;   // 夜ごとの設定（TA_NIGHTS の fireScene）
     let el=hero.querySelector(':scope>.ta-fireframe');
     if(on&&!el){el=document.createElement('div');el.className='ta-fireframe';el.setAttribute('aria-hidden','true');el.innerHTML='<i></i>';hero.appendChild(el);}
     if(el){if(on)requestAnimationFrame(()=>el.classList.add('on'));else el.classList.remove('on');}}
@@ -8272,7 +8182,8 @@ const taScene=(()=>{
     // 板そのものの透明度の移ろい（CSS）が終わってから絵を下ろす
     clearTimeout(off.t);off.t=setTimeout(()=>{if(!root.classList.contains('ta-scene-on')){layers.forEach(l=>{l.style.opacity='0';});top=null;}},1300);}
   function current(){return curName;}
-  return{show,showBlack,off,decode,current};
+  function front(){return curName&&top&&top.complete&&top.naturalWidth?top:null;}   // 今見えている景色の絵（時止めの銀の背景を作るのに使う）
+  return{show,showBlack,off,decode,current,front};
 })();
 window.taScene=taScene;
 function taStoryApply(resumeFromStop){
@@ -8289,12 +8200,12 @@ function taStoryApply(resumeFromStop){
       name=taStory.scene;
     }
     taStory.sceneCh=taStory.adv;
-    if(taNightNumber===7&&taStory.chapter===3&&name==='night_study'&&taScene.current()&&taScene.current()!=='night_study')taScene.showBlack(name);   // 第七夜：光の旅から夜の書斎へは、黒を挟んで戻る
+    if(taNightConf().blackChapter===taStory.chapter&&taScene.current()&&taScene.current()!==name)taScene.showBlack(name);   // 黒を挟んで景色を替える章（TA_NIGHTS の blackChapter。第七夜：光の旅から夜の書斎へ）
     else taScene.show(name);
   }
   comboRush(lv>=100);   // 採集エリアの縁は章ごとの色だけで光る（連鎖の数は関係しない）。一章めは消灯
   const taNightNo=typeof taNightNumber==='number'?taNightNumber:1;
-  // 夜の曲：第一〜五夜は二章め（段階100）から、第六夜〜第八夜は一章めから流す
+  // 夜の曲：第一章（段階100）から。開幕から流す夜は TA_NIGHTS の musicFromOpen
   // ボスを倒したあと（エンドロールへ向かう間）は流し直さない（時止めの解除でここを通ると、エンドロールの曲と重なるため）
   if((lv>=100||taMusicFromStart(taNightNo)) && !(typeof taEnding!=='undefined'&&taEnding) && !(window.taEndRoll&&taEndRoll.running) && !taCenturyMusic.isActive() && !taSilverMusic.isActive())taCenturyMusic.start();
   // 夜のボーナスの曲（「ここぞ」の曲）：どの夜も、夜のボーナスに入ったときから
@@ -8748,9 +8659,9 @@ const taIkaiBg=(()=>{
   const lo=[26,30,40],mid=[160,170,186],hi=[244,248,255];
   let job=null,done=null;   // done={src,cv}
   const filterOK=(()=>{try{const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');if(!('filter' in x))return false;x.filter='grayscale(1)';x.fillStyle='#f00';x.fillRect(0,0,1,1);const d=x.getImageData(0,0,1,1).data;return Math.abs(d[0]-d[1])<8;}catch(_){return false;}})();
-  const curImg=()=>{const h=document.querySelector('#viewMain>.hero');if(!h)return null;
-    let im=h.querySelector(':scope>picture.ta-bg-layer img');
-    if(!im){const ps=[...h.querySelectorAll(':scope>picture.ta-bg-picture:not(.ta-bg-covered)')];for(let i=ps.length-1;i>=0&&!im;i--){if(+getComputedStyle(ps[i]).opacity>.5)im=ps[i].querySelector('img');}}
+  // 今見えている景色の絵から作る（以前は景色の板の下に隠れた昔の背景から作っていて、見えている景色と違う絵になっていた）
+  const curImg=()=>{try{const f=typeof taScene!=='undefined'&&taScene.front();if(f)return f;}catch(_){}
+    const h=document.querySelector('#viewMain>.hero');const im=h&&h.querySelector(':scope>picture.ta-bg-picture.ta-dark-start img');
     return im&&im.complete&&im.naturalWidth?im:null;};
   const gainOf=src=>{const k=(src.split('/').pop()||'').replace(/\.\w+(\?.*)?$/,'');return Math.max(.6,Math.min(2.2,.55/(P95[k]||.5)));};
   function start(im){const src=im.currentSrc||im.src;if(done&&done.src===src)return null;if(job&&job.src===src)return job;
@@ -9167,394 +9078,11 @@ function endFlood(){
   const cb = $("combo"); cb.classList.remove("hold");
   if(combo >= 50){ cb.classList.remove("revive"); void cb.offsetWidth; cb.classList.add("revive"); setTimeout(()=>cb.classList.remove("revive"), 1500); if(!flood)sfx.line(0); }
 }
-// ---------- 割れる絵（ひびを3回叩くと、絵が砕けて崩れ落ち、違和感があふれ出す） ----------
-const SHATTER_PT = 20, SHATTER_HOLD = 5200, CRACK_TAPS = 8;
-function crackSVG(){
-  // 本物のガラスのひび：叩いた点が細かく砕け、そこから放射状にほぼまっすぐ走る線が、先へ行くほど細くなる。
-  // 途中で枝分かれし、放射線のあいだを蜘蛛の巣のような輪がつなぐ。線は先細りの形で、明るい縁と暗い影の二重に描き、屈折の段差に見せる
-  // 半径で8段に分け、叩くたびに一段ずつ先へ伸びる（最初は中心の小さな星だけ）
-  const R = Math.random, LV = [8, 13, 18, 23, 28, 34, 40, 48], NG = LV.length, L = Array(NG).fill(""), D = Array(NG).fill("");
-  const grp = r => { const i = LV.findIndex(x => r <= x); return i < 0 ? NG - 1 : i; };
-  // 点の列と各点の太さから、継ぎ目のない先細りの帯（塗りつぶしの形）を作る
-  const strip = (pts, ws, extra) => {
-    const lf = [], rt = [];
-    for(let i=0;i<pts.length;i++){
-      const a = pts[Math.max(0, i-1)], b = pts[Math.min(pts.length-1, i+1)], tx = b[0] - a[0], ty = b[1] - a[1], tl = Math.hypot(tx, ty) || 1;
-      const h = (ws[i] + extra) / 2, nx = -ty / tl * h, ny = tx / tl * h;
-      lf.push((pts[i][0] + nx).toFixed(2) + " " + (pts[i][1] + ny).toFixed(2)); rt.push((pts[i][0] - nx).toFixed(2) + " " + (pts[i][1] - ny).toFixed(2));
-    }
-    return "M" + lf.join("L") + "L" + rt.reverse().join("L") + "Z";
-  };
-  const add = (g, pts, ws) => { if(pts.length < 2) return; L[g] += strip(pts, ws, 0); D[g] += strip(pts, ws, .55); };
-  const n = 7 + Math.floor(R()*3), base = R() * Math.PI * 2, rays = [];
-  for(let i=0;i<n;i++){
-    let dir = base + i * Math.PI * 2 / n + (R()-.5) * .55, p = [0, 0];
-    const len = (i % 3 === 2 ? 27 * (.75 + R()*.4) : 46 * (.72 + R()*.3)), pts = [[0, 0, 0]];
-    while(true){
-      const step = 2.2 + R()*4; dir += R() < .22 ? (R()-.5) * .6 : (R()-.5) * .08;
-      const q = [p[0] + Math.cos(dir)*step, p[1] + Math.sin(dir)*step], r = Math.hypot(q[0], q[1]);
-      pts.push([q[0], q[1], r]); p = q; if(r >= len) break;
-    }
-    rays.push(pts);
-    const w = pts.map(q => Math.max(.06, 1.25 * (1 - q[2] / (len * 1.02)) + .05));
-    // 叩くたびに先へ伸びるよう、半径で区切って段階ごとに描く（区切りは1点重ねて途切れさせない）
-    for(let g=0;g<NG;g++){ const idx = pts.map((q, k) => k).filter(k => grp(pts[k][2]) === g); if(!idx.length) continue;
-      const s = Math.max(0, idx[0] - 1), e = idx[idx.length-1]; add(g, pts.slice(s, e + 1), w.slice(s, e + 1)); }
-    // 枝分かれ
-    const nb = 1 + Math.floor(R()*2);
-    for(let b=0;b<nb;b++){
-      const k0 = 2 + Math.floor(R() * Math.max(1, pts.length - 4)), s = pts[k0]; if(!s) continue;
-      let bd = Math.atan2(s[1], s[0]) + (R() < .5 ? -1 : 1) * (.45 + R()*.5), bp = [s[0], s[1]], bl0 = 0;
-      const bl = 4 + R() * (6 + s[2] * .25), bpts = [bp];
-      while(bl0 < bl){ const st = 1.8 + R()*2.4; bd += (R()-.5) * .2; bp = [bp[0] + Math.cos(bd)*st, bp[1] + Math.sin(bd)*st]; bl0 += st; bpts.push(bp); }
-      const w0 = Math.min(.6, w[k0] * .7);
-      add(grp(Math.hypot(bp[0], bp[1])), bpts, bpts.map((_, k) => Math.max(.05, w0 * (1 - k / bpts.length))));
-    }
-  }
-  // 蜘蛛の巣状の輪：2回目の打撃で内側、3回目で外側が加わる
-  const at = (pts, r) => { const q = pts.find(x => x[2] >= r); return q ? [q[0], q[1]] : null; };
-  [8 + R()*3, 19 + R()*5, 33 + R()*6].forEach(r => { const g = grp(r * 1.1);
-    for(let i=0;i<n;i++){ if(R() < .3) continue;
-      const a = at(rays[i], r * (.9 + R()*.2)), b = at(rays[(i + 1) % n], r * (.9 + R()*.2)); if(!a || !b) continue;
-      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ml = Math.hypot(m[0], m[1]) || 1, bow = (R()-.4) * 2.2;
-      const mm = [m[0] + m[0] / ml * bow, m[1] + m[1] / ml * bow], wv = r < 15 ? .55 : .42;
-      add(g, [a, mm, b], [wv * .8, wv, wv * .5]); }
-  });
-  // 打点：細かく砕けた白い粉と小さな欠け
-  let c = ""; for(let i=0;i<9;i++){ const a = i / 9 * Math.PI * 2 + R()*.4, r = 1.1 + R()*1.8; c += (i ? "L" : "M") + (Math.cos(a)*r).toFixed(2) + " " + (Math.sin(a)*r).toFixed(2); } c += "Z";
-  let chips = ""; for(let i=0;i<4;i++){ const a = R() * Math.PI * 2, r = 2.8 + R()*3, x = Math.cos(a)*r, y = Math.sin(a)*r;
-    chips += `M${x.toFixed(2)} ${y.toFixed(2)}l${(R()*1.4-.7).toFixed(2)} ${(R()*1.4+.4).toFixed(2)}l${(R()*1.4+.3).toFixed(2)} ${(-R()*1.1).toFixed(2)}Z`; }
-  const g = i => `<g${i > 1 ? ' style="opacity:0"' : ''}><path class="d" d="${D[i]}"/><path class="l" d="${L[i]}"/>` + (i === 0 ? `<path class="k" d="${c}"/>` : i === 1 ? `<path class="k" d="${chips}"/>` : "") + '</g>';
-  return '<svg viewBox="-50 -50 100 100" aria-hidden="true">' + L.map((_, i) => g(i)).join("") + '</svg>';
-}
-function crackTap(w){
-  if(shattering || flood || w.classList.contains("got")) return;
-  const lv = (+w.dataset.lv || 0) + 1; w.dataset.lv = lv;
-  // 一度叩いたら、消えずにそこに留まる
-  if(lv === 1){ track("crack/found", "ひびを見つけた"); w.getAnimations().forEach(a => { if(a.animationName === "crLife") a.pause(); }); w.style.opacity = "1";
-    setTimeout(()=>sfx.prepGlass(), 300); }   // 割れる音は重いので、叩きはじめたら先に作っておく
-  w.querySelectorAll("svg > g").forEach((g, i) => { if(i <= lv + 1) g.style.opacity = "1"; });
-  w.animate([{translate:"0 0"},{translate:"-3px 1px"},{translate:"3px -1px"},{translate:"-2px 0"},{translate:"0 0"}], {duration:200, easing:"linear"});
-  sfx.crackTap(Math.min(3, lv * 3 / CRACK_TAPS));
-  // 割れる2回前になったら、破片を先に作っておく（割れた瞬間の処理落ちを防ぐ）
-  if(lv === CRACK_TAPS - 2 || (lv === CRACK_TAPS - 1 && !w._kit)) setTimeout(()=>{ if(w.isConnected && !shattering){ const hero = document.querySelector(".hero"); if(hero){ const h = hero.getBoundingClientRect(), s = w.getBoundingClientRect(); w._kit = shardKit(hero, s.left + s.width/2 - h.left, s.top + s.height/2 - h.top); } } }, 30);
-  // 叩くのをやめて15秒たつと、ひびはふさがって消える（いつまでも残らない）
-  clearTimeout(w._heal);
-  if(lv < CRACK_TAPS) w._heal = setTimeout(()=>{ if(!w.isConnected || w.classList.contains("got") || shattering) return; w.classList.add("got");
-    w.animate([{opacity:1},{opacity:0}], {duration:700, fill:"forwards"}).onfinish = () => w.remove(); }, 15000);
-  if(lv >= CRACK_TAPS) shatter(w);
-}
-// 鏡の向こうのユラの一行：初めて割ったときは必ず「見つけたね。」。そのあとは、まだ見ていない言葉から順に
-const MIRROR_LINES = ["見つけたね。", "その違和感は、あなたのものだよ。", "割れたのは、鏡のほう？　それとも。", "気づいてくれる人を、待ってた。",
-  "ほんの少し、ずれているくらいがちょうどいい。", "この景色は、ふたりだけの秘密。", "触れたから、壊れた。触れたから、見えた。",
-  "ここから見ると、あなたのほうが少し変。", "何度めくっても、答えは書いてないよ。", "整いすぎた世界は、息が詰まるでしょう。"];
-function mirrorLine(){
-  const seen = store.get("ta-yura-mirror", []), last = store.get("ta-yura-mirror-last", -1);
-  let pool = MIRROR_LINES.map((_, i) => i).filter(i => !seen.includes(i));
-  if(!seen.length) pool = [0];
-  if(!pool.length) pool = MIRROR_LINES.map((_, i) => i).filter(i => i !== last);
-  const k = pool[Math.floor(Math.random() * pool.length)];
-  if(!seen.includes(k)){ seen.push(k); store.set("ta-yura-mirror", seen); }
-  store.set("ta-yura-mirror-last", k);
-  return MIRROR_LINES[k];
-}
-// 割れる破片を用意する：割れ目の形を決め、破片を一枚ずつ小さな絵として描いておく。
-// 重い処理なので、ひびを叩いている途中（割れる少し前）に先に作っておき、割れた瞬間に止まらないようにする
-function shardKit(hero, px, py){
-  const h = hero.getBoundingClientRect(), W = h.width, H = h.height;
-  // 割れ目の形：本物のガラスのように、叩いた点の近くほど細かく、外ほど大きな破片になる。
-  // 放射状に11本、同心の輪を3つ。内側の四角はさらに斜めに割って三角にする
-  const D = Math.hypot(W, H), N = 11, a0 = Math.random() * Math.PI * 2;
-  const ang = [...Array(N)].map((_, i) => a0 + i * Math.PI * 2 / N + (Math.random()-.5) * .4);
-  const ring = [D * (.06 + Math.random()*.02), D * (.16 + Math.random()*.03), D * (.34 + Math.random()*.06), D * 1.6];
-  const P = ring.map((r, k) => ang.map(a => { const rr = r * (k < 3 ? .82 + Math.random()*.36 : 1), aa = a + (k < 3 ? (Math.random()-.5) * .2 : 0); return [px + Math.cos(aa)*rr, py + Math.sin(aa)*rr]; }));
-  const polys = [];
-  for(let i=0;i<N;i++){ const j = (i + 1) % N, mid = (ang[i] + ang[j]) / 2 + (j === 0 ? Math.PI : 0);
-    polys.push({pts:[[px,py], P[0][i], P[0][j]], k:0, a:mid});
-    for(let k=0;k<3;k++){ const q = [P[k][i], P[k][j], P[k+1][j], P[k+1][i]];
-      if(k < 2){ if(Math.random() < .5){ polys.push({pts:[q[0], q[1], q[2]], k:k+1, a:mid}); polys.push({pts:[q[0], q[2], q[3]], k:k+1, a:mid}); }
-                 else { polys.push({pts:[q[0], q[1], q[3]], k:k+1, a:mid}); polys.push({pts:[q[1], q[2], q[3]], k:k+1, a:mid}); } }
-      else polys.push({pts:q, k:k+1, a:mid}); } }
-  const cur = [...hero.querySelectorAll(":scope > img")].find(i => !i.classList.contains("hair") && i.classList.contains(mode === "black" ? "b" : "w"));
-  // 絵（object-fit:cover）の描かれ方をそのまま再現して、破片ごとに必要な範囲だけを写す
-  const op = getComputedStyle(cur).objectPosition.split(" ").map(v => parseFloat(v) / 100);
-  const nw = cur.naturalWidth || W, nh = cur.naturalHeight || H, sc = Math.max(W / nw, H / nh), dw = nw * sc, dh = nh * sc;
-  const ox = (W - dw) * (isNaN(op[0]) ? .5 : op[0]), oy = (H - dh) * (isNaN(op[1]) ? .5 : op[1]);
-  const pieces = [], R0 = Math.random;
-  polys.forEach(p => {
-    const xs = p.pts.map(q => q[0]), ys = p.pts.map(q => q[1]);
-    const bx = Math.max(0, Math.min(...xs)), by = Math.max(0, Math.min(...ys)), bx1 = Math.min(W, Math.max(...xs)), by1 = Math.min(H, Math.max(...ys));
-    if(bx1 - bx < 1 || by1 - by < 1) return;   // 絵の外にしかない破片は作らない
-    // 破片は一枚ずつ小さな絵として描いておく（動かすあいだに形の切り抜きを毎回計算させないので軽い）。
-    // 絵を写したうえで、表面の光の反射と、割れた縁のきらめきを描き込む
-    const bw = bx1 - bx, bh = by1 - by, dpr = Math.min(2, window.devicePixelRatio || 1);
-    const e = document.createElement("canvas"); e.className = "shard"; e.width = Math.ceil(bw * dpr); e.height = Math.ceil(bh * dpr);
-    Object.assign(e.style, {left:bx + "px", top:by + "px", width:bw + "px", height:bh + "px"});
-    const g2 = e.getContext("2d"); g2.scale(dpr, dpr);
-    const path = () => { g2.beginPath(); p.pts.forEach((q, i) => g2[i ? "lineTo" : "moveTo"](q[0] - bx, q[1] - by)); g2.closePath(); };
-    path(); g2.save(); g2.clip();
-    try{ g2.drawImage(cur, ox - bx, oy - by, dw, dh); }catch(_){ g2.fillStyle = "#888"; g2.fillRect(0, 0, bw, bh); }
-    const la = R0() * Math.PI * 2, gl = g2.createLinearGradient(bw/2 - Math.cos(la)*bw/2, bh/2 - Math.sin(la)*bh/2, bw/2 + Math.cos(la)*bw/2, bh/2 + Math.sin(la)*bh/2);
-    gl.addColorStop(0, `rgba(255,255,255,${(.1 + R0()*.22).toFixed(2)})`); gl.addColorStop(.38, "rgba(255,255,255,0)"); gl.addColorStop(.7, "rgba(255,255,255,0)"); gl.addColorStop(1, `rgba(255,255,255,${(.05 + R0()*.12).toFixed(2)})`);
-    g2.fillStyle = gl; g2.fillRect(0, 0, bw, bh); g2.restore();
-    path(); g2.lineWidth = 1.1; g2.strokeStyle = `rgba(255,255,255,${(.35 + R0()*.35).toFixed(2)})`; g2.stroke();
-    // 回転の軸は破片の重心
-    const cx = p.pts.reduce((s, q) => s + Math.max(bx, Math.min(bx1, q[0])), 0) / p.pts.length, cy = p.pts.reduce((s, q) => s + Math.max(by, Math.min(by1, q[1])), 0) / p.pts.length;
-    e.style.transformOrigin = (cx - bx).toFixed(1) + "px " + (cy - by).toFixed(1) + "px";
-    pieces.push({e, p, cx, cy});
-  });
-  return {mode, W, H, px, py, D, N, P, polys, pieces};
-}
-// ===== 余韻の時（虚無） =====
-// 画面割れで暗転した真っ黒のまま8秒、違和感文字だけが浮かぶ。タップ＝金粉になって天へ昇り+10（連鎖なし）。
-// この間は辞典・ペン・通常湧きなどの通常演出は止め（shatteringのまま）、文言もメーターも出さない。
-const VOID_MS = 12000;
-// 違和感ポイントの表示：一行が消える直前にフェードインし、一行のオーブもタップのオーブもここへ集まる
-function makeVoidPoints(){
-  const r = $("ikan").getBoundingClientRect();
-  const el = document.createElement("div"); el.className = "void-pts"; el.innerHTML = '<b class="vpv">0</b>'; el.style.display='none';
-  el.style.left = (r.left + r.width/2) + "px"; el.style.top = (r.top + r.height/2) + "px"; document.body.append(el);
-  const vp = { el, score: 0, base: ikan,
-    rect(){ return el.getBoundingClientRect(); },
-    show(){ el.animate([{opacity:0, transform:"translate(-50%,-50%) scale(.9)"},{opacity:1, transform:"translate(-50%,-50%) scale(1)"}], {duration:420, easing:"ease-out", fill:"forwards"}); },
-    update(){ el.querySelector(".vpv").textContent = (vp.base + vp.score).toLocaleString("ja-JP"); },
-    bump(){ el.classList.remove("gain"); void el.offsetWidth; el.classList.add("gain"); },
-    // (fromX,fromY) から違和感ポイントへオーブを飛ばし、着いたら加点・+N表示（音は鳴らさない）
-    add(g, fromX, fromY, big){
-      const t = vp.rect(), o = document.createElement("span"); o.className = "orb" + (big ? " big" : ""); o.style.zIndex = 61;
-      o.style.left = fromX + "px"; o.style.top = fromY + "px"; document.body.append(o);
-      const tx = t.left + t.width/2 - fromX, ty = t.top + t.height/2 - fromY, sway = (Math.random()-.5) * 50;
-      o.animate([{transform:"translate(0,0) scale(.3)", opacity:0},
-        {transform:`translate(${sway.toFixed(0)}px,${(-26 - Math.random()*26).toFixed(0)}px) scale(1.3)`, opacity:1, offset:.25},
-        {transform:`translate(${tx.toFixed(0)}px,${ty.toFixed(0)}px) scale(.45)`, opacity:.6}],
-        {duration:820 + Math.random()*220, easing:"cubic-bezier(.35,.1,.55,1)", fill:"forwards"}).onfinish = () => {
-          o.remove(); vp.score += g; vp.update(); vp.bump(); const tr = vp.rect(); voidGain(g, tr.left + tr.width/2, tr.top + tr.height/2); };
-    } };
-  vp.update(); return vp;
-}
-// 「+N」は通常（oddplus・var(--mincho)・plusSize）と同じ表現で、収集した単語の位置に出す
-function voidGain(n, x, y){
-  const p = document.createElement("span"); p.className = "oddplus"; p.textContent = taPointPlus(n); p.style.fontSize = plusSize(n, 1.2);
-  p.style.left = x + "px"; p.style.top = y + "px"; document.body.append(p);
-  p.animate([{opacity:0, transform:"translate(-50%,-30%) scale(.9)"},{opacity:1, transform:"translate(-50%,-80%) scale(1.05)", offset:.18},{opacity:1, transform:"translate(-50%,-110%) scale(1)", offset:.65},{opacity:0, transform:"translate(-50%,-145%) scale(1)"}], {duration:taFieldPlusDuration(n), easing:"cubic-bezier(.18,.65,.35,1)", fill:"forwards"}).onfinish = () => p.remove();
-}
-function enterVoid(abyss, vp, onDone){
-  let live = true;
-  document.documentElement.classList.add("in-void");   // 残りorbなど通常演出を虚無のあいだ隠す
-  const words = [];
-  const collect = w => { if(!live || w.dataset.got) return; w.dataset.got = 1; clearTimeout(w._fade);
-    const r = w.getBoundingClientRect(), x = r.left + r.width/2, y = r.top + r.height/2;
-    w.classList.add("flare");
-    w.animate([{opacity:1, transform:"translate(-50%,-50%) scale(1)"},{opacity:1, transform:"translate(-50%,-56%) scale(1.14)", offset:.22},{opacity:0, transform:"translate(-50%,-122%) scale(1)"}], {duration:520, easing:"ease-out", fill:"forwards"}).onfinish = () => w.remove();
-    goldDust(x, y);                       // 消える演出（金粉）はそのまま
-    vp.add(5, x, y);                      // 一文オーブと同じデザインのオーブが、単語→違和感ポイントへ飛ぶ（1単語=5点、+Nは着弾時にポイント側で出す）
-    const nowt = Date.now(); if(nowt - (enterVoid._snd || 0) > 70){ sfx.sharan(); enterVoid._snd = nowt; }   // なぞり連続時は音を間引く
-  };
-  const vpOverlap = (px, py) => { const r = vp.rect(), x = px/100 * taVW(), y = py/100 * taVH(), m = 70; return x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m; };
-  const spawnOne = () => {
-    if(!live || !abyss.isConnected) return;
-    const w = document.createElement("button");
-    w.type = "button"; w.className = "void-word"; w.textContent = taMixedWord();
-    let px, py, tries = 0;
-    do { px = 12 + Math.random() * 76; py = 18 + Math.random() * 60; tries++; } while(tries < 8 && vpOverlap(px, py));   // 違和感ポイント表記に被らない位置へ
-    w.style.left = px + "%"; w.style.top = py + "%";
-    abyss.append(w); words.push(w);
-    w.animate([{opacity:0, transform:"translate(-50%,-50%) scale(.82)"},{opacity:1, transform:"translate(-50%,-50%) scale(1)"}], {duration:460, easing:"ease-out", fill:"forwards"});
-    const life = 3000 + Math.random() * 1600;
-    w._fade = setTimeout(()=>{ if(w.isConnected && !w.dataset.got) w.animate([{opacity:1},{opacity:0}], {duration:600, fill:"forwards"}).onfinish = () => w.remove(); }, life);
-    w._hit = () => collect(w);
-    w.addEventListener("pointerdown", e => { e.preventDefault(); collect(w); });
-  };
-  // タップ＆なぞって集める（スワイプ対応）。abyssで指の通り道の違和感文字を拾う
-  abyss.style.pointerEvents = "auto"; abyss.style.touchAction = "none";
-  let on = false, lx = 0, ly = 0;
-  const probe = (x, y) => { const el = document.elementFromPoint(x, y), w = el && el.closest ? el.closest(".void-word") : null; if(w && !w.dataset.got && w._hit) w._hit(); };
-  const sweep = (x, y) => { const d = Math.hypot(x-lx, y-ly), n = Math.max(1, Math.ceil(d/12)); for(let i=1;i<=n;i++) probe(lx + (x-lx)*i/n, ly + (y-ly)*i/n); lx = x; ly = y; };
-  const onDown = e => { on = true; lx = e.clientX; ly = e.clientY; probe(lx, ly); };
-  const onMove = e => { if(!on) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if(!evs.length) evs.push(e); evs.forEach(v => sweep(v.clientX, v.clientY)); };
-  const onUp = () => { on = false; };
-  abyss.addEventListener("pointerdown", onDown); abyss.addEventListener("pointermove", onMove);
-  ["pointerup","pointercancel"].forEach(t => abyss.addEventListener(t, onUp));
-  for(let i=0;i<4;i++) setTimeout(spawnOne, i * 200);   // 最初に数個まいておく
-  const loop = () => { if(!live) return;
-    if(words.filter(w => w.isConnected && !w.dataset.got).length < 5) spawnOne();   // 同時表示は最大5
-    enterVoid._t = setTimeout(loop, 1000 + Math.random() * 500); };
-  loop();
-  setTimeout(()=>{
-    live = false; clearTimeout(enterVoid._t);
-    abyss.removeEventListener("pointerdown", onDown); abyss.removeEventListener("pointermove", onMove);
-    ["pointerup","pointercancel"].forEach(t => abyss.removeEventListener(t, onUp));
-    // 8秒経過：残った違和感文字は全部消す
-    words.forEach(w => { if(w.isConnected && !w.dataset.got) w.animate([{opacity:1},{opacity:0}], {duration:420, fill:"forwards"}).onfinish = () => w.remove(); });
-    // さらに1秒、少し間をおいてから暗転解除へ
-    setTimeout(()=>{ document.documentElement.classList.remove("in-void"); onDone(); }, 1000);
-  }, VOID_MS);
-}
-// 金粉が天へ昇って消える
-function goldDust(x, y){
-  const box = document.createElement("div"); box.className = "gdust-box"; box.style.left = x + "px"; box.style.top = y + "px"; document.body.append(box);
-  for(let i=0;i<24;i++){ const e = document.createElement("i"); e.className = "gdust"; box.append(e);
-    const sx = (Math.random() - .5) * 48, rise = 96 + Math.random() * 130, sway = (Math.random() - .5) * 36, sc = .5 + Math.random() * 1.1, dur = 1000 + Math.random() * 760;
-    e.animate([{transform:`translate(${sx}px,6px) scale(${sc})`, opacity:0},
-      {transform:`translate(${(sx + sway * .4).toFixed(1)}px,${(-rise * .32).toFixed(1)}px) scale(${sc})`, opacity:1, offset:.2},
-      {transform:`translate(${(sx + sway).toFixed(1)}px,${(-rise).toFixed(1)}px) scale(${(sc * .45).toFixed(2)})`, opacity:0}],
-      {duration:dur, easing:"cubic-bezier(.3,.55,.3,1)", fill:"forwards", delay:Math.random() * 90}); }
-  setTimeout(()=>box.remove(), 1900);
-}
-// 一瞬の光のブルーム
-function shatter(src){
-  const hero = document.querySelector(".hero"), field = $("drift");
-  if(!hero || shattering) return;
-  shattering = true; src.classList.add("got"); clearTimeout(src._heal); track("crack/shatter", "画面が割れた");
-  document.documentElement.classList.add("shattering");
-  if(vxState) vortexRelease();
-  const h = hero.getBoundingClientRect(), s = src.getBoundingClientRect();
-  const W = h.width, H = h.height, px = s.left + s.width/2 - h.left, py = s.top + s.height/2 - h.top;
-  src.remove();
-  // 漂っていた言葉は、割れる瞬間にふっと消える
-  field.querySelectorAll(".word:not(.got):not(.ta-boss)").forEach(w => { w.classList.add("got"); w.animate([{opacity:1},{opacity:0}], {duration:220, fill:"forwards"}).onfinish = () => w.remove(); });
-  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // 連鎖は割れているあいだ途切れさせない（一行が玉になるときに、そのまま続きから数える）
-  clearTimeout(bumpCombo.h);
-  const give = g => { addTotal(g); if(penActive()) pour(g); else { ikan += g; saveIkan(); updateIkan(true); updateCover(); } };
-  if(reduce || !hero.animate){ give(SHATTER_PT); sfx.arrive(); shattering = false; document.documentElement.classList.remove("shattering"); nextCrackAt = Date.now() + 720000; return; }
-  // 破片は叩いているあいだに用意しておいたものを使う（世界や絵の大きさが変わっていたら作り直す）
-  const kit = (src._kit && src._kit.mode === mode && Math.abs(src._kit.W - W) < 1 && Math.abs(src._kit.H - H) < 1 && Math.abs(src._kit.px - px) < 1 && Math.abs(src._kit.py - py) < 1) ? src._kit : shardKit(hero, px, py);
-  const {D, N, P, polys, pieces} = kit;
-  // 割れる瞬間：絵全体にひびが走る
-  const ns = "http://www.w3.org/2000/svg", cf = document.createElementNS(ns, "svg"); cf.setAttribute("class", "crackfull"); cf.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  // ひびの線は、わずかに折れ曲がるほぼ直線（破片の形はそのままに、見た目だけ自然なぶれを足す）
-  // 線ごとに太さを変え（中心に近い放射線ほど太い）、細かく折れ曲がらせる。ところどころに細い枝も走らせる
-  const B = [0, 0, 0].map(() => ({d:""})), L = (a, b, wi) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, k = Math.max(1, Math.round(l / 14));
-    let d = `M${a[0].toFixed(1)} ${a[1].toFixed(1)}`;
-    for(let s=1;s<k;s++){ const j = (Math.random()-.5) * (Math.random() < .2 ? 3.6 : 1.4); d += `L${(a[0] + dx*s/k - dy/l*j).toFixed(1)} ${(a[1] + dy*s/k + dx/l*j).toFixed(1)}`; }
-    B[wi].d += d + `L${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
-    if(l > 40 && Math.random() < .5){ const t0 = .3 + Math.random()*.5, sx = a[0] + dx*t0, sy = a[1] + dy*t0, ba = Math.atan2(dy, dx) + (Math.random() < .5 ? -1 : 1) * (.5 + Math.random()*.6), bl = 8 + Math.random()*18;
-      B[2].d += `M${sx.toFixed(1)} ${sy.toFixed(1)}L${(sx + Math.cos(ba)*bl*.5 + (Math.random()-.5)*2).toFixed(1)} ${(sy + Math.sin(ba)*bl*.5 + (Math.random()-.5)*2).toFixed(1)}L${(sx + Math.cos(ba)*bl).toFixed(1)} ${(sy + Math.sin(ba)*bl).toFixed(1)}`; } };
-  for(let i=0;i<N;i++){ const j = (i + 1) % N; L([px,py], P[0][i], 0); L(P[0][i], P[1][i], 0); L(P[1][i], P[2][i], 0); L(P[2][i], P[3][i], 1);
-    L(P[0][i], P[0][j], 1); L(P[1][i], P[1][j], 1); L(P[2][i], P[2][j], 2); }
-  const pths = [];
-  [1.5, 1, .6].forEach((w, wi) => ["d", "l"].forEach(c => { const e = document.createElementNS(ns, "path"); e.setAttribute("class", c); e.setAttribute("d", B[wi].d); e.setAttribute("stroke-width", c === "d" ? w + .8 : w); cf.append(e); pths.push(e); }));
-  hero.insertBefore(cf, $("cap"));
-  pths.forEach(pth => { pth.setAttribute("pathLength", "1"); pth.style.strokeDasharray = "1"; pth.animate([{strokeDashoffset:1},{strokeDashoffset:0}], {duration:160, easing:"ease-out", fill:"forwards"}); });
-  sfx.crackTap(4);
-  hero.animate([{transform:"translate(0,0)"},{transform:"translate(-4px,2px)"},{transform:"translate(4px,-2px)"},{transform:"translate(-2px,1px)"},{transform:"translate(0,0)"}], {duration:180});
-  // 今の世界の絵を破片に写し取る。割れた先は、何もない真っ暗な鏡の向こう
-  const imgs = [...hero.querySelectorAll(":scope > img")], cur = imgs.find(i => !i.classList.contains("hair") && i.classList.contains(mode === "black" ? "b" : "w"));
-  const voidEl = document.createElement("div"); voidEl.className = "mirror-void";
-  const layer = document.createElement("div"); layer.className = "shards";
-  const abyss = document.createElement("div"); abyss.className = "abyss";
-  setTimeout(()=>{
-    const hr = hero.getBoundingClientRect(), vx = hr.left + px, vy = hr.top + py;
-    // 割れた瞬間：白い閃光とともに、画面全体が闇に落ちる（絵の場所も真っ暗にしておく）
-    hero.insertBefore(voidEl, cf); document.body.append(abyss);
-    abyss.animate([{opacity:0},{opacity:1}], {duration:90, easing:"ease-out"});
-    const fl = document.createElement("div"); fl.className = "shatter-flash"; fl.style.setProperty("--fx", vx + "px"); fl.style.setProperty("--fy", vy + "px"); document.body.append(fl);
-    fl.animate([{opacity:.95},{opacity:0}], {duration:260, easing:"ease-out", fill:"forwards"}).onfinish = () => fl.remove();
-    // 破片の層は闇より手前。画面に固定し、スクロールや画面幅の変化があっても毎フレーム絵の位置に合わせ直す
-    Object.assign(layer.style, {left:hr.left + "px", top:hr.top + "px", width:hr.width + "px", height:hr.height + "px", perspectiveOrigin:`${px}px ${py}px`});
-    document.body.append(layer);
-    const follow = () => { if(!layer.isConnected) return;
-      const r = hero.getBoundingClientRect(), lr = layer.getBoundingClientRect();
-      if(Math.abs(r.left - lr.left) > .5 || Math.abs(r.top - lr.top) > .5){
-        layer.style.left = (parseFloat(layer.style.left) + r.left - lr.left) + "px"; layer.style.top = (parseFloat(layer.style.top) + r.top - lr.top) + "px"; }
-      requestAnimationFrame(follow); };
-    requestAnimationFrame(follow);
-    const shards = pieces; shards.forEach(({e}) => layer.append(e));
-    cf.animate([{opacity:1},{opacity:0}], {duration:200, fill:"forwards"}).onfinish = () => cf.remove();
-    sfx.shatter();
-    // 飛び散り方：叩いた点から放射状に。近い破片ほど速く、手前（こちら側）へ回転しながら迫ってくる。外側の破片は四方へ広がり、
-    // 空気の抵抗で減速しながら、わずかな重力で弧を描いて画面の外へ消える。光を受けた瞬間にきらりと光る
-    const R = Math.random, far = D * .55;
-    const anims = shards.map(({e, p, cx, cy}) => {
-      let dx = cx - px, dy = cy - py; const dist = Math.hypot(dx, dy);
-      if(dist < 1){ const a = R() * Math.PI * 2; dx = Math.cos(a); dy = Math.sin(a); } else { dx /= dist; dy /= dist; }
-      const near = Math.max(0, 1 - dist / far), spread = (R() - .5) * .5, ca = Math.cos(spread), sa = Math.sin(spread);
-      const ux = dx * ca - dy * sa, uy = dx * sa + dy * ca;
-      const travel = (Math.max(taVW(), taVH()) * (.32 + R() * .36)) * (.6 + near * .6);
-      // 手前へは視点を越えない範囲で（遠近の距離1000に対して最大およそ半分まで）
-      const z = near > .3 ? 140 + R() * 340 * near : -160 + R() * 220, grav = 120 + R() * 220;
-      const rx = (R() - .5) * (220 + near * 520), ry = (R() - .5) * (220 + near * 520), rz = (R() - .5) * (160 + near * 300);
-      const frames = [0, .12, .3, .55, .8, 1].map(t => {
-        const ease = 1 - Math.pow(1 - t, 1.8);
-        const x = ux * travel * ease, y = uy * travel * ease + grav * t * t, zz = z * ease;
-        return {transform:`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${zz.toFixed(1)}px) rotateX(${(rx*ease).toFixed(1)}deg) rotateY(${(ry*ease).toFixed(1)}deg) rotateZ(${(rz*ease).toFixed(1)}deg)`,
-          opacity: t < .7 ? 1 : Math.max(0, 1 - (t - .7) / .3), offset:t};
-      });
-      return e.animate(frames, {duration:1350 + R() * 650 + (1 - near) * 250, delay:Math.min(70, dist / D * 120) + R() * 25, easing:"linear", fill:"both"});
-    });
-    // 細かなガラスの粉が、光りながら四方に散る
-    for(let i=0;i<34;i++){ const s = document.createElement("i"); s.className = "glass-dust"; s.style.left = vx + "px"; s.style.top = vy + "px"; document.body.append(s);
-      const a = R() * Math.PI * 2, d = 60 + R() * 260, sz = .6 + R() * 1.4;
-      s.animate([{transform:`translate(0,0) scale(${sz})`, opacity:1},{transform:`translate(${(Math.cos(a)*d*.7).toFixed(1)}px,${(Math.sin(a)*d*.7).toFixed(1)}px) scale(${sz})`, opacity:.9, offset:.5},
-        {transform:`translate(${(Math.cos(a)*d).toFixed(1)}px,${(Math.sin(a)*d + 40 + R()*60).toFixed(1)}px) scale(${(sz*.5).toFixed(2)})`, opacity:0}],
-        {duration:500 + R() * 500, easing:"cubic-bezier(.2,.7,.4,1)", fill:"forwards"}).onfinish = () => s.remove(); }
-    // 鏡の向こうから、ユラが一行だけ書く。書き終えて少し置いたら、元の絵がふっと戻ってくる
-    const line = mirrorLine(), ml = document.createElement("p"); ml.className = "mirror-line"; ml.setAttribute("aria-live", "polite");
-    // 句読点のあとでだけ折り返す（スマホで言葉の途中が切れないように）
-    let ci = 0; line.split(/(?<=[、。？　])/).forEach(ph => { const b = document.createElement("b"); b.className = "ph";
-      [...ph].forEach(ch => { const s = document.createElement("span"); s.textContent = ch; s.style.animationDelay = (ci++ * 95) + "ms"; b.append(s); }); ml.append(b); });
-    // 破片がすべて飛び去って闇だけになってから、1秒の間を置いて一行が現れはじめる
-    const FALL_END = Math.max(...anims.map(a => a.effect.getComputedTiming().endTime)), LINE_AT = FALL_END + 1000;
-    setTimeout(()=>{ document.body.append(ml); sfx.bgmStart(); }, LINE_AT);   // 虚無に入り、メッセージが出始めたらコレクション画面のBGMを流す
-    // 闇から先に浮かび上がる「違和感の数字」「連鎖の枠」（動いているときはペンも）。見た目だけの写しを闇の上に置き、本物と同じ位置・中身に保つ
-    const risers = [];
-    const rise = () => {
-      const pair = (src, copyIds) => { if(!src) return;
-        const c = src.cloneNode(true); c.removeAttribute("id"); c.querySelectorAll("[id]").forEach(e => { e.dataset.rid = e.id; e.removeAttribute("id"); });
-        c.classList.add("riser"); document.body.append(c); risers.push({src, c, copyIds}); };
-      pair($("ikan"), ["iv"]); pair($("combo"), ["cbn", "cbx"]);
-      if(penActive()){ const g = document.createElement("div"); g.className = "riser pen-glow"; document.body.append(g); risers.push({src:$("pen"), c:g, glow:true}); }
-      const sync = () => { if(!risers.length || !risers[0].c.isConnected) return;
-        risers.forEach(({src, c, copyIds, glow}) => { const r = src.getBoundingClientRect();
-          if(glow){ c.style.left = (r.left + r.width/2) + "px"; c.style.top = (r.top + r.height/2) + "px"; return; }
-          Object.assign(c.style, {left:r.left + "px", top:r.top + "px", width:r.width + "px"});
-          if(c.className !== src.className + " riser") c.className = src.className + " riser";
-          copyIds.forEach(id => { const a = $(id), b = c.querySelector(`[data-rid="${id}"]`); if(a && b && b.textContent !== a.textContent) b.textContent = a.textContent; }); });
-        requestAnimationFrame(sync); };
-      sync();
-      risers.forEach(({c}) => c.animate([{opacity:0, filter:"blur(4px)"},{opacity:1, filter:"blur(0)"}], {duration:320, easing:"ease-out"}));
-    };
-    const lineEnd = LINE_AT + [...line].length * 95 + 2400, FADE = 950, STEP = 60;
-    setTimeout(()=>sfx.prepRewind(FADE / 1000), 1500);
-    setTimeout(()=>{
-      anims.forEach(a => a.cancel()); layer.remove();
-      // 違和感ポイントを、一行が消える直前にフェードイン。ここへ一行のオーブもタップのオーブも集まる
-      const spans = [...ml.querySelectorAll("span")], bonus = Math.round(SHATTER_PT / spans.length);
-      const vp = makeVoidPoints(); vp.show(); sfx.fly(1);
-      // 一行は一文字ずつ違和感の玉になり、違和感ポイントへ集まる（連鎖なし）
-      spans.forEach((sp, i) => setTimeout(()=>{
-        const r = sp.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2;
-        sp.animate([{opacity:1, filter:"blur(0)", transform:"scale(1)"},{opacity:0, filter:"blur(5px)", transform:"scale(1.6)"}], {duration:380, easing:"ease-out", fill:"forwards"});
-        vp.add(bonus, cx, cy, i % 5 === 0);
-      }, i * STEP));
-      // 一行が集まり切る頃に、虚無（違和感文字をタップ/なぞって集める）へ入る
-      setTimeout(()=>{
-        ml.remove();
-        enterVoid(abyss, vp, () => {
-          // 余韻終了：世界をフェードインで戻す（暗転解除の効果音は不要）
-          abyss.animate([{opacity:1},{opacity:0}], {duration:FADE, easing:"ease-in-out", fill:"forwards"});
-          voidEl.animate([{opacity:1},{opacity:0}], {duration:FADE, easing:"ease", fill:"forwards"});
-          shattering = false; document.documentElement.classList.remove("shattering"); nextCrackAt = Date.now() + 720000;
-          sfx.bgmStop();   // 元の世界に戻るのでBGMを止める
-          setTimeout(()=>{ if(!flood && !glowRemain && !shattering) startGlow(); }, 80);   // 虚無のあと、降る記憶/昇る想いから始める
-          // 集めた違和感を反映。暗転解除時に合計は表示しない（二重加算の誤解を避けるため、違和感ポイントは先に消す）
-          const total = vp.score, vr = vp.rect();
-          vp.el.remove();
-          if(total > 0){ addTotal(total);
-            if(penActive()){ const pr = $("pen").getBoundingClientRect(), fx = vr.left + vr.width/2, fy = vr.top + vr.height/2;
-              const o = document.createElement("span"); o.className = "orb big"; o.style.zIndex = 61; o.style.left = fx + "px"; o.style.top = fy + "px"; document.body.append(o);
-              o.animate([{transform:"translate(0,0) scale(.55)", opacity:0},{transform:"translate(0,-24px) scale(1.2)", opacity:1, offset:.25},{transform:`translate(${(pr.left + pr.width/2 - fx).toFixed(0)}px,${(pr.top + pr.height/2 - fy).toFixed(0)}px) scale(.5)`, opacity:.7}], {duration:760, easing:"cubic-bezier(.35,.1,.55,1)", fill:"forwards"}).onfinish = () => { o.remove(); pour(total); sfx.arrive(); };
-            } else { ikan += total; saveIkan(); updateIkan(true); updateCover(); } }
-          [0, 140, 280].forEach(d => setTimeout(()=>{ if(!flood) spawnWord(); }, d));
-          setTimeout(mend, FADE + 60);
-        });
-      }, spans.length * STEP + 850);
-    }, lineEnd);
-    const mend = () => { voidEl.remove(); abyss.remove(); risers.forEach(({c}) => c.remove()); risers.length = 0; };
-  }, 200);
-}
-// Keep arrivals separated in time and space, without flooding the field.
+// 割れる絵（ひび）・余韻の時（虚無）は、言葉の残響では出ない（湧き出しで止めてある）。本体は 2026-12-09 に撤去し、呼び出し口だけ残す
+const CRACK_TAPS = 8;
+function crackSVG(){ return ""; }
+function crackTap(w){}
+
 let nextNaturalSpawnAt = 0;
 let lastNaturalSpawn = null;
 let lastNaturalClusterAt = 0;
@@ -10619,42 +10147,8 @@ function orbsFromCollected(items, cx, cy, eclipse=false){
     requestAnimationFrame(step);
   });
 }
-// ---------- 共鳴：触れた言葉から、いちばん近い言葉へ光の線が伝わり、届いた言葉が鳴って違和感になる。届く範囲にある限り次々に続く ----------
-const RESO_REACH = 190, RESO_MAX = 10;
-function resonate(x, y, self){
-  track("reso", "共鳴");
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "reso-lines"); document.body.append(svg);
-  const pool = [...$("drift").querySelectorAll(".word:not(.got):not(.special):not(.crack):not(.vortex):not(.pull):not(.glow):not(.multi):not(.reso)")].filter(w => w !== self);
-  let px = x, py = y, step = 0;
-  const hop = () => {
-    // 今いる場所から、まだ鳴っていない言葉のうち、いちばん近いもの（届く範囲内）へ
-    let best = null, bd = 1e9;
-    pool.forEach(w => { if(!w.isConnected || w.classList.contains("got")) return; const r = w.getBoundingClientRect(), d = Math.hypot(r.left + r.width/2 - px, r.top + r.height/2 - py); if(d < bd){ bd = d; best = w; } });
-    if(!best || bd > RESO_REACH || step >= RESO_MAX){ svg.animate([{opacity:1},{opacity:0}], {duration:500, delay:200, fill:"forwards"}).onfinish = () => svg.remove(); return; }
-    const r = best.getBoundingClientRect(), nx = r.left + r.width/2, ny = r.top + r.height/2;
-    best.classList.add("got");
-    const ln = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    ln.setAttribute("x1", px); ln.setAttribute("y1", py); ln.setAttribute("x2", nx); ln.setAttribute("y2", ny); ln.setAttribute("pathLength", "1"); svg.append(ln);
-    ln.animate([{strokeDashoffset:1},{strokeDashoffset:0}], {duration:110, easing:"ease-out", fill:"forwards"});
-    sfx.reso(step);
-    const m = bumpCombo(), g = yieldNow() * m, word = best.dataset.word || best.textContent, w = best;
-    setTimeout(()=>{
-      // 届いた言葉は一度ふるえて光り、ほどけて玉になる
-      const f = w.cloneNode(true); f.classList.add("flying"); f.classList.remove("got"); f.style.left = r.left + "px"; f.style.top = r.top + "px"; f.style.animation = "none";
-      w.remove(); document.body.append(f);
-      f.animate([{transform:"scale(1)", opacity:1, boxShadow:"0 0 0 0 transparent"},{transform:"scale(1.18)", opacity:1, boxShadow:"0 0 18px 4px color-mix(in srgb,var(--reso) 70%,transparent)", offset:.35},{transform:"scale(1.3)", opacity:0}],
-        {duration:420, easing:"ease-out", fill:"forwards"}).onfinish = () => f.remove();
-      const isTime = w.dataset.taTime === "1", t = $(isTime ? "taTime" : "taScore").getBoundingClientRect(), o = document.createElement("span"); o.className = "orb"; taStyleRewardOrb(o,isTime,glowRemain>0);
-      o.style.left = nx + "px"; o.style.top = ny + "px"; document.body.append(o);
-      const dx = t.left + t.width/2 - nx, dy = t.top + t.height/2 - ny;
-      o.animate([{transform:"translate(0,0) scale(0)", opacity:0},{transform:"translate(0,-4px) scale(1.4)", opacity:1, offset:.2},{transform:`translate(${dx*.3}px,${dy*.3 - 30}px) scale(1.1)`, opacity:.95, offset:.5},{transform:`translate(${dx}px,${dy}px) scale(.45)`, opacity:.5}],
-        {duration:850, easing:"cubic-bezier(.45,0,.6,1)", fill:"forwards"}).onfinish = () => { o.remove(); taAward(isTime,isTime ? 1 : Math.max(1,m) * (taMemoryBoost()?2:1),false,taFeelingBoost(),false,null,true); addToDict(word); };
-    }, 90);
-    px = nx; py = ny; step++;
-    setTimeout(hop, 130);
-  };
-  setTimeout(hop, 60);
-}
+// 共鳴は、言葉の残響では出ない（湧き出しで止めてある）。本体は 2026-12-09 に撤去し、呼び出し口だけ残す
+function resonate(x, y, self){}
 // 集めた違和感を、数（最大8つ）の光の玉に分けて違和感（またはペン）へ飛ばす
 // ---------- 陽だまり（白）・月明かり（黒）：絵がほのかに光り、10秒のあいだ違和感が2倍 ----------
 const GLOW_MS = 10000;
@@ -11638,6 +11132,7 @@ function xLen(t){ return [...t.replace(/https?:\/\/\S+/g, "x".repeat(23))].reduc
 // 共有のお礼：1日1回、違和感 +20
 const SHARE_PT = 20;
 function shareThanks(){
+  return;   // 言葉の残響では「違和感」を貯めないので、共有のお礼（違和感 +20）は出さない（2026-12-09）
   const today = new Date().toDateString();
   if(store.get("ta-yura-shared", "") === today) return;
   store.set("ta-yura-shared", today);
@@ -11906,6 +11401,7 @@ function flash(cls, ms){ slip.classList.remove(cls); void slip.offsetWidth; slip
 
 let charging = false;
 function reveal(){
+  return;   // 言葉の残響では使わない（隠れた違和感の欄＝画面の左上から光の玉が飛ぶため。2026-12-09）
   if(storing || charging || flood || shattering) return;
   if(open) return storeAway();
   const d = curPiece(); if(!d) return;
@@ -13714,7 +13210,7 @@ function taNightReturn(){
      comboPaused=true;comboWindowMs=COMBO_MS;clearTimeout(bumpCombo.h);
      taStoryReset();comboRush(false);   // 新しい夜は第一章から（得点・連鎖はそのまま）。縁は第一章の色（消灯）に戻す
      // 第一章から曲を流す夜（第二夜・第六夜〜）は、夜の幕開けから曲を流す。前の夜の曲が消えきってから（3.2秒のフェードのあと）始める
-     if(taNightNumber>=5)nextBombAt=Math.min(nextBombAt,Date.now()+4000);   // 第五夜は始まってすぐから爆弾発言が出られる
+     if(taNightConf().bombEarly)nextBombAt=Math.min(nextBombAt,Date.now()+4000);   // 始まってすぐから爆弾発言が出られる夜（TA_NIGHTS の bombEarly）
      if(taMusicFromStart(taNightNumber)){const wait=Math.max(0,3400-(performance.now()-(taNightBonus.musicStopAt||0)));
       setTimeout(()=>{if(taRunning&&taMusicFromStart(taNightNumber)&&['idle','return'].includes(taNightBonus.phase)&&!taCenturyMusic.isActive()&&!taSilverMusic.isActive())taCenturyMusic.start();},wait);}
      taYuraSayLater('nightAgain',1800);
@@ -15043,7 +14539,7 @@ async function taBegin(prepareOnly=false){
     if(!taBegin.audioWarm){
       taBegin.audioWarm=true;
       await Promise.allSettled([
-        taPrepareAudio('../audio/The_Last_March_of_the_Masquerade.mp3')   // 第一夜の曲を先に温める
+        taPrepareAudio(taNightSongSrc(1))   // 第一夜の曲を先に温める
       ]);
     }
     // 読み込み画面の残り時間で、途中で初めて使う重い見た目を先に一度だけ用意しておく（初回のカクつき対策）
@@ -18119,16 +17615,8 @@ body>.ta-dual-clock.clock-persistent{position:fixed!important;z-index:24!importa
 // ランキング画面を閉じてプレイ画面に戻ったとき・アプリを離れたとき・音をオフにしたときは、すぐに止める。
 (()=>{
  const KEY='ta-yura-songs';
- const SONGS=[
-  {night:1,title:'The Last March of the Masquerade',nights:'第一夜',src:'../audio/The_Last_March_of_the_Masquerade.mp3'},
-  {night:2,title:'Beneath the Granite Sky',nights:'第二夜',src:'../audio/Beneath_the_Granite_Sky.mp3?v=20261121'},
-  {night:3,title:'Upon the Silent Threshold',nights:'第三夜',src:'../audio/Upon_the_Silent_Threshold.mp3?v=20261102'},
-  {night:4,title:'Requiem for the Iron Rose',nights:'第四夜',src:'../audio/Requiem_for_the_Iron_Rose.mp3'},
-  {night:5,title:'Where the Pendulum Rests',nights:'第五夜',src:'../audio/Where_the_Pendulum_Rests.mp3'},
-  {night:6,title:'Steel Waltz for the Lost',nights:'第六夜',src:'../audio/Steel_Waltz_for_the_Lost.mp3'},
-  {night:7,title:'Waltz for the Midnight Throne',nights:'第七夜',src:'../audio/Waltz_for_the_Midnight_Throne.mp3'},
-  {night:8,title:'Lament for a Forgotten King',nights:'第八夜',src:'../audio/Lament_for_a_Forgotten_King.mp3'}
- ];
+ // 曲の一覧は夜ごとの設定（TA_NIGHTS の song）から作る
+ const SONGS=Object.keys(TA_NIGHTS).map(Number).map(n=>({night:n,title:TA_NIGHTS[n].song.title,nights:'第'+TA_NIGHT_KANJI[n]+'夜',src:taNightSongSrc(n)}));
  const KANJI=['','一','二','三','四','五','六','七','八'];
  const VOLUME=.3,FADE_IN=700,FADE_OUT=450;
  const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v.filter(n=>Number.isInteger(n)):[];}catch(_){return [];}};
@@ -18560,12 +18048,13 @@ window.taV54Report=function(){const p=window.__taV54Perf;return {
 // 曲が Sora Vatum に替わったら（夜のボーナスから）光らない。曲が流れていない間は、0.5秒おきに様子を見るだけ。
 (()=>{
  const dec=enc=>{const T=[],S=[];let acc=0;for(let i=0;i<enc.length;i+=4){acc+=parseInt(enc.slice(i,i+3),36);T.push(acc/100);S.push(.55+.45*(+enc[i+3])/9);}return {T,S};};
- const SONGS={
-  6:{name:'Steel_Waltz_for_the_Lost',...dec("007901r101l101k201n009q101g001j10fw50ga101a404z902r201n901n903b2039901n201o202r501o501n401m701o601n303b901m401o401o3013301n001o601n701m101o2039801q001l102r301n401p301m901n301n403b901n901n903a201n4032801e101m301m901m901p305g001r201l103a101o001o104x201o504w906m701m104x503e1039404w301o304w101o901n904z901p301l601o101m201o201n301o301n701m801p401m101n901m603c501m101o702q901n901o301o601n701o301n402q201m401p201m901o101o3039901m901o901y901e101m301e901e0039201u201f901q501l201l001n10ee40ed309s301r109760812069901m401m401t206d201n001q601n901o101n404x101o501n903g001i901n304y101n303a101n303g1035301n203a201n806n801l4053101p406j401j2")},
-  7:{name:'Waltz_for_the_Midnight_Throne',...dec("006307m110u701e801e701e801e801e800s100m701e801e801e901e801e901e801e901e901e901e701e801e801e801e801e701e701e701e601d701f801e801e801e801e701e601e501d801f801e801e801e901e801e701d501f801e801e801e801e801e801e801e601e601e601e601e501e501e501e501d601f801e801e901e901e901e900o300q701d31b9901e900q400n801e901e900p100q901e101e801e701e700s100n401d701e601e801e301e601e401e501e101e501e301e601f101d601e601e601f301d700s100m501e601e301e701e701e701e901e600t000l801e701e601e801e801e701e701e701e701e601e601e601e501e501e301e501e401f501d501e700s000m801e601e900o000q601e600t100l30gp100r00fx11kx506w101e112y701e700q300o701e800s100m601e601e101e701f701d701e501e601e701e701e401e601e301f501d201e601f301d301e201e601f401d502q002x101c50b2201e001e101e001e002t101c001f201e001e201e201e002t102t101c001f001e102x001i001n1")},
-  8:{name:'Lament_for_a_Forgotten_King',...dec("18m901e701f901d901f801d901e901f701e701d901f701d901e801e801e701e601e701f701d701e701e501e701e601e601f501d701e601e801e801e901f702r701e901e901e901e701e901e901f601e601d901e601e901e601e801e701e601e601e601e601e601e601e701e701e701e501e801e601e806y701e501e701e801e601e701f601d801e701e701e801e601e501e601e601e501e501e701f601d601g701c601e601e701e701e601f701d701f601d7046801e501e601e601e801e701e501e701e501e601e701e501f501d701e601e501e501e601f501d601g801c701f501d701e701e701f701d601e601e701e702s901f901d801e801e801e801e701e601e501d701g501c601f601e601e501e601e601f601d701e701e701e701e701e801f701e901d801e801e801e9046801f801d801e901f601e701d601e701f501d601e501e701e701e601e501f601e601d801f601d701f701e901e601d901e701e901e701e906y518g801e501e601e801d801f601e501e701f601d601e701e501f601d701e701e601e801e801f701d601d901f801e601e901e701e601e701e701e601e702p501h801e501e601e601e701e501e501e601e701e501f601d701f701d601e801f501e801d801f501d801f801d801e701e701e701f501d701e701e601e601f7")}};
- let T=SONGS[8].T,S=SONGS[8].S,cur=null;
- const song=()=>{try{return SONGS[Math.min(TA_LAST_NIGHT,taNightNumber)]||null;}catch(_){return null;}};
+ // 打撃の時刻の一覧は曲のファイル名で引く。どの夜で光らせるかは夜ごとの設定（TA_NIGHTS の kick）
+ const BEATS={
+  Steel_Waltz_for_the_Lost:{name:'Steel_Waltz_for_the_Lost',...dec("007901r101l101k201n009q101g001j10fw50ga101a404z902r201n901n903b2039901n201o202r501o501n401m701o601n303b901m401o401o3013301n001o601n701m101o2039801q001l102r301n401p301m901n301n403b901n901n903a201n4032801e101m301m901m901p305g001r201l103a101o001o104x201o504w906m701m104x503e1039404w301o304w101o901n904z901p301l601o101m201o201n301o301n701m801p401m101n901m603c501m101o702q901n901o301o601n701o301n402q201m401p201m901o101o3039901m901o901y901e101m301e901e0039201u201f901q501l201l001n10ee40ed309s301r109760812069901m401m401t206d201n001q601n901o101n404x101o501n903g001i901n304y101n303a101n303g1035301n203a201n806n801l4053101p406j401j2")},
+  Waltz_for_the_Midnight_Throne:{name:'Waltz_for_the_Midnight_Throne',...dec("006307m110u701e801e701e801e801e800s100m701e801e801e901e801e901e801e901e901e901e701e801e801e801e801e701e701e701e601d701f801e801e801e801e701e601e501d801f801e801e801e901e801e701d501f801e801e801e801e801e801e801e601e601e601e601e501e501e501e501d601f801e801e901e901e901e900o300q701d31b9901e900q400n801e901e900p100q901e101e801e701e700s100n401d701e601e801e301e601e401e501e101e501e301e601f101d601e601e601f301d700s100m501e601e301e701e701e701e901e600t000l801e701e601e801e801e701e701e701e701e601e601e601e501e501e301e501e401f501d501e700s000m801e601e900o000q601e600t100l30gp100r00fx11kx506w101e112y701e700q300o701e800s100m601e601e101e701f701d701e501e601e701e701e401e601e301f501d201e601f301d301e201e601f401d502q002x101c50b2201e001e101e001e002t101c001f201e001e201e201e002t102t101c001f001e102x001i001n1")},
+  Lament_for_a_Forgotten_King:{name:'Lament_for_a_Forgotten_King',...dec("18m901e701f901d901f801d901e901f701e701d901f701d901e801e801e701e601e701f701d701e701e501e701e601e601f501d701e601e801e801e901f702r701e901e901e901e701e901e901f601e601d901e601e901e601e801e701e601e601e601e601e601e601e701e701e701e501e801e601e806y701e501e701e801e601e701f601d801e701e701e801e601e501e601e601e501e501e701f601d601g701c601e601e701e701e601f701d701f601d7046801e501e601e601e801e701e501e701e501e601e701e501f501d701e601e501e501e601f501d601g801c701f501d701e701e701f701d601e601e701e702s901f901d801e801e801e801e701e601e501d701g501c601f601e601e501e601e601f601d701e701e701e701e701e801f701e901d801e801e801e9046801f801d801e901f601e701d601e701f501d601e501e701e701e601e501f601e601d801f601d701f701e901e601d901e701e901e701e906y518g801e501e601e801d801f601e501e701f601d601e701e501f601d701e701e601e801e801f701d601d901f801e601e901e701e601e701e701e601e702p501h801e501e601e601e701e501e501e601e701e501f601d701f701d601e801f501e801d801f501d801f801d801e701e701e701f501d701e701e601e601f7")}};
+ let T=BEATS.Lament_for_a_Forgotten_King.T,S=BEATS.Lament_for_a_Forgotten_King.S,cur=null;
+ const song=()=>{try{const c=taNightConf();return c.kick?BEATS[taNightSongName()]||null:null;}catch(_){return null;}};
  const ATTACK=.03,TAU=.13,SPAN=.6;
  let el=null,raf=0,idx=0,lastT=-1,shown=0;
  const frameEl=()=>{if(el&&el.isConnected)return el;const host=document.querySelector('#viewMain>.hero');if(!host)return null;el=document.createElement('div');el.className='ta-kickframe';el.setAttribute('aria-hidden','true');host.appendChild(el);return el;};
@@ -18700,7 +18189,7 @@ const taEndRoll=(()=>{
   {s3.append(el('div','ta-er-r','原案'));const gn=el('div','ta-er-n','ユラ「思考実験の記録」');gn.append(el('div','ta-er-sub','note.com/whatif_lab'));s3.append(gn);}
   s3.append(el('div','ta-er-r','企画・制作'),el('div','ta-er-n','ユラ'));
   s3.append(el('div','ta-er-r','音楽'));const mn=el('div','ta-er-n','ユラ');mn.append(el('div','ta-er-sub','Google Gemini にて制作'));mn.style.marginBottom='14px';s3.append(mn);
-  for(const t of ['The Last March of the Masquerade','Beneath the Granite Sky','Upon the Silent Threshold','Requiem for the Iron Rose','Where the Pendulum Rests','Steel Waltz for the Lost','Waltz for the Midnight Throne','Lament for a Forgotten King','Sora Vatum','Where the Map Ends',"Winter's Gentle Close"])s3.append(el('div','ta-er-song',t));
+  for(const t of Object.keys(TA_NIGHTS).map(n=>TA_NIGHTS[n].song.title))s3.append(el('div','ta-er-song',t));
   {const sp=el('div');sp.style.height='26px';s3.append(sp);}
   s3.append(el('div','ta-er-r','背景画像'),el('div','ta-er-n','ユラ'));
   s3.append(el('div','ta-er-r','効果音'),el('div','ta-er-n','ユラ'));
@@ -19536,47 +19025,6 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
  window.taBossBgWarp=()=>{try{warp();}catch(_){}};
  // ボスの登場・退場を見張る（0.4秒ごと。重い処理はしない）
  let was=false;setInterval(()=>{const now=inBoss();if(now===was)return;was=now;root.classList.toggle('ta-boss-bg',now);if(now){reset();prepare();}else reset();},400);
-})();
-</script>
-<style id="ta-bg-cover-css">#viewMain>.hero>picture.ta-bg-picture.ta-bg-covered{visibility:hidden!important}
-/* 見えている背景は演出とは別の板にして、演出が出入りするたびに背景まで描き直さない（描き直しが追いつかず背景が黒く欠けるのを防ぐ） */
-#viewMain>.hero>picture.ta-bg-picture.ta-bg-layer{will-change:transform}</style>
-<script id="ta-bg-cover">
-// 負荷対策：連鎖で背景が切り替わると、前の背景は不透明のまま下に積み重なっていく（第八夜の猛攻では5〜8枚）。
-// 見えないのに描き直しのたびに全部描かれ、画像の展開分もGPUのメモリを使うため、演出が重なると背景のタイルが捨てられて黒く欠けていた。
-// いちばん上の「落ち着いた不透明な背景」と、そのすぐ下の1枚（上が消えたときに見える分）だけ残し、それより下は visibility:hidden にする。
-// クラス・インライン指定が変わったとき、薄れ始め・薄れ終わりのときに、描く前（マイクロタスク）で判定し直す。透明度・切り替えの時間には触れない。
-// 見えている背景（ta-bg-layer）は専用の板に載せ、演出の出入りで背景のタイルが描き直されないようにする。
-(function(){
- const hero=document.querySelector('#viewMain>.hero');if(!hero)return;
- const pics=[...hero.querySelectorAll(':scope>picture.ta-bg-picture')];if(pics.length<3)return;
- const CL='ta-bg-covered';let queued=false;
- const op=p=>+getComputedStyle(p).opacity||0;
- const settledOpaque=p=>{const cs=getComputedStyle(p);if(cs.opacity!=='1'||cs.display==='none'||cs.zIndex!=='auto')return false;
-  if(p.getAnimations().some(a=>a.playState!=='finished'&&a.playState!=='idle'))return false;   // 薄れ途中・切り替え途中は覆いに数えない
-  const im=p.querySelector('img');if(!im||!im.complete||!im.naturalWidth)return false;
-  // 背景の絵はどれも遊び場いっぱい（inset:0・object-fit:cover）。位置を読むと配置の計算を強いるので、大きさの変わる変形がないことだけ確かめる
-  const tf=cs.transform;return tf==='none'||/^matrix\(1, 0, 0, 1,/.test(tf);};
- function update(){queued=false;
-  let top=-1;for(let i=pics.length-1;i>=0;i--){if(settledOpaque(pics[i])){top=i;break;}}
-  let keep=top;if(top>0){for(let i=top-1;i>=0;i--){if(op(pics[i])>0){keep=i;break;}}}   // すぐ下で見えている1枚は残す
-  for(let i=0;i<pics.length;i++){const P=pics[i];const o=op(P);
-   // 覆われている／完全に透明で動いていない背景は描かない（透明でも重なり判定で余計な板ができるため）
-   const idle0=o===0&&!P.getAnimations().some(a=>a.playState!=='finished'&&a.playState!=='idle');
-   const hide=(top>0&&i<keep)||idle0;if(P.classList.contains(CL)!==hide)P.classList.toggle(CL,hide);
-   // 専用の板に載せるのは、いちばん上の落ち着いた背景だけ（下の1枚はその陰になって描き直されない）
-   const lay=i===top;if(P.classList.contains('ta-bg-layer')!==lay)P.classList.toggle('ta-bg-layer',lay);}
- }
- const q=()=>{if(!queued){queued=true;queueMicrotask(update);}};
- const mo=new MutationObserver(q);
- mo.observe(document.documentElement,{attributes:true,attributeFilter:['class','data-yura']});
- mo.observe(hero,{attributes:true,attributeFilter:['class','style']});
- pics.forEach(p=>{mo.observe(p,{attributes:true,attributeFilter:['class','style']});const im=p.querySelector('img');if(im)im.addEventListener('load',q);});
- const onT=e=>{if(e.target&&e.target.classList&&e.target.classList.contains('ta-bg-picture'))q();};
- ['transitionrun','transitionend','transitioncancel'].forEach(t=>hero.addEventListener(t,onT));
- window.addEventListener('resize',q);setInterval(q,1500);   // 念のための見直し（取りこぼしがあっても1.5秒で正す）
- q();
- window.taBgCoverCheck=()=>{update();return pics.map(p=>p.className.replace('ta-bg-picture b ','')+(p.classList.contains(CL)?'(隠)':'')+'@'+op(p).toFixed(2));};
 })();
 </script>
 <script id="ta-lowfx-js">
