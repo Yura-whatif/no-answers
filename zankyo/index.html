@@ -7743,17 +7743,18 @@ setInterval(()=>{try{const on=!taNightActive();taCenturyMusic.setLoop(on);taSilv
 // 300-chain music: fade out century over 4s, hold 1s silence, then start new track at full volume.
 const TA_CLIMAX_FADE=3500;    // 夜のボーナスに入ってから、前の曲がゆっくり消え、画面が真っ黒になるまで（ms）
 const TA_CLIMAX_SILENCE=2000; // そのあと、音も文字もない真っ黒な間（ms）
-const TA_CLIMAX_START=TA_CLIMAX_FADE+TA_CLIMAX_SILENCE;   // 「ここぞ」の曲の頭の一打（ボーナスの始まり）
+const TA_CLIMAX_PREROLL=760;  // 曲（Night_Bonus_Waltz）は小さな前振りから始まり、0.76秒後に大きな一打が来る
+const TA_CLIMAX_START=TA_CLIMAX_FADE+TA_CLIMAX_SILENCE+TA_CLIMAX_PREROLL;   // 曲の大きな一打（ボーナスの始まり）。曲そのものは2秒の無音のあと前振りから鳴る
 const TA_NIGHT_HANDOFF_MS=4500;   // 夜のボーナスの曲が終わる何ms前から次の夜へ移りはじめるか
-const TA_CLIMAX_FINAL=32000;  // 曲の頭から、曲が消え終わるまで（ms）。最後の一打（ドーン）は鳴らさず、28秒から4秒かけてフェードアウトする
+const TA_CLIMAX_FINAL=35900;  // 大きな一打から、曲が消え終わるまで（ms）。約15秒まで盛り上がり、そのあと20秒ほどかけて静かに消えていく（曲の終わりそのまま）
 const taSilverMusic=(()=>{
   let audio=null,active=false,pausedForTime=false,fadeTimer=0,fadeTicket=0,outroTimer=0;
   let transitionTimer=0,transitionGeneration=0,phase='idle',phaseStarted=0,phaseRemaining=0;
   const volume=.33;   // 曲の音量（以前.38）
   let heartbeatDuck=false;
   let silverEndedHold=false;
-  // 夜のボーナスの曲：「ここぞ」の曲（Lament for a Forgotten King の16〜48秒を切り出し、最後の一打を残響で締めたもの。約35秒）。くり返さない
-  function ensure(){if(!audio){audio=new Audio('../audio/Night_Bonus_Climax.mp3');audio.loop=false;audio.preload='auto';audio.volume=0;audio.addEventListener('ended',()=>{if(!audio.loop)silverEndedHold=true;});}return audio;}
+  // 夜のボーナスの曲：Waltz for the Midnight Throne の2:23.3から最後までを切り出したもの（約36.7秒、前の部分の余韻は切り落とし、0.06秒で入る）。くり返さない
+  function ensure(){if(!audio){audio=new Audio('../audio/Night_Bonus_Waltz.mp3');audio.loop=false;audio.preload='auto';audio.volume=0;audio.addEventListener('ended',()=>{if(!audio.loop)silverEndedHold=true;});}return audio;}
   function cancelTransition(){
     ++transitionGeneration;
     if(transitionTimer){clearTimeout(transitionTimer);transitionTimer=0;}
@@ -8058,9 +8059,9 @@ const TA_NIGHTS={
   6:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['sepia_ruins','neon_city','neon_storm','neon_storm'],
      song:{file:'Steel_Waltz_for_the_Lost.mp3',title:'Steel Waltz for the Lost'},musicFromOpen:false,kick:true,fireScene:null,blackChapter:null,bombEarly:true},
   7:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['neon_storm','white_light_study','above_clouds','night_study'],
-     song:{file:'Waltz_for_the_Midnight_Throne.mp3',title:'Waltz for the Midnight Throne'},musicFromOpen:true,kick:true,fireScene:null,blackChapter:3,bombEarly:true},
+     song:{file:'Lament_for_a_Forgotten_King.mp3',title:'Lament for a Forgotten King'},musicFromOpen:true,kick:true,fireScene:null,blackChapter:3,bombEarly:true},
   8:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['night_study','*','*','*'],
-     song:{file:'Lament_for_a_Forgotten_King.mp3',title:'Lament for a Forgotten King'},musicFromOpen:true,kick:true,fireScene:null,blackChapter:null,bombEarly:true}
+     song:{file:'Waltz_for_the_Midnight_Throne.mp3',title:'Waltz for the Midnight Throne'},musicFromOpen:true,kick:true,fireScene:null,blackChapter:null,bombEarly:true}
 };
 const TA_NIGHT_PLANS=TA_NIGHTS;   // 以前の名前（章立てを読む所はこちらの名前のまま）
 const TA_NIGHT_KANJI=['','一','二','三','四','五','六','七','八'];
@@ -12916,12 +12917,13 @@ function taNightStart(){
  // 入ってすぐ：曲が消えていくのに合わせて、景色を真っ黒にする（黒いユラの設定に関係なく）
  {const hero=document.querySelector('#viewMain>.hero');if(hero){const bo=document.createElement('div');bo.className='ta-night-blackout';bo.setAttribute('aria-hidden','true');
   hero.insertBefore(bo,document.getElementById('drift'));taNightBonus.blackout=bo;bo.animate([{opacity:0},{opacity:1}],{duration:TA_CLIMAX_FADE,easing:'ease-in-out',fill:'forwards'});}}
- // 夜のボーナスは「ここぞ」の曲に合わせて進む（長さは曲で決まる）：
- //  0〜3.5秒                前の曲がゆっくり消え、景色が真っ黒に。そこから2秒、音も文字もない間
- //  TA_CLIMAX_START（5.5秒） 曲の頭の一打。「この夜の物語」が浮かび、この夜の章の題が奥を流れはじめる（約14秒で流れ終わる）
- //  ＋15秒                   この夜にいちばん多く消した言霊の作品が、題名から一行ずつ浮かぶ
- //  ＋24秒                   特別な言霊「ユラ　思考実験の記録」が現れる（最後の一打までに拾える）
- //  ＋32秒                   最後の一打。「そして、また夜がくる」が浮かび、残っている言霊は消え、幕が下りる → 夜明けへ
+ // 夜のボーナスは曲（Night_Bonus_Waltz）に合わせて進む（長さは曲で決まる）：
+ //  0〜3.5秒                  前の曲がゆっくり消え、景色が真っ黒に。そこから2秒、音も文字もない間（青い言霊はこの間から）
+ //  5.5秒                     曲が小さな前振りから鳴りはじめる
+ //  TA_CLIMAX_START（6.26秒） 曲の大きな一打。「この夜の物語」が浮かぶ
+ //  ＋11.8秒                  この夜にいちばん多く拾った言霊の物語が、題名から一行ずつ浮かぶ（曲はこの頃から静かな終わりへ）
+ //  ＋24秒                    特別な言霊「ユラ　思考実験の記録」が現れる
+ //  ＋31.4秒                  幕が下りはじめ、曲が消え終わる＋35.9秒には次の夜の景色が出きっている
  taNightLater(taNightOpening,TA_CLIMAX_START);
  taNightLater(taNightShowWork,TA_CLIMAX_START+TA_NIGHT_WORK_AT);   // 曲の頭から11.8秒：この夜の作品（題名から一行ずつ）
  taNightLater(()=>{if(taNightBonus.phase==='collect')taNightSpawnFinalBlue();},TA_CLIMAX_START+24000);
