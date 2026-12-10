@@ -141,7 +141,7 @@
 ## 夜ごとの設定（2026-12-09 に `TA_NIGHTS` の表へまとめた）
 - 夜ごとに違うことは、すべて `zankyo/index.html` の `const TA_NIGHTS={...}`（章立ての近く）に書く。ほかの所はこの表を読むだけ（`taNightConf(n)`／`taNightSongSrc(n)`／`taNightSongName(n)`）。
 - 章の数え方：scenes などの4つは［開幕（題の出ない序の章）, 第一章, 第二章, 第三章］。画面の「第〇章」と同じ数え方。
-- 項目：steps / level / eq / scenes ／ song（file・v・title。曲・音楽室・エンドロールの曲名はここから） ／ musicFromOpen（true＝開幕から曲、false＝第一章から） ／ kick（バスドラムで枠を光らせる。打撃の時刻は ta-kick-frame の BEATS を曲のファイル名で引く） ／ fireScene（その景色の間だけ枠が赤く揺らめく） ／ blackChapter（その章へ入るとき黒を挟んで景色を替える。taScene.showBlack） ／ bombEarly（夜の始まってすぐから爆弾発言）。
+- 項目：steps / level / eq / scenes ／ song（file・v・title。曲・音楽室・エンドロールの曲名はここから） ／ musicFromOpen（true＝開幕から曲、false＝第一章から） ／ kick（バスドラムで枠を光らせる。打撃の時刻は ta-kick-frame の BEATS を曲のファイル名で引く） ／ fireScene（その景色の間だけ枠が赤く揺らめく） ／ blackChapter（その章へ入るとき黒を挟んで景色を替える。taScene.showBlack） ／ bombEarly（夜の始まってすぐから爆弾発言） ／ bonusSong（夜のボーナスの曲 file と盛り上がりの秒 hit） ／ bossAtMusic（第八夜のボスが現れる曲の秒）。
 
 | 夜 | 曲 | 曲の始まり | 景色（開幕→第一章→第二章→第三章） | 演出 |
 |---|---|---|---|---|
@@ -151,8 +151,8 @@
 | 四 | Requiem for the Iron Rose | 開幕 | 夜明けの廃墟の書斎→草原→草原→青空の街 | |
 | 五 | Where the Pendulum Rests | 第一章 | 青空の街→夜の街→燃える街→セピアの廃墟 | 燃える街で炎上の枠／爆弾発言が早い |
 | 六 | Steel Waltz for the Lost | 第一章 | セピアの廃墟→ネオンの街→ネオンの嵐→ネオンの嵐 | バスドラムの枠／爆弾発言が早い |
-| 七 | Waltz for the Midnight Throne | 開幕 | ネオンの嵐→白い光の書斎→雲の上→夜の書斎 | 第三章は黒を挟む／バスドラムの枠／爆弾発言が早い |
-| 八 | Lament for a Forgotten King | 開幕 | 夜の書斎→以降ランダム | バスドラムの枠／爆弾発言が早い／ボス |
+| 七 | Lament for a Forgotten King | 開幕 | ネオンの嵐→白い光の書斎→雲の上→夜の書斎 | 第三章は黒を挟む／バスドラムの枠／爆弾発言が早い |
+| 八 | Waltz for the Midnight Throne | 開幕 | 夜の書斎→以降ランダム | バスドラムの枠／爆弾発言が早い／ボス |
 
 - 第二夜の章の長さは [175,210,225,300]（合計910は据え置き）。
 - 前の夜のボーナスから移ったとき、開幕から流す夜はボーナス曲が消えて約3.4秒後から曲を流す。
@@ -166,3 +166,16 @@
 - 出ない特殊言霊の本体：割れる絵（ひび・虚無）と共鳴（湧き出しで false にしてあった）。呼び出し口（crackTap・crackSVG・resonate・CRACK_TAPS）だけ空で残す。渦・逆さの言葉などは他の演出と部品を共有しているので残してある。
 - 使われていないもの：金の枠（ta-word-300）のCSS、ta-thunder-fast-orb のCSS、使われていない @keyframes 7つ、TA_STORY_STEPS / TA_STORY_LEVEL / TA_MUSIC_FROM_START_NIGHT / taIsNight1 / taIsNight2。
 - 確認方法：撤去前後で、タイトル・DEMO・全夜の各章・ボス・Time Over の画面を撮り比べ（言霊を隠して背景だけ）、ボスの雷（毎回違う）以外は同じ。
+- Lament for a Forgotten King は元の音のまま（2026-12-09に重低音・ハイハットを強めた版を試したが元に戻した。URLは版なし＝元の曲）。
+- 第七夜と第八夜の曲を入れ替えた（2026-12-09）：第七夜 Lament for a Forgotten King／第八夜 Waltz for the Midnight Throne（どちらも開幕から・バスドラムの枠あり）。
+- 夜のボーナスの物語（2026-12-09）：題名は一打から9.5秒（TA_NIGHT_WORK_AT）、本文は題名の2.2秒後から2.8秒おきに、2.4秒かけて一行ずつ浮かぶ（TA_NIGHT_LINE_AT / LINE_GAP / LINE_FADE）。幕の下りる時刻（一打から31.4秒）は同じ。
+- 第八夜のボス：曲（Waltz for the Midnight Throne）の16秒、静かな前奏から一気に盛り上がる所で姿を現す（TA_NIGHTS[8].bossAtMusic。現れる演出1.5秒の分だけ先に呼ぶ）。曲が流れていないときは始まってから20秒。
+
+## 夜のボーナスの助走（2026-12-10）
+- 最後の章を読み終えても、すぐには暗転しない（taStoryAdd で taStory.lead=true。頁はそれ以上数えない）。今の曲を1.5秒で消し（TA_NIGHT_LEAD_FADE）、ボーナスの曲（TA_NIGHTS の bonusSong：第一〜六夜は Waltz for the Midnight Throne、第七夜は Lament for a Forgotten King を頭からかけ直す）を頭から流す。言霊はふつうに出て拾える。
+- 曲の11秒（TA_NIGHT_BLACK_AT）で段階800にして夜のボーナスへ（taNightLeadTick → taStoryApply → taNightStart）。暗転3.5秒、曲の16.07秒（bonusSong.hit。Waltz・Lament とも静かな前奏から一気に盛り上がる所）で「この夜の物語」。以降は一打からの時刻で今までどおり（物語の題名＋9.5秒、本文＋11.7/14.5/17.3秒、特別な言霊＋24秒、曲を＋30秒から5.9秒で消す、幕＋31.4秒、曲が消え終わる＋35.9秒）。
+- 曲の時は taSilverMusic.clock()（鳴っていれば audio.currentTime、音を切っている・止まっているときは遊びの進みで数える。一時停止・時止め・画面を離れている間は止まる）。
+- 助走中は条件を満たしたことを見せない：右下の月は直前の満ち方（最大0.95）で止め（taStory.leadProg）、「この夜の物語」が出たときに満月にする（taNightOpening で taMoon.update(true)）。
+- 助走中もタイムオーバーあり。そのときは夜を越えていない扱い（段階はまだ最終章のまま）。
+- 第八夜は夜のボーナスがない（ボス）ので助走もない。
+- 切り出した `audio/Night_Bonus_Waltz.mp3`・旧 `Night_Bonus_Climax.mp3` は今は使っていない（audio/ に残してある）。
