@@ -7741,10 +7741,12 @@ const taCenturyMusic=(()=>{
 // 夜のボーナス中は、流れている曲が終わってもくり返さない（ボーナス以外では従来どおりくり返す）
 setInterval(()=>{try{const on=!taNightActive();taCenturyMusic.setLoop(on);taSilverMusic.setLoop(on);}catch(_){}},300);
 // 夜のボーナスの曲（2026-12-10 助走つきに）：
-//  条件を満たしたら、今の曲を1.5秒で消し、ボーナスの曲（TA_NIGHTS の bonusSong。第一〜六夜は Waltz、第七夜は Lament）を頭から流す。
+//  条件を満たしたら、今の曲を3秒でゆるやかに消し、2秒の無音のあと、ボーナスの曲（TA_NIGHTS の bonusSong。第一〜六夜は Waltz、第七夜は Lament）を頭から流す。
 //  曲の11秒で暗転を始め（3.5秒で真っ黒）、曲の16.07秒の盛り上がりで「この夜の物語」。一打から30秒で5.9秒かけて曲を消す
 const TA_CLIMAX_FADE=3500;        // 暗転にかける時間（ms）
-const TA_NIGHT_LEAD_FADE=1500;    // 助走：前の曲を消す時間（ms）
+const TA_NIGHT_LEAD_FADE=3000;    // 助走：前の曲をゆるやかに消す時間（ms）
+const TA_NIGHT_LEAD_SILENCE=2000; // 助走：前の曲が消えてから、ボーナスの曲が始まるまでの無音（ms）
+const TA_NIGHT_LEAD_FADEIN=2500;  // 助走：ボーナスの曲をゆるやかに立ち上げる時間（ms。曲の時はフェードと関係なく頭から数える）
 const TA_NIGHT_BLACK_AT=11.0;     // 助走：ボーナスの曲のこの秒で暗転を始め、夜のボーナスに入る
 const TA_NIGHT_HANDOFF_MS=4500;   // 曲が消え終わる何ms前から次の夜へ移りはじめるか
 const TA_CLIMAX_FINAL=35900;      // 曲の盛り上がり（一打）から、曲が消え終わるまで（ms）
@@ -7791,8 +7793,8 @@ const taSilverMusic=(()=>{
     try{taCenturyMusic.stop(true);}catch(_){}
     phase='playing';vt=0;vLast=performance.now();outFaded=false;
     document.documentElement.classList.add('ta-silver-music-started');
-    const a=ensure();try{a.currentTime=0;}catch(_){}a.volume=heartbeatDuck?volume*.28:volume;
-    play();
+    const a=ensure();try{a.currentTime=0;}catch(_){}a.volume=0;
+    play();fadeTo(heartbeatDuck?volume*.28:volume,TA_NIGHT_LEAD_FADEIN);   // ゆるやかに立ち上げる
   }
   // 助走：今の曲を消し、ボーナスの曲を頭から
   function lead(file){
@@ -7800,7 +7802,7 @@ const taSilverMusic=(()=>{
     active=true;heartbeatDuck=false;pausedForTime=!!flood;phase='lead';vt=0;
     cancelFade();const a=ensure(file||taBonusSong().file);a.pause();
     let fading=false;try{fading=taCenturyMusic.isActive();if(fading)taCenturyMusic.fadeTo(0,TA_NIGHT_LEAD_FADE);}catch(_){}
-    clearTimeout(leadTimer);leadTimer=setTimeout(begin,fading?TA_NIGHT_LEAD_FADE:0);
+    clearTimeout(leadTimer);leadTimer=setTimeout(begin,fading?TA_NIGHT_LEAD_FADE+TA_NIGHT_LEAD_SILENCE:TA_NIGHT_LEAD_SILENCE);   // 前の曲を消しきって、2秒の無音のあとに頭から
   }
   function start(){lead();}   // 以前の呼び出し口（夜のボーナス中に曲を戻すときなど）
   // 曲の今の秒。音を切っているときや止まっているときは、遊びの進み（一時停止・時止め・画面を離れている間は数えない）で数える
@@ -9055,7 +9057,7 @@ function endFlood(){
   const TA_RELEASE_ORIGINAL_STAGGER_MS = 55;
   const TA_RELEASE_BASE_DELAY_MS = 380;
   pend.forEach(({x, y, taTime, taPoints}, i) => {
-    const cx = fr.left + x, cy = fr.top + y;
+    const [cx, cy] = taClampFx(fr.left + x, fr.top + y);   // 枠の外の言霊からも、玉は枠の内側から飛ぶ
     const shouldDraw = flightKeepRate === 1 ||
       Math.floor((i + 1) * visibleCount / flightCount) > Math.floor(i * visibleCount / flightCount);
     // Award timing is intentionally unchanged, even when visual arrival is earlier.
@@ -10071,9 +10073,11 @@ function pullAll(x, y, self, eclipse=false, eclipseElement=null){
     const Rn = R * ease(Math.min(1, (performance.now() - t0) / GROW));   // 広がりつつある輪の半径
     // 範囲内の言葉を近い順に。スマホでは一度の見張りで二つまで拾い、二つめは少し遅らせて吸い込む（見張りの回数＝位置を測る回数を半分にする）
     const hits = [];
+    const vis = document.querySelector('#viewMain>.hero')?.getBoundingClientRect();   // まだ枠の外（見えない所）にいる言霊は吸い込まない（枠の外から飛んでくるように見えるため）
     field.querySelectorAll(".word").forEach(w => { if(w === self || w.matches(skip) || w.classList.contains('ta-thunder-launch-visual')) return;
       // 言葉の四角のうち、渦の中心にいちばん近い点までの距離（＝少しでも輪にかかれば吸い込む）
       const r = w.getBoundingClientRect(), qx = Math.max(r.left, Math.min(x, r.right)), qy = Math.max(r.top, Math.min(y, r.bottom)), d = Math.hypot(qx - x, qy - y);
+      if(vis && vis.width > 40){ const mx = r.left + r.width/2, my = r.top + r.height/2; if(mx < vis.left + 4 || mx > vis.right - 4 || my < vis.top + 4 || my > vis.bottom - 4) return; }
       if(d <= Rn) hits.push([d, w, r]); });
     hits.sort((a, b) => a[0] - b[0]);
     const best = hits.length ? hits[0][1] : null;
@@ -10116,6 +10120,15 @@ function pullAll(x, y, self, eclipse=false, eclipseElement=null){
     ring.animate([{transform:"translate(-50%,-50%) scale(1)", opacity:1},{transform:"translate(-50%,-50%) scale(.06)", opacity:0}], {duration:eclipse?90:360, easing:"ease-in", fill:"forwards"}).onfinish = () => ring.remove();
     if(!pending) finish();
   }, duration);
+}
+// 光の玉の飛び立つ位置を、採集エリアの内側（縁から12px）に収める。言霊は端から漂ってくるので、
+// まだ枠の外（見えない所）にいる言霊を技で拾うと、玉が枠の外から飛んでくるように見えていた（2026-12-10）
+let taFxClampRect=null,taFxClampAt=-1;
+function taClampFx(x,y){
+  const now=performance.now();
+  if(!taFxClampRect||now-taFxClampAt>100){const h=document.querySelector('#viewMain>.hero');taFxClampRect=h?h.getBoundingClientRect():null;taFxClampAt=now;}
+  const r=taFxClampRect;if(!r||r.width<40||r.height<40)return [x,y];
+  return [Math.min(Math.max(x,r.left+12),r.right-12),Math.min(Math.max(y,r.top+12),r.bottom-12)];
 }
 // タイムアタック専用：引き寄せの吸引演出は元のまま、回収した文字ごとに着地点を振り分ける。
 // 引き寄せ・蝕：吸収演出と連鎖計算は従来どおり、報酬の飛行だけ集約する。
@@ -12955,20 +12968,18 @@ function taNightStart(){
  // 曲が消え終わる約5秒前から次の夜へ移りはじめ、曲が途切れる頃には次の景色が出きっている
  taNightBonus.musicEndAt=performance.now()+S+TA_CLIMAX_FINAL;
  taNightLater(taNightFinale,S+TA_CLIMAX_FINAL-TA_NIGHT_HANDOFF_MS);
- // 夜のボーナスに持ち越した普通の言霊（金属・爆弾発言も）は、ボーナス中は拾えないので、画面が黒くなりきったところで一緒に静かに消す。
- // 黒くなる演出がない場合も、4秒たったら消す
- const serial=taNightBonus.serial,born=performance.now();
+ // 夜のボーナスに持ち越した普通の言霊（金属・爆弾発言も）は、ボーナス中は拾えないので、暗転と一緒にその場で闇へ溶かす
+ // （以前は黒くなりきるまで拾えないまま漂っていた。2026-12-10）。暗転の途中で湧いた言霊も、同じように溶かす
+ const serial=taNightBonus.serial;
  const sweepLeft=()=>{
   if(serial!==taNightBonus.serial||!taNightActive())return;
-  let black=false;try{const v=document.querySelector('#viewMain>.hero>.ta-stage9-void'),bo=taNightBonus.blackout;black=(!!v&&+getComputedStyle(v).opacity>=.97)||(!!bo&&+getComputedStyle(bo).opacity>=.97);}catch(_){}
-  if(!black&&performance.now()-born<4000){taNightLater(sweepLeft,200);return;}
   document.querySelectorAll('#drift .word:not(.ta-night-word):not(.got):not(.flying)').forEach(w=>{
    w.classList.add('got');w.style.pointerEvents='none';
-   const a=w.animate([{opacity:+getComputedStyle(w).opacity||1,filter:'blur(0)'},{opacity:0,filter:'blur(3px)'}],{duration:600,easing:'ease-out',fill:'forwards'});
+   const a=w.animate([{opacity:+getComputedStyle(w).opacity||1,filter:'blur(0)'},{opacity:0,filter:'blur(4px)'}],{duration:1600,easing:'ease-in',fill:'forwards'});
    a.onfinish=()=>w.remove();
   });
  };
- taNightLater(sweepLeft,300);
+ sweepLeft();taNightLater(sweepLeft,1200);taNightLater(sweepLeft,TA_CLIMAX_FADE);
 }
 function taNightScheduleBlue(){
  // 700+ words' ordinary drift/expiration are reused, not a second animation mode.
@@ -15830,7 +15841,7 @@ const __ta100Start=window.__ta100Profile.start();try {
   const bossLite=taMobileFx&&typeof taBoss!=='undefined'&&!!taBoss;
   // スマホでは、ふだんも少し間引く（10回に5回・同時に32個まで）。得点と時間の入り方は同じ
   if((n%10)>=(bossLite?3:taMobileFx?5:6) || taCrossFlightActive+2>(bossLite?24:taMobileFx?32:TA_CROSS_MAX_ACTIVE_ORBS))return;
-  const wr=position?null:w.getBoundingClientRect(),sx=position?position.x:wr.left+wr.width/2,sy=position?position.y:wr.top+wr.height/2;
+  const wr=position?null:w.getBoundingClientRect(),[sx,sy]=taClampFx(position?position.x:wr.left+wr.width/2,position?position.y:wr.top+wr.height/2);   // 枠の外の言霊からも、玉は枠の内側から飛ぶ
   const targets=taCrossTargets();
   for(let i=0;i<2;i++){
    const isTime=i===1,target=targets[i];if(!target)continue;
