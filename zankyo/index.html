@@ -3162,7 +3162,7 @@ header>.brand.ta-face-header::before{background-position:center,-118px center!im
   <header>
     <div class="brand ta-face-header" aria-hidden="true"></div>
     <div class="hdr-r">
-      <button type="button" class="libbtn" id="taPauseBtn" aria-label="一時停止" title="一時停止" hidden>
+      <button type="button" class="libbtn" id="taPauseBtn" aria-label="一時停止・終了" title="一時停止・終了" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true" class="ta-pause-icon"><path d="M9 6.5v11M15 6.5v11"/></svg>
       </button>
       <button type="button" class="libbtn" id="taPlay" aria-label="タイムアタックを開始" title="タイムアタックを開始">
@@ -8522,7 +8522,7 @@ function bumpCombo(){
   }
   // 90を超えたら、100に近づくほど光を強く速く
   const r = combo % 100;
-  if(r > 90){ el.style.setProperty("--heat", ((r - 90) / 10).toFixed(2)); el.classList.add("heat"); }
+  if(r > 90 && !(typeof taNightActive==="function" && taNightActive())){ el.style.setProperty("--heat", ((r - 90) / 10).toFixed(2)); el.classList.add("heat"); }   // 夜のボーナス中は100連の手前でも光らせない（変に目立つので）
   else { el.classList.remove("heat"); el.style.removeProperty("--heat"); }
   if(combo >= COMBO_STEP_FROM && combo % 10 === 0) comboStepBonus(combo);
   return m;
@@ -9062,7 +9062,7 @@ function endFlood(){
       Math.floor((i + 1) * visibleCount / flightCount) > Math.floor(i * visibleCount / flightCount);
     // Award timing is intentionally unchanged, even when visual arrival is earlier.
     const arrivalDelay = TA_RELEASE_BASE_DELAY_MS + i * TA_RELEASE_ORIGINAL_STAGGER_MS + TA_RELEASE_ORIGINAL_FLIGHT_MS;
-    const boostedAtRelease = glowRemain > 0;
+    const boostedAtRelease = glowRemain > 0, memAtRelease = taMemoryBoost(), feelAtRelease = taFeelingBoost();
     const award = () => {
       if(awardSession !== taFinishToken || !taRunning)return;
       if(i % 4 === 0)sfx.arrive();
@@ -9077,7 +9077,7 @@ function endFlood(){
     setTimeout(()=>{
       if(awardSession !== taFinishToken || !taRunning)return;
       const o = document.createElement("span"); o.className = "orb";
-      taStyleRewardOrb(o,taTime,boostedAtRelease);
+      taStyleRewardOrb(o,taTime,taTime ? feelAtRelease : memAtRelease);   // 光るのは効いている方の玉だけ
       o.style.left = cx + "px"; o.style.top = cy + "px";
       o.style.pointerEvents = 'none';
       document.body.append(o);
@@ -9779,7 +9779,7 @@ const __ta100Start=window.__ta100Profile.start();try {
     if(!flood || Date.now() - (sfx.lastFly || 0) > 260){ sfx.lastFly = Date.now(); sfx.fly(flood ? .62 : .9); }
     // If a nearby orb with the same destination launched within 100ms,
     // keep its flight visual and schedule this word's award independently.
-    const orbBoosted=glowRemain>0 || fireScore;
+    const orbBoosted=taTime ? taFeelingBoost() : (taMemoryBoost() || fireScore);   // 光るのは効いている方の玉だけ（降る記憶＝得点の玉、昇る想い＝時間の玉）
     if(taFindMergedRewardFlight(cx,cy,taTime,orbBoosted)){
       setTimeout(arrive,(flood?620:900));
       return;
@@ -10148,7 +10148,7 @@ function orbsFromCollected(items, cx, cy, eclipse=false){
   sfx.fly(.9);
   batches.forEach(({isTime,value},i)=>{
     const o=document.createElement('span');o.className='orb ta-aggregated-reward'+(eclipse?' ta-eclipse-aggregated-reward':'');
-    const moonBoost=taMemoryBoost() || taFeelingBoost();
+    const moonBoost=isTime ? taFeelingBoost() : taMemoryBoost();   // 光るのは効いている方の玉だけ
     taStyleRewardOrb(o,isTime,moonBoost);
     document.body.append(o);o.style.left='0px';o.style.top='0px';   // 位置は transform で動かす（left/top を毎コマ書くと、そのたびに配置計算が走る）
     const ang=(i/batches.length)*Math.PI*2-Math.PI/2;
@@ -10621,7 +10621,7 @@ function vortexRelease(){
   for(let i=0;i<k;i++){
     const share = base + (rest-- > 0 ? 1 : 0);
     setTimeout(()=>{
-      const o = document.createElement("span"); o.className = "orb"; taStyleRewardOrb(o,false,glowRemain>0); document.body.append(o);
+      const o = document.createElement("span"); o.className = "orb"; taStyleRewardOrb(o,false,taMemoryBoost()); document.body.append(o);
       const ang = (i / k) * Math.PI * 2 + Math.random()*.6, spread = 26 + Math.random()*18;
       const ox = cx + Math.cos(ang) * spread, oy = cy + Math.sin(ang) * spread, dur = 900 + Math.random()*250, t0 = performance.now();
       const step = now => {
@@ -12932,7 +12932,8 @@ function taNightStart(){
  // 曲の盛り上がり（一打）までの残り。ここからすべての演出を数える
  const S=Math.max(TA_CLIMAX_FADE,Math.round((taBonusSong().hit-songT)*1000));
  taNightBonus.hitMs=S;
- taNightClear();taNightBonus.phase='intro';taNightBonus.born=performance.now();taNightBonus.spawned=0;taNightBonus.silverPicked=0;taNightBonus.unlockAtStart=!!window.taStars?.hasAward?.('orbs4');
+ taNightClear();
+ try{const cb=document.getElementById('combo');cb.classList.remove('heat');cb.style.removeProperty('--heat');}catch(_){}   // 100連の手前の光は、夜のボーナスでは出さないtaNightBonus.phase='intro';taNightBonus.born=performance.now();taNightBonus.spawned=0;taNightBonus.silverPicked=0;taNightBonus.unlockAtStart=!!window.taStars?.hasAward?.('orbs4');
  document.documentElement.classList.add('ta-night-bonus');
  taYuraSayLater('nightBonus',S+3600);   // 暗転と「この夜の物語」のあとで
  clearTimeout(bumpCombo.h);taCancelFloodResume();comboPaused=true;
@@ -15571,7 +15572,7 @@ if(w.classList.contains('ta-metal')){const fl=type==='fire'?taMastery.level('fir
    return;
   }
   taIceVisualActive++;
-  const orb=document.createElement('span');orb.className='ta-ice-time-orb';if(glowRemain>0)orb.classList.add('ta-reward-boost');
+  const orb=document.createElement('span');orb.className='ta-ice-time-orb';if(taFeelingBoost())orb.classList.add('ta-reward-boost');   // 時間の玉は昇る想いのときだけ光る
   document.body.append(orb);orb.style.opacity='0';orb.style.left='0px';orb.style.top='0px';   // 位置は transform で動かす（毎コマの配置計算を避ける）
   const ang=Math.random()*Math.PI*2,spread=26+Math.random()*18;
   const ox=sx+Math.cos(ang)*spread,oy=sy+Math.sin(ang)*spread;
@@ -18337,6 +18338,10 @@ window.taEndRoll=taEndRoll;
 .ta-pause-t{font-size:22px;letter-spacing:.5em;padding-left:.5em;text-shadow:0 0 14px rgba(190,200,255,.45)}
 .ta-pause-b{min-width:168px;padding:13px 26px;border:1px solid rgba(231,196,154,.6);border-radius:999px;background:rgba(20,16,10,.55);color:#f3e3c6;font:16px/1 var(--mincho);letter-spacing:.3em;padding-left:calc(26px + .3em);cursor:pointer}
 .ta-pause-b:active{background:rgba(231,196,154,.18)}
+.ta-pause-bs{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ta-pause-b.ta-pause-exit{border-color:rgba(231,196,154,.32);background:rgba(10,8,6,.4);color:rgba(243,227,198,.78)}
+/* 終了は一時停止の中へまとめた：プレイ中は右上の×（終了）ボタンを出さない */
+#taPlay.ta-is-running{display:none!important}
 .ta-pause-n{font-size:11px;letter-spacing:.2em;color:rgba(225,218,202,.55)}
 </style>
 <script id="ta-pause">
@@ -18364,9 +18369,9 @@ window.taEndRoll=taEndRoll;
   try{typeof taHeartbeatStop==='function'&&taHeartbeatStop();}catch(_){}
   try{window.taThunderPauseAudio&&taThunderPauseAudio(true);}catch(_){}   // 黄玉の雷の音も止める
   veil=document.createElement('div');veil.className='ta-pause';veil.setAttribute('role','dialog');veil.setAttribute('aria-label','一時停止中');
-  veil.innerHTML='<div class="ta-pause-t">一時停止</div><button type="button" class="ta-pause-b">再開</button><div class="ta-pause-n">タップで再開</div>';
+  veil.innerHTML='<div class="ta-pause-t">一時停止</div><div class="ta-pause-bs"><button type="button" class="ta-pause-b">再開</button><button type="button" class="ta-pause-b ta-pause-exit">終了</button></div><div class="ta-pause-n">タップで再開</div>';
   veil.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();});
-  veil.addEventListener('click',e=>{e.stopPropagation();resume();});
+  veil.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('.ta-pause-exit')){exitGame();return;}resume();});
   document.body.append(veil);requestAnimationFrame(()=>veil&&veil.classList.add('on'));
   return true;
  }
@@ -18384,12 +18389,32 @@ window.taEndRoll=taEndRoll;
     if(taStoryLevel()>=800)taSilverMusic.start();else if(taStoryLevel()>=100||taMusicFromStart(taNightNumber))taCenturyMusic.start();}
   }catch(_){}
  }
- btn.addEventListener('click',e=>{e.stopPropagation();pause();});
+ // 終了：一時停止を解いてから、以前の×ボタンと同じ終わり方をする
+ function exitGame(){
+  closeAsk();
+  if(taPaused)resume();
+  try{if(typeof flood!=='undefined'&&flood&&typeof endFlood==='function')endFlood();}catch(e){console.warn('Time-stop cleanup',e);}
+  if(typeof taRunning!=='undefined'&&(taRunning||taStarting))taFinish(true);
+ }
+ // 時止め・夜のボーナス・ボス撃破後など、止められない間にボタンを押したとき：時間は止めずに「終了／続ける」だけを出す
+ let ask=null;
+ function closeAsk(){const a=ask;ask=null;if(a){a.classList.remove('on');a.style.pointerEvents='none';setTimeout(()=>a.remove(),260);}}
+ function openAsk(){
+  if(ask||typeof taRunning==='undefined'||!(taRunning||taStarting))return;
+  ask=document.createElement('div');ask.className='ta-pause';ask.setAttribute('role','dialog');ask.setAttribute('aria-label','ゲームを終了しますか');
+  ask.innerHTML='<div class="ta-pause-t" style="font-size:17px;letter-spacing:.3em">終了しますか</div><div class="ta-pause-bs"><button type="button" class="ta-pause-b ta-pause-exit">終了</button><button type="button" class="ta-pause-b ta-pause-keep">続ける</button></div><div class="ta-pause-n">いまは止められない場面です</div>';
+  ask.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();});
+  ask.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('.ta-pause-exit'))exitGame();else closeAsk();});
+  document.body.append(ask);requestAnimationFrame(()=>ask&&ask.classList.add('on'));
+ }
+ btn.addEventListener('click',e=>{e.stopPropagation();if(!pause())openAsk();});
  // プレイ中だけボタンを出す。プレイが終わったら一時停止も解く
  setInterval(()=>{const show=typeof taRunning!=='undefined'&&taRunning&&!taEnding;if(btn.hidden===show)btn.hidden=!show;
   // 0.25秒ごとに見るので、変わったときだけ書く（同じ値でも書くと画面の再計算が起きる）
-  const dis=!(show&&(taPaused||can()));if(btn.disabled!==dis)btn.disabled=dis;const op=dis&&!taPaused?'.4':'';if(btn.style.opacity!==op)btn.style.opacity=op;
-  if(taPaused&&(typeof taRunning==='undefined'||!taRunning))resume();},250);
+  // 止められない場面でも押せる（終了だけを選べる）。止められないときは少し淡く
+  const dis=!show;if(btn.disabled!==dis)btn.disabled=dis;const op=show&&!taPaused&&!can()?'.55':'';if(btn.style.opacity!==op)btn.style.opacity=op;
+  if(taPaused&&(typeof taRunning==='undefined'||!taRunning))resume();
+  if(ask&&(typeof taRunning==='undefined'||!taRunning))closeAsk();},250);
  // 画面を離れたら自動で一時停止（戻ってきたら「再開」を押して続ける）
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
  window.taPause=pause;window.taResume=resume;
