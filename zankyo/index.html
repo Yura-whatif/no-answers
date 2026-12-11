@@ -8431,6 +8431,33 @@ setInterval(()=>{
 },1000);
 // 少し遅れて話す（黒帯が消えてからなど）
 function taYuraSayLater(key,ms){setTimeout(()=>taYuraSay(key),ms);}
+// レベルが上がったときのひとこと（褒める）。レベルアップの演出が終わってから話す。上がる機会はまれなので、黙っている間でも話す。
+// 黄玉は解放したときにすでに最大なので、ここには入れない
+const TA_YURA_LEVEL={
+  word:['よく、拾ったね','声が、増えていく。えらいね','言葉が、よく聞こえる。すごい','ちゃんと、届いてる','昨日より、上手になった','その手、好きだな'],
+  wordMax:['もう、全部聞こえる。見事だよ','ここまで来たの、あなただけ'],
+  fire:['紅が、深くなった。いい燃やし方','炎の扱い、上手だね'],
+  ice:['蒼が、澄んできた。丁寧だね','凍らせ方、きれい'],
+  green:['翠が、よく呼ぶ。さすが','言霊に、好かれてるね'],
+  fireMax:['紅玉、極まったね。誇っていい'],
+  iceMax:['蒼玉、極まったね。見惚れた'],
+  greenMax:['翠玉、極まったね。さすがだよ']
+};
+let taYuraLevelAt=-1e9;
+function taYuraLevelUp(key,tries=0){
+  try{
+    if(typeof taRunning==='undefined'||!taRunning||taTutOn())return;
+    const lines=TA_YURA_LEVEL[key];if(!lines)return;
+    if(taNightActive())return;   // 夜のボーナス中は話さない
+    const now=performance.now();
+    // 黒帯の間・ほかのレベルのひとことを話してすぐは、少し待つ（最大10秒）
+    if(document.querySelector('#viewMain>.hero>.ta-story-cine.on')||now-taYuraLevelAt<4000){if(tries<10)setTimeout(()=>taYuraLevelUp(key,tries+1),1000);return;}
+    const pick=lines.filter(t=>!taYura.used.has(t)),pool=pick.length?pick:lines;
+    const text=pool[Math.floor(Math.random()*pool.length)];
+    taYura.used.add(text);taYura.lastAt=now;taYuraLevelAt=now;
+    taYuraShow(text);
+  }catch(_){}
+}
 // 状況の見回り：残り時間・玉の在庫・紅玉の使用・独り言
 setInterval(()=>{
   if(typeof taRunning==='undefined'||!taRunning||taNightActive())return;
@@ -8939,7 +8966,7 @@ function endFlood(){
     // The veil and clock settle within 1.5s; avoid arming expiry until then.
     taFloodResumeTimer=setTimeout(()=>{
       taFloodResumeTimer=null;
-      if(serial!==taFloodResumeSerial || flood || !taRunning || combo<1)return;
+      if(serial!==taFloodResumeSerial || flood || !taRunning || combo<1 || taNightActive())return;   // 夜のボーナス中は「一時停止」のまま
       // A stale reading pause must not permanently freeze the gauge after time stop.
       // Preserve genuine reading/charging pauses, which their owners will release.
       if(comboPaused){
@@ -8957,7 +8984,7 @@ function endFlood(){
     },1500);
   } else {
     taFloodComboRemaining=null;
-    $("combo").classList.remove("paused");
+    if(!taNightActive())$("combo").classList.remove("paused");   // 夜のボーナス中は「一時停止」のまま
   }
   // 位置は先にまとめて読む（クラスを外したあとに読むと、画面全体の再計算をその場で強いて重くなる）
   const hero = document.querySelector(".hero"), fr = $("drift").getBoundingClientRect();
@@ -12933,7 +12960,8 @@ function taNightStart(){
  const S=Math.max(TA_CLIMAX_FADE,Math.round((taBonusSong().hit-songT)*1000));
  taNightBonus.hitMs=S;
  taNightClear();
- try{const cb=document.getElementById('combo');cb.classList.remove('heat');cb.style.removeProperty('--heat');}catch(_){}   // 100連の手前の光は、夜のボーナスでは出さないtaNightBonus.phase='intro';taNightBonus.born=performance.now();taNightBonus.spawned=0;taNightBonus.silverPicked=0;taNightBonus.unlockAtStart=!!window.taStars?.hasAward?.('orbs4');
+ try{const cb=document.getElementById('combo');cb.classList.remove('heat');cb.style.removeProperty('--heat');}catch(_){}   // 100連の手前の光は、夜のボーナスでは出さない
+ taNightBonus.phase='intro';taNightBonus.born=performance.now();taNightBonus.spawned=0;taNightBonus.silverPicked=0;taNightBonus.unlockAtStart=!!window.taStars?.hasAward?.('orbs4');
  document.documentElement.classList.add('ta-night-bonus');
  taYuraSayLater('nightBonus',S+3600);   // 暗転と「この夜の物語」のあとで
  clearTimeout(bumpCombo.h);taCancelFloodResume();comboPaused=true;
@@ -12946,6 +12974,7 @@ function taNightStart(){
  // 画面が真っ黒になりきったら（無音の2秒の間から）、青い言霊が出はじめる
  taNightLater(()=>{
   taNightBonus.phase='collect';document.dispatchEvent(new Event('ta-night-bonus-state'));
+  try{comboPaused=true;clearTimeout(bumpCombo.h);document.getElementById('combo')?.classList.add('paused');}catch(_){}   // 念のため、拾い始める前にもう一度「一時停止」に
   taNightScheduleBlue();
  },TA_CLIMAX_FADE);
  // 無音の間が明けて、曲の頭の一打から白銀玉や「この夜の物語」など、いつもの演出がはじまる
@@ -12976,7 +13005,7 @@ function taNightStart(){
   if(serial!==taNightBonus.serial||!taNightActive())return;
   document.querySelectorAll('#drift .word:not(.ta-night-word):not(.got):not(.flying)').forEach(w=>{
    w.classList.add('got');w.style.pointerEvents='none';
-   const a=w.animate([{opacity:+getComputedStyle(w).opacity||1,filter:'blur(0)'},{opacity:0,filter:'blur(4px)'}],{duration:1600,easing:'ease-in',fill:'forwards'});
+   const a=w.animate([{opacity:+getComputedStyle(w).opacity||1,filter:'blur(0)'},{opacity:0,filter:'blur(4px)'}],{duration:800,easing:'ease-out',fill:'forwards'});
    a.onfinish=()=>w.remove();
   });
  };
@@ -13363,6 +13392,7 @@ const taWordMastery=(()=>{
    // Gauge glow is triggered only when actual collection fills its track.
   },750);
   setTimeout(()=>{title.remove();fxBusy=false;nextFx();},2700);
+  if(!preview)setTimeout(()=>taYuraLevelUp(lv>=10?'wordMax':'word'),2800);   // ユラが褒める
  };
  // 負荷対策：言霊を拾うたびに端末の保存領域へ書かず、1.5秒ごとにまとめて書く（アプリを離れるときは、その場で書く）
  let saveT=0;const save=()=>{saveT=0;try{localStorage.setItem(KEY,String(count));}catch(_e){}};
@@ -13564,6 +13594,7 @@ const taMastery=(()=>{
    },690);
   },790);
   setTimeout(()=>{title.remove();if(generation!==levelGeneration)return;levelBusy=false;nextLevelFx();},4000);
+  if(!preview&&k!=='thunder')setTimeout(()=>{if(generation===levelGeneration)taYuraLevelUp(lv>=5?k+'Max':k);},3600);   // ユラが褒める（黄玉は除く）
  };
  window.taPlayMasteryLevelSound=levelSound;
  const announce=(k,lv,preview=false)=>{levelQueue.push({k,lv,preview});nextLevelFx();};
