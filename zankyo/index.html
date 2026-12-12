@@ -1294,7 +1294,7 @@ html.timestop .slip,html.timestop #stow,html.timestop #shareNow{pointer-events:n
 .mist{position:fixed;z-index:18;border-radius:50%;pointer-events:none;will-change:transform,opacity;
   background:radial-gradient(circle,color-mix(in srgb,var(--paper) 85%,transparent) 0%,color-mix(in srgb,var(--paper) 40%,transparent) 45%,transparent 72%);filter:blur(4px)}
 [data-yura="black"] .mist{background:radial-gradient(circle,color-mix(in srgb,#c8cbd6 55%,transparent) 0%,color-mix(in srgb,#8a90a0 25%,transparent) 45%,transparent 72%)}
-.orb{position:fixed;z-index:20;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:none;will-change:transform,opacity;
+.orb{left:50vw;top:45vh;position:fixed;z-index:20;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:none;will-change:transform,opacity;
   background:radial-gradient(circle,color-mix(in srgb,#fff 70%,var(--accent)) 0%,color-mix(in srgb,var(--accent) 80%,transparent) 45%,transparent 72%);
   box-shadow:0 0 12px 4px color-mix(in srgb,var(--accent) 45%,transparent);filter:blur(.6px)}
 [data-yura="black"] .orb{background:radial-gradient(circle,#fff6e2 0%,color-mix(in srgb,var(--accent) 85%,transparent) 45%,transparent 72%);
@@ -8114,6 +8114,11 @@ function taStoryAdd(n){
 }
 // 技などの上乗せ（言霊ごとの頁とは別に足す）
 function taStoryBonus(n){taStoryAdd(n);}
+// 頁は言霊を消したときだけ増える（2026-12-12）。言霊1つの頁＝消し方の頁（ふつう1・紅3・交差の爆発5・心眼2）＋金属文字の上乗せ（銀+1・金+2）。
+// ここでは「ふつうの1頁」を超える上乗せ分を返す（交差の爆発は紅の側でも5頁で、紅の上乗せとは重ねない）
+const TA_PAGES_FIRE=3,TA_PAGES_CROSS=5,TA_PAGES_SHINGAN=2;
+function taPageExtra(w,fire){if(w&&w.dataset.taCrossHit==='1')return TA_PAGES_CROSS-1;if(fire)return TA_PAGES_FIRE-1;return 0;}
+function taPageAddExtra(w,fire){const ex=taPageExtra(w,fire);for(let k=0;k<ex;k++)taStoryAdd(taStoryChainRate());}
 // 今の章の景色・BGMを反映する
 // 負荷対策：次の章の景色の絵を、手の空いた時間に先に「展開（デコード）」しておく。
 // 章が変わった瞬間に大きな絵を初めて展開すると、そのコマが大きく止まる（演出が終わったあとのカクつきの一因）。
@@ -8292,6 +8297,11 @@ function taChapterTitle(text,inAt,outAt,sub){
     // 題の下に、その言葉の説明を一行（章扉の一文のように）
     let m=null;if(sub){m=document.createElement('i');m.className='sub';m.textContent=sub;const mf=Math.min(13,maxW/Math.max(1,[...sub].length*1.08));if(mf<13)m.style.fontSize=mf.toFixed(1)+'px';box.append(m);}
     hero.append(box);
+    // 題が出ているあいだ、景色を少しだけ暗くする（言霊より奥。言霊は暗くしない）
+    hero.querySelector(':scope>.ta-chapter-dim')?.remove();
+    const dim=document.createElement('div');dim.className='ta-chapter-dim';dim.setAttribute('aria-hidden','true');hero.insertBefore(dim,document.getElementById('drift'));
+    dim.animate([{opacity:0},{opacity:1}],{duration:1300,easing:'ease-out',fill:'both'});
+    dim.animate([{opacity:1},{opacity:0}],{duration:1600,delay:outAt-inAt,easing:'ease-in',fill:'forwards'}).onfinish=()=>dim.remove();
     box.animate([{opacity:0,transform:'translate3d(0,calc(-50% + 6px),0)'},{opacity:1,transform:'translate3d(0,-50%,0)'}],{duration:1300,easing:'ease-out',fill:'both'});
     if(m)m.animate([{opacity:0},{opacity:.92}],{duration:1100,delay:700,easing:'ease-out',fill:'both'});
     box.animate([{opacity:1,transform:'translate3d(0,-50%,0)'},{opacity:0,transform:'translate3d(0,calc(-50% - 6px),0)'}],{duration:1600,delay:outAt-inAt,easing:'ease-in',fill:'forwards'}).onfinish=()=>box.remove();
@@ -8649,6 +8659,10 @@ function placeStill(cell){
     return !(r.right + 4 < q.left || q.right + 4 < r.left || r.bottom + 2 < q.top || q.bottom + 2 < r.top); });
   if(hit) w.remove();
 }
+// 翠玉で呼んだ言霊は、どの拾い方でも翠玉のXPになる（紅・蒼・交差の爆発・引き寄せで消えたときも。以前はタップだけだった）
+function taClaimGreen(w){
+  try{if(w&&taRunning&&w.dataset.taMasteryGreen==='1'&&!w.dataset.taMasteryClaim){w.dataset.taMasteryClaim='1';taMastery.add('green',w);}}catch(_){}
+}
 function stopTap(w){
   if(w.classList.contains("got")) return; w.classList.add("got");
   bumpCombo(); // Time-stop word taps are intentionally silent.
@@ -8694,7 +8708,7 @@ function stopTap(w){
     return part;
   });
   setTimeout(()=>w.remove(),520);
-  if(w.dataset.taFireScore === "1" && w.dataset.taTime !== "1")taStoryAdd(taStoryChainRate());   // 紅玉で燃やした言霊は頁も2倍
+  taPageAddExtra(w, w.dataset.taFireBurn === "1");   // 紅玉で燃やした言霊は3頁、交差の爆発は5頁
   stopPend.push({x:cx, y:cy, g, word, taTime:w.dataset.taTime === "1", taPoints:(w.dataset.taFireScore === "1" && w.dataset.taTime !== "1" ? taMastery.value('fire').rewardMultiplier : 1) * Math.max(1,comboMult(combo)) * (taMemoryBoost()?2:1), fireBoost:w.dataset.taFireScore === "1" && w.dataset.taTime !== "1"});
   // 空いた場所には、少しして別の違和感が浮かぶ
   const cell = +w.dataset.cell; setTimeout(()=>{ if(flood) placeStill(cell); }, 600);
@@ -9174,6 +9188,9 @@ function taMetalRate(){if(taMetalTestRate!=null)return taMetalTestRate;const c=t
 let taBoss=null;   // {w, ui, fill, spawnTimer, watch, last, max, aura}
 let taEnding=false,taClearFin=false;
 let taPaused=false,taPauseTotal=0;   // 一時停止中か／これまでに止めていた時間の合計（ms。言霊の寿命を止めた分だけのばす）
+// 一時停止を除いた「遊びの時計」と、その時計で数える予定（止めている間は進まない）
+function taGameNow(){return performance.now()-(window.taPauseClock?taPauseClock():taPauseTotal);}
+function taGameTimeout(fn,ms){const target=taGameNow()+ms;const run=()=>{if(taPaused){setTimeout(run,200);return;}const rem=target-taGameNow();if(rem>1){setTimeout(run,rem);return;}fn();};return setTimeout(run,ms);}
 // ボスを倒してエンドロールへ向かう間：残り時間を止め、新しい言霊も出さない
 // ボスの紫の稲妻：言霊を生むときに、ボスから枝分かれした雷を伸ばす（黄玉の雷の描き方を参考に、紫で軽く）。
 // 採集エリアに重ねた1枚のキャンバスに描き、稲妻が残っている間だけ描き直す（ないときは何もしない）
@@ -9672,7 +9689,6 @@ const __ta100Start=window.__ta100Profile.start();try {
     if(w.classList.contains("reso")){ const rr = w.getBoundingClientRect(); resonate(rr.left + rr.width/2, rr.top + rr.height/2, w); }
     if(w.classList.contains("multi")){ const fr = $("drift").getBoundingClientRect(), rr = w.getBoundingClientRect(); multiply(rr.left + rr.width/2 - fr.left, rr.top + rr.height/2 - fr.top, {boon: w.classList.contains("boon")}); }
     
-    if(w.matches('.special,.vortex,.crack,.petal,.multi,.pull,.glow,.reso,.odd,.bomb'))taStoryBonus(5);   // 特別な言霊は物語を大きく進める
     const cm = nightResidual ? comboMult(combo) : bumpCombo(); if(cm>=100)window.taOrbDiag.mark("100+ hit");
     const g = isOdd ? ODD_PT : yieldNow() * cm;   // 時間停止中も連鎖倍率を引き継ぐ
     const wordText = w.dataset.word || w.textContent;
@@ -9685,7 +9701,7 @@ const __ta100Start=window.__ta100Profile.start();try {
     const metalWord = w.classList.contains('ta-metal'), goldWord = metalWord && w.classList.contains('ta-metal-gold');
     const metalMul = metalWord ? (goldWord ? 5 : 3) : 1, metalPages = metalWord ? (goldWord ? 3 : 2) : 1;
     const taPoints = (fireScore ? taMastery.value('fire').rewardMultiplier : 1) * Math.max(1,cm) * (taMemoryBoost()?2:1) * metalMul;
-    if(fireScore && !nightResidual)taStoryAdd(taStoryChainRate());
+    if(!nightResidual)taPageAddExtra(w, w.dataset.taFireBurn === "1");   // 時間の言霊でも、燃やせば3頁   // 紅玉で燃やした言霊は3頁、交差の爆発は5頁
     for(let k=1;k<metalPages && !nightResidual;k++)taStoryAdd(taStoryChainRate());
     const moonBoostAtCollect=taFeelingBoost();
     const arrive = () => {
@@ -10058,7 +10074,7 @@ function pullAll(x, y, self, eclipse=false, eclipseElement=null){
   if(eclipse && typeof window.taEclipseRimStart === 'function'){
     window.taEclipseRimStart(x,y,R,eclipseElement,duration);
   }
-  const GROW = eclipse ? 1150 : bossFight ? 700 : 900, t0 = performance.now(), ease = q => 1 - Math.pow(1 - q, 2);   // 輪と吸い込む範囲は同じ速さで広がる
+  const GROW = eclipse ? 1150 : bossFight ? 700 : 900, t0 = taGameNow(), ease = q => 1 - Math.pow(1 - q, 2);   // 一時停止の間は進まない   // 輪と吸い込む範囲は同じ速さで広がる
   ring.animate([{transform:"translate(-50%,-50%) scale(0)", opacity:.3},{transform:"translate(-50%,-50%) scale(1)", opacity:1}], {duration:GROW, easing:"cubic-bezier(.5,1,.89,1)", fill:"forwards"});
   const snd = sfx.inhale(duration / 1000 + .3);
   let sum = 0, n = 0, pending = 0, open = true, done = false; const collected = [];
@@ -10084,7 +10100,7 @@ function pullAll(x, y, self, eclipse=false, eclipseElement=null){
     for(let k=0;k<=6;k++){ const t = k/6, rr = r0*(1-t), a = a0 - t*Math.PI*1.6;
       K.push({transform:`translate(${(x + rr*Math.cos(a) - sx).toFixed(1)}px,${(y + rr*Math.sin(a) - sy).toFixed(1)}px) rotate(${(-t*240).toFixed(0)}deg) scale(${(1 - t*.92).toFixed(2)},${(1 - t*.97).toFixed(2)})`, opacity: t < .7 ? Math.max(o0, .6) : (1 - t) / .3}); }
     f.animate(K, {duration:(420 + r0 * .9) / (eclipse ? 1.3 : 1), easing:"cubic-bezier(.5,0,.8,.6)", fill:"forwards"}).onfinish = () => {
-      f.remove(); if(eclipse && eclipseElement)taMastery.add(eclipseElement,f); const m = bumpCombo(); const isTime = eclipseIce || (!eclipseFire && w.dataset.taTime === "1");
+      f.remove(); if(eclipse && eclipseElement)taMastery.add(eclipseElement,f); taClaimGreen(w); const m = bumpCombo(); const isTime = eclipseIce || (!eclipseFire && w.dataset.taTime === "1");
       const pts = Math.max(1,m) * (taMemoryBoost()?2:1);
       // The last elemental tap determines the Eclipse's reward. Each word is collected only once.
       const timeGain=eclipseIce ? 1 : null;
@@ -10096,9 +10112,9 @@ function pullAll(x, y, self, eclipse=false, eclipseElement=null){
   // 範囲内の言葉を見張る（近いものから、少し間をあけて順に吸い込む）
   let nextAt = performance.now() + 120;
   const tk = setInterval(()=>{
-    if(!open) return;
+    if(!open || taPaused) return;   // 一時停止の間は吸い込まない
     if(performance.now() < nextAt) return;
-    const Rn = R * ease(Math.min(1, (performance.now() - t0) / GROW));   // 広がりつつある輪の半径
+    const Rn = R * ease(Math.min(1, (taGameNow() - t0) / GROW));   // 広がりつつある輪の半径
     // 範囲内の言葉を近い順に。スマホでは一度の見張りで二つまで拾い、二つめは少し遅らせて吸い込む（見張りの回数＝位置を測る回数を半分にする）
     const hits = [];
     const vis = document.querySelector('#viewMain>.hero')?.getBoundingClientRect();   // まだ枠の外（見えない所）にいる言霊は吸い込まない（枠の外から飛んでくるように見えるため）
@@ -10135,7 +10151,7 @@ function pullAll(x, y, self, eclipse=false, eclipseElement=null){
     orbsFromCollected(collected, x, y, eclipse);
   };
   if(eclipse){
-    setTimeout(()=>{
+    taGameTimeout(()=>{
       if(!ring.isConnected)return;
       ring.animate([
         {transform:"translate(-50%,-50%) scale(1)",opacity:1},
@@ -10143,7 +10159,8 @@ function pullAll(x, y, self, eclipse=false, eclipseElement=null){
       ],{duration:420,easing:"cubic-bezier(.55,0,.9,.55)",fill:"forwards"});
     },Math.max(0,duration-420));
   }
-  setTimeout(()=>{
+  // 引き寄せの終わりは「遊びの時計」で数える（一時停止すると、止めている間に時間切れになって途中で消えていた。2026-12-12）
+  taGameTimeout(()=>{
     open = false; clearInterval(tk); if(ultimateId!==null)taUltimateHide(ultimateId);
     ring.animate([{transform:"translate(-50%,-50%) scale(1)", opacity:1},{transform:"translate(-50%,-50%) scale(.06)", opacity:0}], {duration:eclipse?90:360, easing:"ease-in", fill:"forwards"}).onfinish = () => ring.remove();
     if(!pending) finish();
@@ -10156,6 +10173,7 @@ function taClampFx(x,y){
   const now=performance.now();
   if(!taFxClampRect||now-taFxClampAt>100){const h=document.querySelector('#viewMain>.hero');taFxClampRect=h?h.getBoundingClientRect():null;taFxClampAt=now;}
   const r=taFxClampRect;if(!r||r.width<40||r.height<40)return [x,y];
+  if(!isFinite(x)||!isFinite(y))return [r.left+r.width/2,r.top+r.height*.45];   // 位置が測れない（NaN）ときは採集エリアの中ほどから
   return [Math.min(Math.max(x,r.left+12),r.right-12),Math.min(Math.max(y,r.top+12),r.bottom-12)];
 }
 // タイムアタック専用：引き寄せの吸引演出は元のまま、回収した文字ごとに着地点を振り分ける。
@@ -11028,6 +11046,7 @@ function vortexRelease(){
           c.w.dataset.metalHp = String(Math.max(0, +c.w.dataset.metalHp - 4));
           if(+c.w.dataset.metalHp <= 0){ c.w._metalBreakDelay = 150; taMuteTouch = true; try{ c.w.click(); } finally { taMuteTouch = false; } }   // 心眼の音と砕ける音だけにする   // 「キン」と貫いた直後に「ガシャッ」と砕ける順に鳴らす
         }
+        if(c.w&&c.w.classList.contains('got')&&!c.w.classList.contains('ta-boss'))taStoryAdd(taStoryChainRate());   // 心眼で消した言霊は2頁（タップの1頁に1頁を足す。壊れなかった金属文字は増えない）
         const heart=document.createElement('span');heart.className='ta-shingan-label';heart.textContent='心眼';
         heart.style.left=c.cx+'px';heart.style.top=(c.cy-36)+'px';document.body.append(heart);
         heart.animate([{opacity:0,transform:'translate(-50%,0)'},{opacity:1,transform:'translate(-50%,-8px)',offset:.2},{opacity:0,transform:'translate(-50%,-26px)'}],{duration:900,easing:'ease-out'}).onfinish=()=>heart.remove();
@@ -12971,7 +12990,36 @@ function taNightLvAnnounce(nextNight){
   },delay);
  }
 }
-function taNightClear(){document.querySelectorAll('.ta-night-echo,#viewMain>.hero>.ta-night-blackout,#viewMain>.hero>.ta-night-roll,#viewMain>.hero>.ta-night-opening,#viewMain>.hero>.ta-night-work').forEach(el=>el.remove());taNightBonus.blackout=null;taNightBonus.roll=null;taNightBonus.serial++;taNightBonus.timers.forEach(clearTimeout);taNightBonus.timers=[];taNightBonus.phase='idle';taNightBonus.orbPending=false;taNightBonus.specialWordStarted=false;document.documentElement.classList.remove('ta-night-bonus');document.querySelectorAll('#drift .ta-night-word,#drift .ta-night-silver').forEach(el=>el.remove());taNightBonus.overlay?.remove();taNightBonus.overlay=null;taNightBonus.curtain?.remove();taNightBonus.curtain=null;}
+function taNightClear(){document.querySelectorAll('#viewMain>.hero>.ta-night-rise,.ta-night-echo,#viewMain>.hero>.ta-night-blackout,#viewMain>.hero>.ta-night-roll,#viewMain>.hero>.ta-night-opening,#viewMain>.hero>.ta-night-work').forEach(el=>el.remove());taNightBonus.blackout=null;taNightBonus.roll=null;taNightBonus.serial++;taNightBonus.timers.forEach(clearTimeout);taNightBonus.timers=[];taNightBonus.phase='idle';taNightBonus.orbPending=false;taNightBonus.specialWordStarted=false;document.documentElement.classList.remove('ta-night-bonus');document.querySelectorAll('#drift .ta-night-word,#drift .ta-night-silver').forEach(el=>el.remove());taNightBonus.overlay?.remove();taNightBonus.overlay=null;taNightBonus.curtain?.remove();taNightBonus.curtain=null;}
+// 夜のボーナスの光の粒（昇る想いと同じ粒）。暗転の黒より手前、言霊より奥
+function taNightRiseRate(t,S){   // t：ボーナスに入ってからのms。1秒あたりの粒の数
+ const W=S+TA_NIGHT_WORK_AT,peak=S+3500;
+ if(t<peak)return .6+(6.5-.6)*Math.pow(Math.max(0,t)/peak,1.6);
+ if(t<W)return 6.5-(6.5-.9)*((t-peak)/Math.max(1,W-peak));
+ return .9;
+}
+function taNightRiseStart(S){
+ const hero=document.querySelector('#viewMain>.hero');if(!hero)return;
+ hero.querySelector(':scope>.ta-night-rise')?.remove();
+ const layer=document.createElement('div');layer.className='ta-night-rise';layer.setAttribute('aria-hidden','true');
+ try{glowSetPalette(layer,glowStagePalette()[1],'feeling');}catch(_){}
+ hero.insertBefore(layer,document.getElementById('drift'));
+ const serial=taNightBonus.serial,born=performance.now(),H=hero.clientHeight||700,mobile=typeof taTouchDevice!=='undefined'&&taTouchDevice;
+ const tick=()=>{
+  if(serial!==taNightBonus.serial||!taRunning||!layer.isConnected)return;
+  if(taNightBonus.phase!=='intro'&&taNightBonus.phase!=='collect'){layer.animate([{opacity:1},{opacity:0}],{duration:1500,fill:'forwards'}).onfinish=()=>layer.remove();return;}   // 作品のあと（幕が下りたら）は粒を止めて消す
+  const t=performance.now()-born,step=200;
+  let n=taNightRiseRate(t,S)*step/1000*(mobile?.75:1);
+  while(n>0){if(Math.random()<Math.min(1,n)){const d=document.createElement('i');
+    d.style.left=(Math.random()*100).toFixed(1)+'%';d.style.setProperty('--s',(.6+Math.random()*1.3).toFixed(2));
+    const dur=6000+Math.random()*5000,dx=(Math.random()-.5)*50,rise=-Math.round(H*(.75+Math.random()*.4));
+    layer.append(d);
+    d.animate([{transform:'translate(0,0)',opacity:0},{opacity:1,offset:.14},{opacity:.5,offset:.3},{opacity:1,offset:.46},{opacity:.55,offset:.64},{opacity:.9,offset:.82},{transform:`translate(${dx}px,${rise}px)`,opacity:0}],{duration:dur,easing:'linear',fill:'forwards'}).onfinish=()=>d.remove();}
+   n-=1;}
+  setTimeout(tick,step);
+ };
+ tick();
+}
 function taNightStart(){
  if(!taRunning||taNightActive()||taStoryLevel()<800)return;
  // 助走を通らずに来たとき（曲がまだ頭から鳴っていない）は、助走を始めて、暗転の秒まで待つ
@@ -13001,7 +13049,7 @@ function taNightStart(){
  // 無音の間が明けて、曲の頭の一打から白銀玉や「この夜の物語」など、いつもの演出がはじまる
  taNightLater(()=>{if(taNightBonus.phase==='collect')document.dispatchEvent(new Event('ta-night-silver-check'));},S);
  // 章の題が残っていたら、真っ黒な無音の間に文字が出ないよう、ここで消す
- try{clearTimeout(taChapterTitle.t);const ct=document.querySelector('#viewMain>.hero>.ta-chapter-title');if(ct)ct.animate([{opacity:1},{opacity:0}],{duration:600,fill:'forwards'}).onfinish=()=>ct.remove();}catch(_){}
+ try{clearTimeout(taChapterTitle.t);document.querySelectorAll('#viewMain>.hero>.ta-chapter-dim').forEach(d=>d.animate([{opacity:getComputedStyle(d).opacity},{opacity:0}],{duration:600,fill:'forwards'}).onfinish=()=>d.remove());const ct=document.querySelector('#viewMain>.hero>.ta-chapter-title');if(ct)ct.animate([{opacity:1},{opacity:0}],{duration:600,fill:'forwards'}).onfinish=()=>ct.remove();}catch(_){}
  // 入ってすぐ：曲が消えていくのに合わせて、景色を真っ黒にする（黒いユラの設定に関係なく）
  {const hero=document.querySelector('#viewMain>.hero');if(hero){const bo=document.createElement('div');bo.className='ta-night-blackout';bo.setAttribute('aria-hidden','true');
   hero.insertBefore(bo,document.getElementById('drift'));taNightBonus.blackout=bo;bo.animate([{opacity:0},{opacity:1}],{duration:TA_CLIMAX_FADE,easing:'ease-in-out',fill:'forwards'});}}
@@ -13013,6 +13061,7 @@ function taNightStart(){
  //  ＋30秒                    曲を5.9秒かけて消しはじめる
  //  ＋31.4秒                  幕が下りはじめ、曲が消え終わる＋35.9秒には次の夜の景色が出きっている
  taNightLater(taNightOpening,S);
+ taNightRiseStart(S);   // 昇る想いと同じ光の粒を下から：はじめは少なく、一打のあと多く、作品が出る頃にはまた少なく
  taNightLater(taNightShowWork,S+TA_NIGHT_WORK_AT);   // 一打から9.5秒：この夜の物語（題名から一行ずつ、ゆっくり）
  taNightLater(()=>{if(taNightBonus.phase==='collect')taNightSpawnFinalBlue();},S+24000);
  taNightLater(()=>taSilverMusic.fadeOut(TA_NIGHT_MUSIC_FADE),S+TA_CLIMAX_FINAL-TA_NIGHT_MUSIC_FADE);
@@ -13047,7 +13096,7 @@ function taNightScheduleBlue(){
 function taNightOpening(){
  if(taNightBonus.phase!=='collect')return;
  const hero=document.querySelector('#viewMain>.hero');if(!hero)return;
- clearTimeout(taChapterTitle.t);hero.querySelector(':scope>.ta-chapter-title')?.remove();   // 章の題が残っていたら、重ならないよう消す
+ clearTimeout(taChapterTitle.t);hero.querySelector(':scope>.ta-chapter-title')?.remove();hero.querySelector(':scope>.ta-chapter-dim')?.remove();   // 章の題が残っていたら、重ならないよう消す
  const T=(taStory.titles||[]).slice();
  const msg=document.createElement('div');msg.className='ta-night-opening';msg.setAttribute('aria-hidden','true');msg.textContent='この夜の物語';hero.append(msg);
  try{window.taMoon?.update(true);}catch(_){}   // 助走から一歩手前で止めていた月を、ここで満月に
@@ -15504,7 +15553,7 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
   if(!rewardOrb||!(active()||taNightBonus.phase==='collect'))return;
   const r=rewardOrb.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
   removeRewardOrb();rewardElapsed=0;rewardNext=(32+Math.random()*14)*(typeof taStarRunValue==='function'?taStarRunValue('silverRate')/100:1);
-  window.taStars?.track('silver');taStoryBonus(3);
+  window.taStars?.track('silver');   // 白銀玉は言霊ではないので頁は増えない
   if(taNightBonus.phase==='collect')taNightBonus.silverPicked=(taNightBonus.silverPicked||0)+1;
   rewardOrbBurst(x,y);
   try{sfx.boon();sfx.pickupShimmer();}catch(_){}
@@ -15584,13 +15633,15 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
  }
  function wordFx(w,type){
 const __ta100Start=window.__ta100Profile.start();try {
-if(!taWordFxAllowed())return;const r=taCrossRectCache.get(w)||w.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;const fx=document.createElement('span');fx.className='ta-element-word-fx';fx.textContent=w.textContent;fx.style.left=x+'px';fx.style.top=y+'px';fx.style.color=type==='fire'?'#ffba69':'#d9faff';fx.style.textShadow=type==='fire'?'0 0 10px #ff4b16,0 0 20px #f86a20':'0 0 10px #8ce6ff,0 0 20px #65b9ff';document.body.append(fx);
+if(!taWordFxAllowed())return;const r=taCrossRectCache.get(w)||w.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;const fx=document.createElement('span');fx.className='ta-element-word-fx';fx.textContent=w.textContent;fx.style.left=x+'px';fx.style.top=y+'px';const cross=type==='fire'&&w.dataset.taCrossHit==='1';   // 交差の爆発：動きは紅のまま、紅と蒼のあいだの紫に光り、火の粉は赤と水色を半分ずつ
+fx.style.color=cross?'#f0c8ff':type==='fire'?'#ffba69':'#d9faff';fx.style.textShadow=cross?'0 0 10px #b44dff,0 0 20px #6f7bff':type==='fire'?'0 0 10px #ff4b16,0 0 20px #f86a20':'0 0 10px #8ce6ff,0 0 20px #65b9ff';document.body.append(fx);
+const sparkX=(px,py,n)=>{if(cross){spark(px,py,'fire',Math.ceil(n/2));spark(px,py,'ice',Math.ceil(n/2));}else spark(px,py,type,n);};
  // 負荷対策（スマホ）：燃える・凍る文字は、明るさ・ぼかしのフィルターを使わず、大きさと透明度だけで消す（フィルターは1文字ごとにGPUで描き直すため）
  if(taMobileFx){fx.style.willChange='transform,opacity';const km=type==='fire'?[{opacity:1,transform:'translate(-50%,-50%) scale(1)'},{opacity:.95,transform:'translate(-50%,-75%) scale(1.14)',offset:.4},{opacity:0,transform:'translate(-50%,-145%) scale(.25) rotate(-9deg)'}]:[{opacity:1,transform:'translate(-50%,-50%) scale(1)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.25)',offset:.22},{opacity:0,transform:'translate(-50%,-50%) scale(1.7) rotate(8deg)'}];
-  fx.animate(km,{duration:type==='fire'?650:470,easing:'ease-out',fill:'forwards'}).onfinish=()=>fx.remove();const hr0=taCrossHeroRect||hero.getBoundingClientRect();spark(x-hr0.left,y-hr0.top,type,type==='fire'?12:14);return;}
+  fx.animate(km,{duration:type==='fire'?650:470,easing:'ease-out',fill:'forwards'}).onfinish=()=>fx.remove();const hr0=taCrossHeroRect||hero.getBoundingClientRect();sparkX(x-hr0.left,y-hr0.top,type==='fire'?12:14);return;}
  const k=type==='fire'?[{opacity:1,transform:'translate(-50%,-50%) scale(1)',filter:'brightness(1)'},{opacity:.95,transform:'translate(-50%,-75%) scale(1.14)',filter:'brightness(2)',offset:.4},{opacity:0,transform:'translate(-50%,-145%) scale(.25) rotate(-9deg)',filter:'blur(8px)'}]:[{opacity:1,transform:'translate(-50%,-50%) scale(1)',filter:'brightness(1)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.25)',filter:'brightness(2.5)',offset:.22},{opacity:0,transform:'translate(-50%,-50%) scale(1.7) rotate(8deg)',filter:'blur(9px)'}];
  const anim=fx.animate(k,{duration:type==='fire'?650:470,easing:'ease-out',fill:'forwards'});anim.onfinish=()=>fx.remove();
- const hr=taCrossHeroRect||hero.getBoundingClientRect();spark(x-hr.left,y-hr.top,type,type==='fire'?18:24);
+ const hr=taCrossHeroRect||hero.getBoundingClientRect();sparkX(x-hr.left,y-hr.top,type==='fire'?18:24);
  
 } finally {window.__ta100Profile.end('wordFx',__ta100Start)}
 }
@@ -15631,11 +15682,12 @@ if(!taWordFxAllowed())return;const r=taCrossRectCache.get(w)||w.getBoundingClien
 const __ta100Start=window.__ta100Profile.start();try {
 if(!valid(w)||w.dataset.taElementClaim)return;
 // 金属文字：紅Lv1〜3はダメージ2・Lv4は3・Lv5は4、交差の爆発は5、蒼は全Lvで1（凍って止まったまま残る）
-if(w.classList.contains('ta-metal')){const fl=type==='fire'?taMastery.level('fire'):0;const dmg=dmgOverride!=null?dmgOverride:(type==='fire'?(fl>=5?4:fl>=4?3:2):1);if(!taMetalStrike(w,dmg,type))return;}w.dataset.taElementClaim='1';taMastery.add(type,w);if(type==='ice')iceContactSound();if(type!=='ice')wordFx(w,type);
+if(w.classList.contains('ta-metal')){const fl=type==='fire'?taMastery.level('fire'):0;const dmg=dmgOverride!=null?dmgOverride:(type==='fire'?(fl>=5?4:fl>=4?3:2):1);if(!taMetalStrike(w,dmg,type))return;}w.dataset.taElementClaim='1';taMastery.add(type,w);taClaimGreen(w);if(type==='ice')iceContactSound();if(type!=='ice')wordFx(w,type);
  // During time-stop, stationary words use the original deferred award mechanism.
  // Elemental effects can collect them without bypassing the time-stop scoring rules.
  if(flood&&w.classList.contains('still')){
   if(type==='fire'&&w.dataset.taTime!=='1')w.dataset.taFireScore='1';
+  if(type==='fire')w.dataset.taFireBurn='1';
   // stopTap queues the reward in stopPend. Do not award immediately:
   // endFlood delivers the queued orb and awards exactly once on arrival.
   stopTap(w);
@@ -15644,7 +15696,6 @@ if(w.classList.contains('ta-metal')){const fl=type==='fire'?taMastery.level('fir
  // Elemental contact activates the original special effect before destruction.
  // Keep the element available while its effect handler reads its position.
  const isSpecial=w.matches(specials);
- if(isSpecial)taStoryBonus(5);
  if(isSpecial){
   const rr=taCrossRectCache.get(w)||w.getBoundingClientRect(),cx=rr.left+rr.width/2,cy=rr.top+rr.height/2;
   if(w.classList.contains('special')){startFlood(w);sfx.special();sfx.timeStop();}
@@ -15660,11 +15711,11 @@ if(w.classList.contains('ta-metal')){const fl=type==='fire'?taMastery.level('fir
   // Do not trigger the normal word click as that would duplicate the special effect.
   if(w.isConnected){w.classList.add('got');w.remove();}
   if(typeof bumpCombo==='function')bumpCombo();
-  if(type==='fire'&&typeof taAward==='function'){taAward(false,taMastery.value('fire').rewardMultiplier*Math.max(1,comboMult(combo)));taStoryAdd(taStoryChainRate());}
+  if(type==='fire'&&typeof taAward==='function'){taAward(false,taMastery.value('fire').rewardMultiplier*Math.max(1,comboMult(combo)));taPageAddExtra(w,true);}
   if(type==='fire')return;
  }
  if(type==='ice'){
-  const wr=w.getBoundingClientRect(),sx=wr.left+wr.width/2,sy=wr.top+wr.height/2;
+  const wr=w.getBoundingClientRect(),[sx,sy]=taClampFx(wr.left+wr.width/2,wr.top+wr.height/2);   // 大きさのない（見えていない）言霊だと 0,0＝画面の左上から玉が飛んでいたので、採集エリアの内側に収める
   // 接触地点に凍結した文字を約1秒残し、崩壊後にオーブを飛ばす。
   const showIceVisual=taIceVisualAllowed();
   const frozen=showIceVisual?document.createElement('span'):null;
@@ -15714,7 +15765,7 @@ if(w.classList.contains('ta-metal')){const fl=type==='fire'?taMastery.level('fir
    spark(sx-hero.getBoundingClientRect().left,sy-hero.getBoundingClientRect().top,'ice',taMobileFx?6:10);requestAnimationFrame(step);
   },1000);
  }
- else{if(type==='fire' && w.dataset.taTime!=='1')w.dataset.taFireScore='1';w.click();if(w.isConnected&&!w.classList.contains('got')){delete w.dataset.taElementClaim;delete w.dataset.taFireScore;}}
+ else{if(type==='fire' && w.dataset.taTime!=='1')w.dataset.taFireScore='1';if(type==='fire')w.dataset.taFireBurn='1';w.click();if(w.isConnected&&!w.classList.contains('got')){delete w.dataset.taElementClaim;delete w.dataset.taFireScore;delete w.dataset.taFireBurn;}}
  
 } finally {window.__ta100Profile.end('collect',__ta100Start)}
 }
@@ -16058,7 +16109,7 @@ const __ta100Start=window.__ta100Profile.start();try {
      const phaseLogicStart=taPerfEnabled?performance.now():0;
      if(b.slash&&w.classList.contains('ta-metal')&&!w.classList.contains('ta-boss'))taCrossCut(w,hit.rect,b,hr,cutBeat==null?b.pulses:cutBeat);   // ボスは斬撃で割れた見た目にしない
      {const R=hit.rect,cx=hr.left+b.x,cy=hr.top+b.y,ddx=Math.max(R.left-cx,0,cx-R.right),ddy=Math.max(R.top-cy,0,cy-R.bottom);   // 交差点から言霊の枠までの距離（枠の上なら0）
-      taMastery.add('ice',w);collect(w,'fire',ddx*ddx+ddy*ddy<=TA_CROSS_CORE_R*TA_CROSS_CORE_R?TA_CROSS_CORE_DMG:5);}   // 中心（半径60px以内）は15、外側は5
+      taMastery.add('ice',w);w.dataset.taCrossHit='1';collect(w,'fire',ddx*ddx+ddy*ddy<=TA_CROSS_CORE_R*TA_CROSS_CORE_R?TA_CROSS_CORE_DMG:5);if(w.isConnected&&!w.classList.contains('got'))delete w.dataset.taCrossHit;}   // 中心（半径60px以内）は15、外側は5
      taCrossRectCache.delete(w);
      if(taPerfEnabled)taPerfCost('logic',performance.now()-phaseLogicStart);
      if(!w.classList.contains('ta-boss'))count++;   // ボスは消えないので、時間（+0.5秒）を数えない（クロスの脈ごとに当たり続けて時間が大きく貯まっていた）
@@ -16096,7 +16147,7 @@ const __ta100Start=window.__ta100Profile.start();try {
   const now=performance.now();
   taLastDualFinisher=now;
   const ultimateId=taUltimateShow("cross","全部なかったことに");taSkillAnnounce("全部なかったことに");
-  window.taStars?.track("ultimateCross");taStoryBonus(10);
+  window.taStars?.track("ultimateCross");   // 技を出しただけでは頁は増えない（爆発で消えた言霊が5頁ずつ）
   if(taTutOn())document.dispatchEvent(new CustomEvent('ta-tut',{detail:{kind:'cross'}}));
   // 紅玉・蒼玉がともにLv5のときだけ：最後に十字の光の刃を足し、言霊が消える時間を1秒延ばす
   let crossLv5=false;try{crossLv5=taMastery.level('fire')>=5&&taMastery.level('ice')>=5;}catch(_){}
@@ -16412,8 +16463,10 @@ taBorderGlow(g);if(g.type==='summon'){if(!taGreenTouchesInfinity(g.points))summo
  // 一時停止に合わせて止まる時計：予定の時刻を、止めていた時間だけ後ろへずらす（止めている間は待つ）
  const thunderPauseNow=()=>window.taPauseClock?taPauseClock():0;
  const thunderCancelled=new Set();
- function thunderLater(fn,delay){const p0=thunderPauseNow();let paid=0,id=0;
-  const run=()=>{if(thunderCancelled.has(id)){thunderCancelled.delete(id);return;}if(taPaused){thunderTimers.push(setTimeout(run,200));return;}const owe=thunderPauseNow()-p0-paid;if(owe>1){paid+=owe;thunderTimers.push(setTimeout(run,owe));return;}fn();};
+ // 予定は「遊びの時計」（止めていた時間を除いた時計）で数える。以前は止めている間も待ちながら、再開後に止めていた分をもう一度待っていて、
+ // 一時停止すると止めていた時間の2倍、魔法陣が止まったまま（数字も雷も出ない）に見えていた（2026-12-12）
+ function thunderLater(fn,delay){const gnow=()=>performance.now()-thunderPauseNow(),target=gnow()+delay;let id=0;
+  const run=()=>{if(thunderCancelled.has(id)){thunderCancelled.delete(id);return;}if(taPaused){thunderTimers.push(setTimeout(run,200));return;}const rem=target-gnow();if(rem>1){thunderTimers.push(setTimeout(run,rem));return;}fn();};
   id=setTimeout(run,delay);thunderTimers.push(id);return id;}
  function thunderCancel(id){clearTimeout(id);thunderCancelled.add(id);}   // 止めていた分ずらした予定も含めて取り消す
  window.taThunderPauseAudio=on=>{try{if(!thunderAC)return;if(on){if(thunderAC.state==='running')thunderAC.suspend();}else if(thunderAC.state==='suspended')thunderAC.resume();}catch(_){}};
@@ -16795,7 +16848,7 @@ taBorderGlow(g);if(g.type==='summon'){if(!taGreenTouchesInfinity(g.points))summo
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&thunderBusy)thunderClear();});
  // Capture the armed gesture before the normal word/tap collectors can consume it.
- field.addEventListener('pointerdown',e=>{if(!active()||!selected||usesLeft<1||(selected==='thunder'&&thunderBusy)||gesture||consumedPointer!==null)return;if(selected==='thunder'){if(!thunderReady()){selected=null;sync();return;}usesLeft-=THUNDER_COST;selected=null;sync();taStoryBonus(10);taYuraSay('thunderBet');thunderCast(loc(e));e.stopImmediatePropagation();e.preventDefault();return;}playElementSound(selected);if(selected==='fire')taYura.lastFireAt=performance.now();taMastery.add(selected==='summon'?'green':selected,null,2);if(!taTutOn())usesLeft--;else document.dispatchEvent(new CustomEvent('ta-tut',{detail:{kind:'orb',type:selected}}));taStoryBonus(3);gesture={id:e.pointerId,type:selected,points:[loc(e)],started:performance.now(),distance:0};wakeFx();consumedPointer=e.pointerId;selected=null;sync();try{field.setPointerCapture(e.pointerId)}catch(_){}e.stopImmediatePropagation();e.preventDefault();},true);
+ field.addEventListener('pointerdown',e=>{if(!active()||!selected||usesLeft<1||(selected==='thunder'&&thunderBusy)||gesture||consumedPointer!==null)return;if(selected==='thunder'){if(!thunderReady()){selected=null;sync();return;}usesLeft-=THUNDER_COST;selected=null;sync();taYuraSay('thunderBet');thunderCast(loc(e));e.stopImmediatePropagation();e.preventDefault();return;}playElementSound(selected);if(selected==='fire')taYura.lastFireAt=performance.now();taMastery.add(selected==='summon'?'green':selected,null,2);if(!taTutOn())usesLeft--;else document.dispatchEvent(new CustomEvent('ta-tut',{detail:{kind:'orb',type:selected}}));gesture={id:e.pointerId,type:selected,points:[loc(e)],started:performance.now(),distance:0};wakeFx();consumedPointer=e.pointerId;selected=null;sync();try{field.setPointerCapture(e.pointerId)}catch(_){}e.stopImmediatePropagation();e.preventDefault();},true);
  // Once the elemental stroke reaches its range/time budget, the same held
  // pointer continues as an ordinary word-collection swipe. The special trace
  // remains clipped to its range, so its visuals and elemental hits stay aligned.
@@ -18703,6 +18756,8 @@ html.ta-800-lit #viewMain>.hero .ta-story-cine-bar::after,html.ta-300-gold-fadin
 /* 夜のボーナス：曲の頭の一打で浮かぶ「この夜の物語」と、言霊の奥を下から上へ流れる、この夜の章の題 */
 #viewMain>.hero>.ta-night-opening{position:absolute;left:0;right:0;top:40%;transform:translateY(-50%);z-index:70;pointer-events:none;text-align:center;opacity:0;
  font:500 20px/1.4 var(--mincho);letter-spacing:.5em;padding-left:.5em;color:#f1e8d6;text-shadow:0 0 14px rgba(200,220,255,.45),0 0 3px rgba(0,0,0,.9)}
+#viewMain>.hero>.ta-night-rise{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+#viewMain>.hero>.ta-night-rise>i{position:absolute;bottom:-2%;width:4px;height:4px;border-radius:50%;scale:var(--s,1);background:radial-gradient(circle,#fff 0%,var(--glow-particle,#f3c24a) 53%,transparent 100%);box-shadow:0 0 7px 1px var(--glow-halo,rgba(255,205,105,.9));will-change:transform,opacity}
 #viewMain>.hero>.ta-night-blackout{position:absolute;inset:0;z-index:2;pointer-events:none;background:#000;opacity:0;border-radius:inherit}
 #viewMain>.hero>.ta-night-roll{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;border-radius:inherit}
 /* 「第〇章」の列は右そろえ、題の列は左そろえの2列。表全体を採集エリアの真ん中に置く（題の長さで横位置がずれない） */
@@ -18744,6 +18799,7 @@ html.ta-800-lit #viewMain>.hero .ta-story-cine-bar::after,html.ta-300-gold-fadin
 #viewMain>.hero>.ta-night-toc li{display:flex;gap:16px;align-items:baseline;opacity:0}
 #viewMain>.hero>.ta-night-toc .c{font-size:12px;letter-spacing:.2em;opacity:.65;min-width:4.6em;text-align:right}
 #viewMain>.hero>.ta-night-toc .w{font-size:18px;letter-spacing:.18em;text-shadow:0 0 10px rgba(255,236,200,.35)}
+#viewMain>.hero>.ta-chapter-dim{position:absolute;inset:0;z-index:2;pointer-events:none;background:rgba(0,0,0,.3);opacity:0;border-radius:inherit}
 #viewMain>.hero>.ta-chapter-title{position:absolute;left:0;right:0;top:44%;transform:translateY(-50%);z-index:186;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:12px;
  padding:26px 0;background:radial-gradient(ellipse 62% 50% at 50% 50%,rgba(4,4,10,.55),rgba(4,4,10,.28) 55%,transparent 80%)}
 #viewMain>.hero>.ta-chapter-title>.sub{font:500 13px/1.5 var(--mincho);letter-spacing:.08em;color:#e6dcc8;font-style:normal;white-space:nowrap;text-shadow:0 0 6px rgba(0,0,0,.9);opacity:0}
