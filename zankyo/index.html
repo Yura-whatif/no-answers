@@ -12960,10 +12960,25 @@ function taUpdateNightHud(){
 // 加速 Lv・得点 Lv は夜の数と同じ（第十夜の Lv10 で頭打ち。第十一夜以降も Lv10 のまま）
 const TA_NIGHT_LV_MAX=10;
 function taNightLv(){return Math.max(1,Math.min(taNightNumber,TA_NIGHT_LV_MAX));}
-// 夜を重ねるほど得点も上がる。第二〜五夜は一夜ごとに +0.25（第五夜×2）、第六夜からは一夜ごとに +0.3（第十夜×3.5）。章は得点に関係しない。
-function taNightScoreRate(){const n=taNightLv();return n<=5?1+.25*(n-1):2+.3*(n-5);}
-// 時間の減る速さ（加速 Lv）：第二〜四夜は一夜ごとに +0.1、第五夜×1.5、第六夜からは一夜ごとに +0.12（第十夜×2.1）
-function taNightTimeRate(){const n=taNightLv();return n<=4?1+.1*(n-1):1.5+.12*(n-5);}
+// ══════ 加速 Lv・得点 Lv の表（Lv＝夜の数。この表だけで夜ごとの強さが分かる） ══════
+//  time：時間の減る速さ（加速 Lv）／score：得点の倍率（得点 Lv。章は関係しない）
+//  silver：白銀玉が1つ補充されるまでに稼ぐ得点（画面に出る得点の単位。夜が進むと少しずつ遠くなる）
+const TA_NIGHT_LV_TABLE={
+  1:{time:1.00,score:1.00,silver:300000},
+  2:{time:1.10,score:1.25,silver:330000},
+  3:{time:1.20,score:1.50,silver:360000},
+  4:{time:1.30,score:1.75,silver:390000},
+  5:{time:1.50,score:2.00,silver:420000},
+  6:{time:1.62,score:2.30,silver:450000},
+  7:{time:1.74,score:2.60,silver:480000},
+  8:{time:1.86,score:2.90,silver:500000},
+  9:{time:1.98,score:3.20,silver:520000},
+ 10:{time:2.10,score:3.50,silver:550000}
+};
+function taNightLvConf(){return TA_NIGHT_LV_TABLE[taNightLv()];}
+function taNightScoreRate(){return taNightLvConf().score;}
+function taNightTimeRate(){return taNightLvConf().time;}
+function taNightSilverScore(){return taNightLvConf().silver;}
 
 // 800-chain loop-clear: one bonus per 800 chains, then stage 01 with score/time retained.
 // 夜のボーナスの青い言霊：14個（1つ+3秒、無音の間から曲の頭の8秒後までに、前半に寄せて現れる）
@@ -14043,17 +14058,19 @@ function taScoreDraw(now){
   if(Math.abs(taScore-taShownScore)>.001)taScoreAnim=requestAnimationFrame(taScoreDraw);
 }
 
-// Reward supply: independent of combos. Each 300,000 points grants one charge（得点30万点ごとに白銀玉1つ）.
-let taRewardScoreMilestone=0;
+// Reward supply: independent of combos. 得点を一定だけ稼ぐごとに白銀玉1つ。必要な得点は得点 Lv の表（silver：第一夜30万→第八夜50万）。
+// 次の補充の得点（taRewardScoreNext）に届いたら、そのときの Lv の分だけ先へ進める
+let taRewardScoreMilestone=0,taRewardScoreNext=0;
 function taCheckScoreItemRewards(){
   if(!taRunning)return;
-  const reached=Math.floor(Math.max(0,taScore*TA_SCORE_UNIT)/300000);
-  while(taRewardScoreMilestone<reached){
-    taRewardScoreMilestone++;
+  if(!taRewardScoreNext)taRewardScoreNext=taNightSilverScore();
+  const now=Math.max(0,taScore*TA_SCORE_UNIT);let guard=0;
+  while(now>=taRewardScoreNext&&guard++<50){
+    taRewardScoreMilestone++;taRewardScoreNext+=taNightSilverScore();
     document.dispatchEvent(new CustomEvent('ta-item-score-recharge',{detail:{milestone:taRewardScoreMilestone}}));
   }
 }
-document.addEventListener('ta-item-reset',()=>{taRewardScoreMilestone=0;});
+document.addEventListener('ta-item-reset',()=>{taRewardScoreMilestone=0;taRewardScoreNext=0;});
 
 function taScoreRefresh(){
   taCheckScoreItemRewards();
