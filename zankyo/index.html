@@ -1308,6 +1308,7 @@ html.timestop .slip,html.timestop #stow,html.timestop #shareNow{pointer-events:n
   box-shadow:0 0 16px 5px color-mix(in srgb,#e8b64a 50%,transparent),0 0 32px 10px color-mix(in srgb,#e8b64a 20%,transparent)}
 @keyframes taNightRiseWord{0%{opacity:0;transform:translate(0,0)}10%{opacity:1}84%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--rise))}}
 #viewMain .drift>.word.ta-night-rising:not(.got){animation-name:taNightRiseWord;animation-timing-function:linear}
+html.ta-night-bonus #viewMain .drift>.word.ta-night-rising.ta-under-work:not(.got){opacity:.22!important;filter:blur(.4px)}   /* 作品の本文と重なっている間は薄く */
 @keyframes drift{0%{opacity:0;transform:translate(0,8px)}12%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-26px)}}
 @keyframes got{to{opacity:0;transform:translateY(-18px) scale(.85);filter:blur(2px)}}
 .plus{position:absolute;z-index:3;font-size:.78rem;color:var(--accent);font-weight:500;pointer-events:none;animation:plus .9s ease forwards}
@@ -13002,8 +13003,8 @@ function taNightTimeRate(){return taNightLvConf().time;}
 function taNightSilverScore(){return taNightLvConf().silver;}
 
 // 800-chain loop-clear: one bonus per 800 chains, then stage 01 with score/time retained.
-// 夜のボーナスの青い言霊：14個（1つ+3秒、無音の間から曲の頭の8秒後までに、前半に寄せて現れる）
-const taNightBonus={phase:'idle',serial:0,timers:[],born:0,spawned:0,wordCount:14,roll:null,blackout:null,orbPending:false,specialWordStarted:false,overlay:null,curtain:null,unlockAtStart:false};
+// 夜のボーナスの青い言霊：12個（1つ+3秒、無音の間から曲の頭の8秒後までに、前半に寄せて現れる）
+const taNightBonus={phase:'idle',serial:0,timers:[],born:0,spawned:0,wordCount:12,roll:null,blackout:null,orbPending:false,specialWordStarted:false,overlay:null,curtain:null,unlockAtStart:false};
 const taNightActive=()=>taNightBonus.phase!=='idle';
 function taNightLater(fn,ms){const serial=taNightBonus.serial;const id=setTimeout(()=>{if(serial===taNightBonus.serial&&taRunning)fn();},ms);taNightBonus.timers.push(id);}
 // 新しい夜：「第〇夜」が収束し始めるのと重ねて、0.2秒ずつずらして「加速 Lv」「得点 Lv」の新しい文字も、にじんだ大きな文字から元の表記の上へ収束させる。
@@ -13120,7 +13121,7 @@ function taNightStart(){
 }
 function taNightScheduleBlue(){
  // 700+ words' ordinary drift/expiration are reused, not a second animation mode.
- // 青い言霊（14語。1つ+3秒）は前半に寄せて生まれる：画面が真っ黒になりきった無音の間（曲の頭の2秒前）から、
+ // 青い言霊（12語。1つ+3秒）は前半に寄せて生まれる：画面が真っ黒になりきった無音の間（曲の頭の2秒前）から、
  // はじめは密に、だんだんまばらに、曲の頭から約8秒まで（2乗で間隔が開いていく）
  const from=0;   // 呼ばれた時点が、無音の間のはじまり
  const n=taNightBonus.wordCount;
@@ -13149,6 +13150,7 @@ const TA_NIGHT_ROLL_MS=9000;   // （使っていない：章の題の流れは�
 //  11.8秒   作品の題名が浮かび、1.6秒後から1行目・2行目・3行目が1.8秒おきに浮かぶ（約18.6秒で出そろう）。青い言霊は消さない
 //  27.5秒まで読む時間（そのあと次の夜へ）
 const TA_NIGHT_WORK_AT=9500,TA_NIGHT_LINE_AT=2200,TA_NIGHT_LINE_GAP=2800,TA_NIGHT_LINE_FADE=2400;   // 題名は一打から9.5秒、本文は2.2秒後から2.8秒おきに2.4秒かけて浮かぶ
+const TA_NIGHT_BLUE_LIFE=7000;   // 夜のボーナスの青い言霊の寿命（ms）
 const TA_NIGHT_BLUE_UNTIL=8000;   // 青い言霊は曲の頭からこの時刻までに生まれる（無音の間の2秒前から）
 // この夜にいちばん多く消した言霊の作品（同じ数なら、あとからその数に届いた作品）
 function taNightWork(){
@@ -13204,18 +13206,46 @@ function taNightFinale(){
  const bo=taNightBonus.blackout;if(bo){taNightBonus.blackout=null;taNightLater(()=>bo.remove(),1700);}   // 幕（同じ黒）が下りきったら外す。夜明けに景色が戻るように
  taNightLater(taNightReturn,1800);
 }
+// 作品の本文と重なっている間だけ、青い言霊を薄くする（触れるのはそのまま）。作品が読めるように。まだ浮かんでいない行の場所も先に空けておく
+function taNightUnderWorkWatch(){
+ if(taNightBonus.underWorkWatch)return;taNightBonus.underWorkWatch=true;const serial=taNightBonus.serial;
+ const tick=()=>{
+  if(serial!==taNightBonus.serial||!['collect','interlude'].includes(taNightBonus.phase)){taNightBonus.underWorkWatch=false;return;}
+  const wk=taNightBonus.work;
+  // 行ごとの文字の箱（折り返した行もそれぞれ）を集める
+  const lines=[];if(wk)wk.querySelectorAll(':scope>p').forEach(p=>{const rg=document.createRange();rg.selectNodeContents(p);
+   for(const q of rg.getClientRects())if(q.width>2)lines.push({l:q.left-6,r:q.right+6,t:q.top-4,b:q.bottom+4});});
+  document.querySelectorAll('#drift .word.ta-night-rising:not(.got)').forEach(w=>{const r=w.getBoundingClientRect();
+   const hit=lines.some(L=>r.right>L.l&&r.left<L.r&&r.bottom>L.t&&r.top<L.b);w.classList.toggle('ta-under-work',hit);});
+  setTimeout(tick,120);
+ };
+ tick();
+}
 function taNightSpawnBlue(){
  if(taNightBonus.phase!=='collect')return;
  const w=spawnWord({force:true,plain:true,nightBonus:true,forceBlue:true});
  if(!w)return;
  w.classList.add('ta-night-word','ta-night-rising');
  w.dataset.taTime='1';
- // いろいろな所（採集エリアの上35%より下のどこか）にふっと現れ、上端まで流れていく。昇る速さはほぼそろえ、遠い所から出た言霊ほど長く見える
- const fh=(w.parentElement&&w.parentElement.clientHeight)||600,yp=35+Math.random()*63;
- w.style.setProperty('--y',yp.toFixed(1)+'%');w.style.setProperty('--x',(4+Math.random()*62).toFixed(1)+'%');
- const dist=Math.round(fh*yp/100+28),speed=62+Math.random()*20;
+ // いろいろな所（採集エリアの上30%より下のどこか）にふっと現れ、ゆっくり上端まで流れていく。
+ // ばらつかせる：候補を16か所えらび、ほかの青い言霊（いまの位置）からいちばん離れた所に出す。昇る速さはほぼそろえ、遠い所から出た言霊ほど長く見える
+ const field=w.parentElement,fw=(field&&field.clientWidth)||360,fh=(field&&field.clientHeight)||600,fr=field?field.getBoundingClientRect():{left:0,top:0};
+ const others=[...document.querySelectorAll('#drift .word.ta-night-rising:not(.got)')].filter(o=>o!==w).map(o=>{const r=o.getBoundingClientRect();return [r.left+r.width/2-fr.left,r.top+r.height/2-fr.top];});
+ let best=null,bestD=-1;
+ for(let k=0;k<16;k++){const xp=3+Math.random()*65,yp=30+Math.random()*68,cx=fw*xp/100+45,cy=fh*yp/100+12;
+  let d=1e9;for(const [ox,oy] of others)d=Math.min(d,Math.hypot((cx-ox)*.8,cy-oy));   // 横の離れ方は少し軽く見る（同じ列に重なるのを強く避ける）
+  if(d>bestD){bestD=d;best=[xp,yp];}}
+ const [xp,yp]=best;
+ w.style.setProperty('--y',yp.toFixed(1)+'%');w.style.setProperty('--x',xp.toFixed(1)+'%');
+ const dist=Math.round(fh*yp/100+28),speed=34+Math.random()*12;   // 毎秒34〜46px（以前の約6割の速さ）
  w.style.setProperty('--rise',(-dist)+'px');w.style.setProperty('--dx',(Math.random()*40-20).toFixed(0)+'px');
- w.style.animationDuration=Math.max(4.2,dist/speed).toFixed(2)+'s';
+ w.style.animationDuration=Math.max(6,dist/speed).toFixed(2)+'s';
+ taNightUnderWorkWatch();
+ // 寿命は7秒（TA_NIGHT_BLUE_LIFE。ふつうの言霊の9.5秒より短い）。昇っている途中でも、その0.9秒前からふわっと消していく
+ const life=TA_NIGHT_BLUE_LIFE,dur=parseFloat(w.style.animationDuration)*1000;
+ if(dur>life-300){setTimeout(()=>{if(!w.isConnected||w.classList.contains('got'))return;
+  w.animate([{opacity:+getComputedStyle(w).opacity||1},{opacity:0}],{duration:850,easing:'ease-in',fill:'forwards',composite:'replace'});},life-900);
+  setTimeout(()=>{if(w.isConnected&&!w.classList.contains('got'))w.remove();},life);}
  w.addEventListener('animationend',e=>{if(e.animationName==='taNightRiseWord')w.remove();});
 
  taNightBonus.spawned++;
