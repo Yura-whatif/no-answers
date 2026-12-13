@@ -12408,15 +12408,15 @@ const sfx = (()=>{
       const f=[1046.5,1318.5,1568,2093][Math.max(0,Math.min(3,step))],t=a.currentTime;
       [[f,.05,.55],[f*2,.016,.4],[f*1.004,.025,.5]].forEach(([fr,v,d])=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(fr,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(bus);o.start(t);o.stop(t+d+.05);o.onended=()=>{try{o.disconnect();g.disconnect();}catch(_){}};});
     },
-    // 夜のボーナスの青い言霊を、黒の中で消したときの「シャラーン＋キーン」（audio/night-crystal.mp3。鈴が左から右へ流れ、
-    // キーンの余韻が左右を揺れ、こだまが左右に跳ねる。響きは音のファイルに焼き込み済み）。読み込み前は goldTap で代わりに鳴らす
+    // 夜のボーナスの青い言霊を、黒の中で消したときの「シャラーン」（audio/night-shara.mp3。小さな鈴7つが左端から右端へ流れ、
+    // こだまが左右に跳ねる。響きは音のファイルに焼き込み済み）。読み込み前は goldTap で代わりに鳴らす
     nightCrystalPrep(){const a=ac();if(!a||nightCrystalBuf||nightCrystalLoading)return;nightCrystalLoading=true;
-      fetch('../audio/night-crystal.mp3').then(r=>r.arrayBuffer()).then(ab=>a.decodeAudioData(ab)).then(b=>{nightCrystalBuf=b;}).catch(()=>{nightCrystalLoading=false;});},
+      fetch('../audio/night-shara.mp3?v=20261213').then(r=>r.arrayBuffer()).then(ab=>a.decodeAudioData(ab)).then(b=>{nightCrystalBuf=b;}).catch(()=>{nightCrystalLoading=false;});},
     nightCrystal(){
       if(!taRunning)return;
       const a=ac(); if(!a)return;
       if(!nightCrystalBuf){this.nightCrystalPrep();this.goldTap();return;}
-      const src=a.createBufferSource(),g=a.createGain();src.buffer=nightCrystalBuf;g.gain.value=.2;
+      const src=a.createBufferSource(),g=a.createGain();src.buffer=nightCrystalBuf;g.gain.value=.28;
       src.connect(g);g.connect(bus);src.start(a.currentTime);src.onended=()=>{try{src.disconnect();g.disconnect();}catch(_){}};
     },
     goldTap(){
@@ -13203,11 +13203,12 @@ function taNightSpawnBlue(){
  if(!w)return;
  w.classList.add('ta-night-word','ta-night-rising');
  w.dataset.taTime='1';
- // 下から湧き上がって上へ流れていく（採集エリアの下端から上端まで。かかる時間は少しずつ違う）
- const fh=(w.parentElement&&w.parentElement.clientHeight)||600;
- w.style.setProperty('--y','100%');w.style.setProperty('--x',(4+Math.random()*62).toFixed(1)+'%');
- w.style.setProperty('--rise',(-Math.round(fh*1.08))+'px');w.style.setProperty('--dx',(Math.random()*40-20).toFixed(0)+'px');
- w.style.animationDuration=(7.4+Math.random()*2).toFixed(2)+'s';
+ // いろいろな所（採集エリアの上35%より下のどこか）にふっと現れ、上端まで流れていく。昇る速さはほぼそろえ、遠い所から出た言霊ほど長く見える
+ const fh=(w.parentElement&&w.parentElement.clientHeight)||600,yp=35+Math.random()*63;
+ w.style.setProperty('--y',yp.toFixed(1)+'%');w.style.setProperty('--x',(4+Math.random()*62).toFixed(1)+'%');
+ const dist=Math.round(fh*yp/100+28),speed=62+Math.random()*20;
+ w.style.setProperty('--rise',(-dist)+'px');w.style.setProperty('--dx',(Math.random()*40-20).toFixed(0)+'px');
+ w.style.animationDuration=Math.max(4.2,dist/speed).toFixed(2)+'s';
  w.addEventListener('animationend',e=>{if(e.animationName==='taNightRiseWord')w.remove();});
 
  taNightBonus.spawned++;
@@ -13218,9 +13219,9 @@ function taNightCollectBlue(w){
  try{window.taEndLog&&taEndLog.add(w.dataset.word||w.textContent,'blue');}catch(_){}
  const r=w.getBoundingClientRect();
  // 「キン」は画面が完全に黒くなってから消した言霊だけ。黒に沈みきる前は通常のタッチ音にする
- // 黒の中では「シャラーン＋キーン」（nightCrystal）。最後の「ユラ　思考実験の記録」は今までの音（goldTap）のまま
+ // 黒の中では「シャラーン」（nightCrystal）。最後の「ユラ　思考実験の記録」も同じ音
  try{const v=document.querySelector('#viewMain>.hero>.ta-stage9-void');const black=!v||+getComputedStyle(v).opacity>=.97;
-  if(black){if(w.classList.contains('ta-night-final-word'))sfx.goldTap();else sfx.nightCrystal();}else sfx.touch();taCenturyDust.emit(r,w.textContent,'high',null);}catch(_){}
+  if(black)sfx.nightCrystal();else sfx.touch();taCenturyDust.emit(r,w.textContent,'high',null);}catch(_){}
  // Only time is awarded. The 800 combo and the score remain frozen.
  taAward(true,0,true,false,true,3,false);   // 1つ +3秒
  try{taNightGrowth(r,w.classList.contains('ta-night-final-word'));}catch(_){}   // 言霊XP（最後の特別な言霊は玉のXPも）
