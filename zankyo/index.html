@@ -16606,7 +16606,7 @@ taBorderGlow(g);if(g.type==='summon'){if(!taGreenTouchesInfinity(g.points))summo
  }
  function thunderSound(kind,i=0){
   if(kind==='summon'||kind==='dissolve'){thunderPlayRecordedSe(kind);return;}
-  if(kind==='strike'){thunderPlayStrike(i===1?.3:.45);return;}   // 落雷：録音の音（小さい雷・まき散らしは少し控えめに）
+  if(kind==='strike'){thunderPlayStrike(i===1?.22:.34);return;}   // 落雷：録音の音（小さい雷・まき散らしは少し控えめに）
   if(typeof sfx!=='undefined'&&!sfx.on)return;
   try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;thunderAC=thunderAC||(()=>{try{return (window.matchMedia&&matchMedia('(pointer:coarse)').matches)?new AC({latencyHint:'balanced'}):new AC();}catch(_){return new AC();}})();const ac=thunderAC;if(ac.state==='suspended')ac.resume();
    const t=ac.currentTime+.01,out=ac.createGain();out.gain.value=.85;out.connect(ac.destination);
