@@ -7636,6 +7636,7 @@ const taCenturyMusic=(()=>{
   // 流れ始める章：第一〜五夜は夜明けの城（画面の番号で第三章）から、第六〜八夜は最初の章から
   function srcForNight(){return taNightSongSrc();}   // 夜の曲は夜ごとの設定（TA_NIGHTS の song）から
   let audio=null,curSrc='',active=false,stoppedForTime=false,fadeId=0,fadeTimer=0,serial=0,endedHold=false;
+  let carriedFlag=false;   // 前の夜のボーナスの曲を引き継いで流しているか（adopt）
   const volume=.33; // 曲の音量（以前.38）
   let heartbeatDuck=false,duckTimer=0;
   function clearDuck(){if(duckTimer){clearInterval(duckTimer);duckTimer=0;}}
@@ -7670,7 +7671,8 @@ const taCenturyMusic=(()=>{
     },40);
   }
   function clearFade(){++fadeId;if(fadeTimer){cancelAnimationFrame(fadeTimer);fadeTimer=0;}}
-  function ensure(){const want=srcForNight();if(!audio){audio=new Audio(want);curSrc=want;audio.loop=true;audio.preload='auto';audio.volume=0;audio.addEventListener('ended',()=>{if(!audio.loop)endedHold=true;});}else if(curSrc!==want&&audio.paused){audio.src=want;curSrc=want;try{audio.currentTime=0;}catch(e){}}return audio;}
+  function ensure(){const want=carriedFlag?curSrc:srcForNight();   // 引き継いだ曲は、夜の番号が替わる前でも差し替えない
+   if(!audio){audio=new Audio(want);curSrc=want;audio.loop=true;audio.preload='auto';audio.volume=0;audio.addEventListener('ended',()=>{if(!audio.loop)endedHold=true;});}else if(curSrc!==want&&audio.paused){audio.src=want;curSrc=want;try{audio.currentTime=0;}catch(e){}}return audio;}
   function play(){
     if(!active||stoppedForTime||!taRunning||!sfx.on||document.hidden)return;
     // 夜のボーナス中に最後まで流れ終えた曲は、タップなどで最初から鳴り直さないようにする（余韻を残す）
@@ -7740,12 +7742,23 @@ const taCenturyMusic=(()=>{
     const len=(audio&&isFinite(audio.duration)&&audio.duration>0)?audio.duration:180;
     return ((performance.now()-vStart)/1000)%len;
   };
-  return {start,stop,timeStop,timeResume,retry,resultOutro,isActive,setHeartbeatDuck,fadeTo,playingAt,chapterDip,setLoop:v=>{if(audio)audio.loop=v;}};
+  // 前の夜のボーナスの曲を、止めずにそのまま引き継ぐ（第七夜→第八夜）。t：いまの曲の秒。carried() は引き継いだ曲が流れている間 true
+  function adopt(el,t,src){
+    if(audio&&audio!==el){try{audio.pause();}catch(_){}}
+    clearFade();clearDuck();audio=el;curSrc=src;el.loop=true;
+    active=true;heartbeatDuck=false;stoppedForTime=!!flood;serial++;endedHold=false;carriedFlag=true;
+    vStart=performance.now()-Math.max(0,t||0)*1000;
+    if(el.paused&&Math.abs((el.currentTime||0)-(t||0))>.3){try{el.currentTime=t||0;}catch(_){}}
+    el.volume=volume;sfx.setCenturyMix(true);
+  }
+  const startPlain=start,stopPlain=stop;
+  return {start:(...a)=>{if(!active)carriedFlag=false;return startPlain(...a);},stop:(...a)=>{carriedFlag=false;return stopPlain(...a);},adopt,carried:()=>carriedFlag&&active,
+    timeStop,timeResume,retry,resultOutro,isActive,setHeartbeatDuck,fadeTo,playingAt,chapterDip,setLoop:v=>{if(audio)audio.loop=v;}};
 })();
 // 夜のボーナス中は、流れている曲が終わってもくり返さない（ボーナス以外では従来どおりくり返す）
 setInterval(()=>{try{const on=!taNightActive();taCenturyMusic.setLoop(on);taSilverMusic.setLoop(on);}catch(_){}},300);
 // 夜のボーナスの曲（2026-12-10 助走つきに）：
-//  条件を満たしたら、今の曲を3秒でゆるやかに消し、2秒の無音のあと、ボーナスの曲（TA_NIGHTS の bonusSong。第一〜六夜は Waltz、第七夜は Lament）を頭から流す。
+//  条件を満たしたら、今の曲を3秒でゆるやかに消し、2秒の無音のあと、ボーナスの曲（TA_NIGHTS の bonusSong。全夜 Waltz）を頭から流す。第七夜は消さずに第八夜へ流し続ける（carrySong）。
 //  曲の11秒で暗転を始め（3.5秒で真っ黒）、曲の16.07秒の盛り上がりで「この夜の物語」。一打から30秒で5.9秒かけて曲を消す
 const TA_CLIMAX_FADE=3500;        // 暗転にかける時間（ms）
 const TA_NIGHT_LEAD_FADE=3000;    // 助走：前の曲をゆるやかに消す時間（ms）
@@ -7851,7 +7864,15 @@ const taSilverMusic=(()=>{
     },delayMs);
   }
   function retry(){if(active&&!pausedForTime&&phase==='playing'){play();if(audio&&audio.volume===0&&fadeTimer===0&&!outFaded)audio.volume=heartbeatDuck?volume*.28:volume;}}
-  return {start,lead,clock,fadeOut,stop,timeStop,timeResume,resultOutro,retry,setHeartbeatDuck,isActive:()=>active,setLoop:v=>{},preload(){try{ensure(taBonusSong().file).load();}catch(_){}}};   // くり返さない曲なので setLoop は何もしない
+  // 曲を止めずに手放す（次の夜の曲として taCenturyMusic が引き継ぐ）。曲の要素と、いまの曲の秒を返す
+  function release(){
+    if(!active||phase!=='playing'||!audio)return null;
+    const t=clock(),a=audio;
+    active=false;heartbeatDuck=false;pausedForTime=false;phase='idle';cancelFade();
+    document.documentElement.classList.remove('ta-silver-music-started','ta-300-gold-fading');
+    audio=null;curFile='';return {audio:a,t};
+  }
+  return {start,lead,clock,fadeOut,stop,release,timeStop,timeResume,resultOutro,retry,setHeartbeatDuck,isActive:()=>active,setLoop:v=>{},preload(){try{ensure(taBonusSong().file).load();}catch(_){}}};   // くり返さない曲なので setLoop は何もしない
 })();
 // Sparse, independent silver motes: CSS animations only; no animation-frame loop.
 const taSilverDust=(()=>{
@@ -8037,7 +8058,8 @@ const taStory={pages:0,chapter:0,inChapter:0,pendingAnnounce:false,theme:null,ti
 //  musicFromOpen：true＝開幕から曲を流す／false＝第一章（level 100）から
 //  kick：曲のバスドラムに合わせて枠を光らせる（打撃の時刻の一覧は ta-kick-frame の BEATS。曲のファイル名で引く）
 //  fireScene：この景色の間だけ枠が赤く揺らめく（炎上）／blackChapter：この章へ入るときは黒を挟んで景色を替える
-//  bombEarly：夜の始まってすぐから爆弾発言が出られる／bossAtMusic：ボスが姿を現す曲の秒（第八夜だけ）
+//  bombEarly：夜の始まってすぐから爆弾発言が出られる／bossAtMusic：ボスが姿を現す曲の秒（第八夜だけ）／bossAtMusicCarry：前の夜のボーナスから曲を引き継いだときのボスの秒
+//  carrySong：夜のボーナスの曲をフェードアウトせず、次の夜の曲としてそのまま流し続ける（第七夜。次の夜の曲と同じ曲であること）
 //  bonusSong：夜のボーナスの曲（file）と、その盛り上がりの秒（hit）。助走でこの曲を頭から流し、hit で「この夜の物語」
 const TA_NIGHTS={
   1:{steps:[110,130,140,150],level:[0,100,200,200],eq:[0,3,5,7],scenes:['night_study','lantern_study','meteor_night','festival_night'],
@@ -8060,10 +8082,11 @@ const TA_NIGHTS={
      bonusSong:{file:'Waltz_for_the_Midnight_Throne.mp3',hit:16.07}},
   7:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['neon_storm','white_light_study','above_clouds','night_study'],
      song:{file:'Lament_for_a_Forgotten_King.mp3',title:'Lament for a Forgotten King'},musicFromOpen:true,kick:true,fireScene:null,blackChapter:3,bombEarly:true,
-     bonusSong:{file:'Lament_for_a_Forgotten_King.mp3',hit:16.07}},
+     bonusSong:{file:'Waltz_for_the_Midnight_Throne.mp3',hit:16.07},carrySong:true},   // 夜のボーナスの曲を消さずに、そのまま第八夜へ流し続ける
   8:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['night_study','*','*','*'],
      song:{file:'Waltz_for_the_Midnight_Throne.mp3',title:'Waltz for the Midnight Throne'},musicFromOpen:true,kick:true,fireScene:null,blackChapter:null,bombEarly:true,
-     bossAtMusic:16.0}   // ボス「答えはない」は、曲のこの秒（静かな前奏から一気に盛り上がる所）に姿を現す
+     bossAtMusic:16.0,bossAtMusicCarry:64.0}   // ボス「答えはない」は、曲のこの秒（静かな前奏から一気に盛り上がる所）に姿を現す。
+                                               // 第七夜のボーナスから曲を引き継いだときは、64秒（ほぼ無音の「ため」のあとの大きな盛り上がり）
 };
 const TA_NIGHT_PLANS=TA_NIGHTS;   // 以前の名前（章立てを読む所はこちらの名前のまま）
 const TA_NIGHT_KANJI=['','一','二','三','四','五','六','七','八'];
@@ -8362,7 +8385,7 @@ const TA_YURA_LINES={
   stockFull:['玉、使わないの？'],
   silver:['白銀、拾って'],
   thunderReady:['雷、呼べるよ'],
-  idle:['答えは、ないのに','この言葉、知ってる','少し、違和感'],
+  idle:['答えは、ないのに','この言葉、知ってる','少し、違和感'],   // 実際には話すたびに taYuraIdleNow()（時間帯つき）に入れ替える
   // 玉の効果のヒント（解放前の玉は出さない）
   hintFire:['紅玉は、燃やして稼ぐ','紅は連鎖が|長いほど強い'],
   hintIce:['蒼玉は、凍らせて時を','凍った言霊は、時を延ばす'],
@@ -8377,9 +8400,29 @@ const TA_YURA_LINES={
   comboClock:['円をひとつ、針を一筆で','円と針で、時が止まる'],
   comboEclipse:['紅と蒼の円を、重ねてみて','氷を上なら時、炎を上なら得点']
 };
-// DEMO PLAY 中だけの雑談（癒し・ちょっとした肩すかしも）
-const TA_YURA_CHAT=['今夜は、静かだね','月が、きれい','この言葉、どこかで','答えは、まだ遠い','誰かの、独り言みたい','本は、まだ途中',
-  'お茶、冷めちゃった','猫が、こっちを見てる','今日も、えらいね','たまには、休んでね','靴下、片方ない'];
+// DEMO PLAY 中だけの雑談（癒し・ちょっとした肩すかし・ゆるい言葉も）。いつでも話す言葉＋時間帯（端末の時計）ごとの言葉
+const TA_YURA_CHAT=['この言葉、どこかで','答えは、まだ遠い','誰かの、独り言みたい','本は、まだ途中',
+  'お茶、冷めちゃった','猫が、こっちを見てる','今日も、えらいね','たまには、休んでね','靴下、片方ない',
+  'ふあぁ…','なんとなく、いい感じ','まあ、いっか','ぼんやりするのも、大事','ちょっと、伸びしよ','ねえ、聞いてる？',
+  '言葉って、ふしぎ','のんびり、いこ','あ、今の言葉、すき','肩の力、抜いて','ん？|なんでもない','ページの匂い、すき','ひと休み、ひと休み'];
+//  時間帯：朝 5〜10時／昼 11〜16時／晩 17〜23時／深夜 0〜4時（深夜は晩の言葉も混ぜる）
+const TA_YURA_CHAT_TIME={
+  morning:['おはよう','朝の光は、やさしいね','まだ、少し眠い','コーヒー、いれようか','寝ぐせ、ついてるよ？','今日は、どんな言葉に|会えるかな','朝ごはん、食べた？','窓を開けたら、いい風'],
+  noon:['お昼、何食べた？','ちょっと、眠くなる時間','ひなたぼっこ、したい','お昼の言葉は、明るいね','少し、休憩しよ','雲が、ゆっくり流れてる','午後も、ほどほどにね','おやつの時間、まだかな'],
+  evening:['おつかれさま','今日も、がんばったね','夜は、言葉がよく響く','晩ごはん、何にする？','月が、出てきた','ゆっくりで、いいよ','お風呂、わいてるかも','今夜は、静かだね','月が、きれい'],
+  late:['こんな時間まで、|起きてるの？','夜ふかし、仲間だね','そろそろ、眠らない？','静かすぎて、耳が鳴る','明日のことは、明日考えよ']
+};
+// プレイ中の独り言（何も起きていない時間に）。いつでも＋時間帯ごと
+const TA_YURA_IDLE=['答えは、ないのに','この言葉、知ってる','少し、違和感','いい感じ','その調子','のんびりでも、いいよ','ふふ、楽しいね','言葉が、きらきら','手、疲れてない？','まあ、いっか'];
+const TA_YURA_IDLE_TIME={
+  morning:['朝から、えらい','目、覚めてきた？'],
+  noon:['お昼休み、かな','午後も、いい調子'],
+  evening:['夜は、これから','今日の締めくくりに'],
+  late:['眠く、ない？','夜ふかしの言葉たち']
+};
+function taYuraSlot(){const h=new Date().getHours();return h>=5&&h<11?'morning':h>=11&&h<17?'noon':h>=17?'evening':'late';}
+function taYuraChatNow(){const sl=taYuraSlot();return TA_YURA_CHAT.concat(TA_YURA_CHAT_TIME[sl],sl==='late'?TA_YURA_CHAT_TIME.evening.slice(0,4):[]);}
+function taYuraIdleNow(){return TA_YURA_IDLE.concat(TA_YURA_IDLE_TIME[taYuraSlot()]);}
 // いま出してよいヒントの種類（解放前の玉の効果は出さない）
 function taYuraHintKeys(){
   const has=id=>!!window.taStars?.hasAward?.(id);
@@ -8429,17 +8472,17 @@ function taYuraSay(key){
     return taYuraShow(text);
   }catch(_){return false;}
 }
-// DEMO PLAY 中：20〜40秒に一度ほど、雑談か、玉や技のヒントを話す（同じ言葉は DEMO PLAY に戻るたびに一度まで）
+// DEMO PLAY 中：12〜24秒に一度ほど、雑談（6割強。時間帯つき）か、玉や技のヒントを話す（同じ言葉は DEMO PLAY に戻るたびに一度まで）
 const taYuraDemo={used:new Set(),next:0,wasDemo:false};
 setInterval(()=>{
   const demo=document.getElementById('taDemoPlay'),title=document.getElementById('taTitleScreen'),lib=document.getElementById('viewLib');
   const isDemo=!!demo&&!demo.hidden&&!taRunning&&!taStarting&&!taTutOn()&&!(title&&!title.hidden)&&!(lib&&!lib.hidden)&&!document.hidden;
   const now=performance.now();
   if(!isDemo){taYuraDemo.wasDemo=false;return;}
-  if(!taYuraDemo.wasDemo){taYuraDemo.wasDemo=true;taYuraDemo.used.clear();taYuraDemo.next=now+14000+Math.random()*8000;return;}   // 戻ってすぐは話さない（練習の誘いと重ねない）
+  if(!taYuraDemo.wasDemo){taYuraDemo.wasDemo=true;taYuraDemo.used.clear();taYuraDemo.next=now+9000+Math.random()*6000;return;}   // 戻ってすぐは話さない（練習の誘いと重ねない）
   if(now<taYuraDemo.next||taYura.el)return;
-  taYuraDemo.next=now+20000+Math.random()*20000;
-  const pool=Math.random()<.5?TA_YURA_CHAT.map(t=>[t]):taYuraHintKeys().map(k=>TA_YURA_LINES[k]);
+  taYuraDemo.next=now+12000+Math.random()*12000;
+  const pool=Math.random()<.65?taYuraChatNow().map(t=>[t]):taYuraHintKeys().map(k=>TA_YURA_LINES[k]);
   const lines=pool.flat().filter(t=>!taYuraDemo.used.has(t));if(!lines.length)return;
   const text=lines[Math.floor(Math.random()*lines.length)];taYuraDemo.used.add(text);taYuraShow(text,5000);
 },1000);
@@ -8481,9 +8524,10 @@ setInterval(()=>{
   if(stock>=5&&now-taYura.startAt>15000&&Math.random()<.25){taYuraSay('stockFull');return;}
   if(stock>=1&&combo>=300&&Math.random()<.15){taYuraSay('fireBig');return;}
   if(stock>=4&&window.taStars?.hasAward?.('orbs4')&&Math.random()<.15){taYuraSay('thunderReady');return;}
-  if(now-taYura.lastAt>45000&&now-taYura.startAt>20000&&Math.random()<.08){
-    // 何も起きていない時間に、独り言か、玉や技のヒントをまれに話す
-    const keys=['idle',...taYuraHintKeys()].sort(()=>Math.random()-.5);
+  if(now-taYura.lastAt>30000&&now-taYura.startAt>15000&&Math.random()<.12){
+    // 何も起きていない時間に、独り言（時間帯つき。6割）か、玉や技のヒントを話す
+    TA_YURA_LINES.idle=taYuraIdleNow();
+    const hints=taYuraHintKeys().sort(()=>Math.random()-.5);const keys=Math.random()<.6?['idle',...hints]:[...hints,'idle'];
     for(const k of keys){if(taYuraSay(k))break;}
   }
 },1000);
@@ -13102,7 +13146,7 @@ function taNightStart(){
  taNightRiseStart(S);   // 昇る想いと同じ光の粒を下から：はじめは少なく、一打のあと多く、作品が出る頃にはまた少なく
  taNightLater(taNightShowWork,S+TA_NIGHT_WORK_AT);   // 一打から9.5秒：この夜の物語（題名から一行ずつ、ゆっくり）
  taNightLater(()=>{if(taNightBonus.phase==='collect')taNightSpawnFinalBlue();},S+24000);
- taNightLater(()=>taSilverMusic.fadeOut(TA_NIGHT_MUSIC_FADE),S+TA_CLIMAX_FINAL-TA_NIGHT_MUSIC_FADE);
+ if(!taNightConf().carrySong)taNightLater(()=>taSilverMusic.fadeOut(TA_NIGHT_MUSIC_FADE),S+TA_CLIMAX_FINAL-TA_NIGHT_MUSIC_FADE);   // 曲を次の夜へ引き継ぐ夜は消さない
  // 曲が消え終わる約5秒前から次の夜へ移りはじめ、曲が途切れる頃には次の景色が出きっている
  taNightBonus.musicEndAt=performance.now()+S+TA_CLIMAX_FINAL;
  taNightLater(taNightFinale,S+TA_CLIMAX_FINAL-TA_NIGHT_HANDOFF_MS);
@@ -13439,7 +13483,11 @@ function taNightReturn(){
   echo.append(veil,seal);hero?.append(echo);
   taFadeChainScene();
   // 夜のボーナスの曲は、次の景色が出たあとも最後まで流し、途切れたところで終える（フェードで止めない）
-  {const left=Math.max(0,(taNightBonus.musicEndAt||0)-performance.now());taNightBonus.musicStopAt=performance.now()+left;
+  if(taNightConf().carrySong&&taSilverMusic.isActive()){
+   // 第七夜：ボーナスの曲（Waltz）を止めずに、次の夜の曲としてそのまま引き継ぐ（第八夜の曲も同じ Waltz）
+   taNightBonus.musicStopAt=0;
+   try{const h=taSilverMusic.release();if(h)taCenturyMusic.adopt(h.audio,h.t,taNightSongSrc(taNightNumber+1));}catch(e){console.warn('song carry',e);}
+  }else{const left=Math.max(0,(taNightBonus.musicEndAt||0)-performance.now());taNightBonus.musicStopAt=performance.now()+left;
    setTimeout(()=>{if(!taNightActive()){taSilverMusic.stop(false,300);}},left+250);
    taCenturyMusic.stop(false,3200);}
   taSilverDust.sync(false);
@@ -18582,7 +18630,8 @@ window.taEndRoll=taEndRoll;
   acc+=dt;
   // 曲の盛り上がり（TA_NIGHTS の bossAtMusic）に姿が重なるよう、現れる演出（暗くなって1.5秒）の分だけ先に呼ぶ。
   // 曲が流れていない（音を切っている等）ときは、始まってから20秒
-  const at=(taNightConf().bossAtMusic||16)-1.5;
+  const nc=taNightConf(),carry=taCenturyMusic.carried()&&nc.bossAtMusicCarry;
+  const at=(carry?nc.bossAtMusicCarry:(nc.bossAtMusic||16))-1.5;   // 第七夜から曲を引き継いだとき：64秒の盛り上がり（もう過ぎていたら、すぐに出す）
   let mt=-1;try{mt=taCenturyMusic.playingAt(taNightSongName());}catch(_){}
   if(mt>=0?mt>=at:acc>=20){spawned=true;try{taBossSpawn(800);}catch(e){console.warn('boss spawn',e);}}
  },250);
