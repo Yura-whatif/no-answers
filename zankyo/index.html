@@ -3029,11 +3029,11 @@ html.glow-sun #taHud #taTimeBox::before {
 <style id="ta-boss-css">
 /* ボス「答えはない」：黒鉄の大きな板。紫がかった闇をまとって中央に漂う */
 #viewMain .drift .word.ta-boss{left:var(--bx,50%)!important;top:var(--by,44%)!important;z-index:6;clip-path:none!important;border-radius:13px!important;font-size:1.3rem;font-weight:700;letter-spacing:.32em;padding:.5em 1.1em .5em 1.4em;
- animation:taBossFloat 6.5s ease-in-out infinite!important;opacity:1;translate:-50% -50%;transform:none}   /* 中心合わせは translate で（出現時に大きさを変えても真ん中から広がるように） */
+ animation:taBossDrift 12s ease-in-out infinite!important;opacity:1;translate:-50% -50%;transform:none}   /* 中心合わせは translate で（出現時に大きさを変えても真ん中から広がるように） */
 /* 形：角の丸い板に、二重の縁・四隅の飾り金具・上下と左右の菱形の飾りをつけた紋章風（とげは付けない。SVGで描く） */
 #viewMain .drift .word.ta-metal.ta-boss:not(.got){background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 64' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%234b4460'/%3E%3Cstop offset='.22' stop-color='%23221d2e'/%3E%3Cstop offset='.5' stop-color='%230b0911'/%3E%3Cstop offset='.72' stop-color='%231b1626'/%3E%3Cstop offset='1' stop-color='%233e3752'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M14 2 H186 Q198 2 198 14 V50 Q198 62 186 62 H14 Q2 62 2 50 V14 Q2 2 14 2 Z' fill='url%28%23g%29' stroke='%23b49cff' stroke-width='1.6' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M16 7 H184 Q193 7 193 16 V48 Q193 57 184 57 H16 Q7 57 7 48 V16 Q7 7 16 7 Z' fill='none' stroke='rgba%28200%2C180%2C255%2C.45%29' stroke-width='1' vector-effect='non-scaling-stroke'/%3E%3Cg fill='none' stroke='%23d8c8ff' stroke-width='1.2' vector-effect='non-scaling-stroke' stroke-linecap='round'%3E%3Cpath d='M12 20 V12 H22'/%3E%3Cpath d='M188 20 V12 H178'/%3E%3Cpath d='M12 44 V52 H22'/%3E%3Cpath d='M188 44 V52 H178'/%3E%3Cpath d='M70 7 H92 M108 7 H130'/%3E%3Cpath d='M70 57 H92 M108 57 H130'/%3E%3C/g%3E%3Cg fill='%23d8c8ff'%3E%3Cpath d='M100 3.5 L104 7 L100 10.5 L96 7 Z'/%3E%3Cpath d='M100 53.5 L104 57 L100 60.5 L96 57 Z'/%3E%3Cpath d='M13 32 L17 28 L21 32 L17 36 Z'/%3E%3Cpath d='M187 32 L183 28 L179 32 L183 36 Z'/%3E%3C/g%3E%3Cg fill='none' stroke='rgba%28216%2C200%2C255%2C.6%29' stroke-width='1' vector-effect='non-scaling-stroke'%3E%3Cpath d='M24 32 H34'/%3E%3Cpath d='M176 32 H166'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat!important;border:0!important;box-shadow:none!important;overflow:visible!important;
  padding:.9em 2.1em .9em 2.4em!important;color:#efe6ff!important;text-shadow:0 0 10px rgba(170,130,255,.95),0 0 2px #fff!important;
- filter:none;border-radius:13px!important;filter:none;box-shadow:0 0 12px -2px rgba(130,80,255,.75),0 0 28px -2px rgba(60,20,140,.55)!important;will-change:transform}   /* 負荷対策：光は影（drop-shadow のフィルター）ではなく box-shadow で。浮く動きの間に毎コマぼかし直さない */
+ filter:none;border-radius:13px!important;filter:none;box-shadow:0 0 10px -2px rgba(130,80,255,.75),0 0 20px -2px rgba(60,20,140,.55)!important;will-change:transform}   /* 負荷対策：光は影（drop-shadow のフィルター）ではなく box-shadow で。浮く動きの間に毎コマぼかし直さない */
 #viewMain .drift .word.ta-metal.ta-boss:not(.got)::after{display:none!important}
 /* テレポート中のホログラム：色ずれ（赤と水色にずれた文字）と、流れる走査線 */
 #viewMain .drift .word.ta-metal.ta-boss.ta-boss-holo:not(.got){text-shadow:-3px 0 rgba(255,60,140,.75),3px 0 rgba(60,230,255,.75),0 0 10px rgba(170,130,255,.9)!important;
@@ -3046,14 +3046,16 @@ html.glow-sun #taHud #taTimeBox::before {
  background:radial-gradient(ellipse at 50% 55%,rgba(170,110,255,.55),rgba(110,50,220,.38) 32%,rgba(60,15,140,.18) 55%,transparent 72%);transition:opacity .6s}
 #viewMain .drift .word.ta-boss::after{display:none}
 #viewMain .drift .word.ta-boss.ta-boss-aura::before{opacity:1;animation:taBossAura 1.6s ease-in-out infinite}
-#viewMain .drift .word.ta-metal.ta-boss.ta-boss-aura:not(.got){box-shadow:0 0 14px -2px rgba(170,110,255,.95),0 0 32px -2px rgba(120,50,230,.8),0 0 62px -2px rgba(70,20,160,.6)!important}
-#viewMain .drift .word.ta-boss.ta-boss-hit{animation:taBossFloat 6.5s ease-in-out infinite,taBossHit .42s ease-out!important}
-@keyframes taBossFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+html.ta-lowfx #viewMain .drift .word.ta-boss.ta-boss-aura::before{animation:none;opacity:.9}   /* 処理落ちを見張りが見つけたら、オーラの脈打ちを止める */
+#viewMain .drift .word.ta-metal.ta-boss.ta-boss-aura:not(.got){box-shadow:0 0 10px -2px rgba(170,110,255,.95),0 0 22px -2px rgba(120,50,230,.8),0 0 34px -2px rgba(70,20,160,.6)!important}   /* にじみは控えめに（板を小さく） */
+#viewMain .drift .word.ta-boss.ta-boss-hit{animation:taBossDrift 12s ease-in-out infinite,taBossHit .42s ease-out!important}
+/* ボスの漂い（ほかの言霊とは違う動き）：ゆっくり楕円を描きながら、わずかに傾いて揺れる。動かすのは transform だけ（重ね合わせの段で動かすので軽い） */
+@keyframes taBossDrift{0%,100%{transform:translate(0,0) rotate(0deg)}25%{transform:translate(9px,-6px) rotate(1.2deg)}50%{transform:translate(0,-12px) rotate(0deg)}75%{transform:translate(-9px,-6px) rotate(-1.2deg)}}
 @keyframes taBossAura{0%,100%{opacity:.75;scale:1 1}30%{opacity:1;scale:1.08 1.16}60%{opacity:.85;scale:1.04 .98}}
 @keyframes taBossHit{0%{scale:1.07}35%{scale:1.02}100%{scale:1}}   /* 軽量化：明るさのフィルターはやめ、白い板（.ta-boss-flash）の濃さで光らせる */   /* 当たった光：明るさと大きさだけ（白いにじみは .ta-boss-sheen が出す） */   /* 当たったら白くはっきり光り、少し弾む */
 .ta-boss-flash{position:absolute;z-index:7;pointer-events:none;border-radius:12px;opacity:0;background:rgba(255,255,255,.2);box-shadow:0 0 8px 3px #fff,0 0 26px 10px rgba(255,255,255,.85),0 0 60px 22px rgba(210,185,255,.75),0 0 110px 30px rgba(170,130,255,.4)}
 .ta-boss-sheen{position:fixed;z-index:60;pointer-events:none;border-radius:40%;opacity:0;will-change:opacity,transform;background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.95),rgba(225,205,255,.6) 38%,rgba(170,120,255,.22) 62%,transparent 74%)}
-.ta-boss-hp{position:absolute;left:50%;top:46px;z-index:190;display:flex;align-items:center;gap:8px;transform:translate(-50%,-8px);opacity:0;transition:opacity .5s,transform .5s;
+.ta-boss-hp{position:absolute;left:50%;top:46px;z-index:190;will-change:opacity,transform;contain:layout paint;display:flex;align-items:center;gap:8px;transform:translate(-50%,-8px);opacity:0;transition:opacity .5s,transform .5s;
  font-family:var(--mincho);color:#e9e0ff;font-size:12px;letter-spacing:.14em;white-space:nowrap;pointer-events:none;text-shadow:0 0 6px rgba(150,110,255,.8)}
 .ta-boss-hp.on{opacity:1;transform:translate(-50%,0)}
 .ta-boss-hp.down{opacity:0;transition:opacity 1.2s}
@@ -3067,7 +3069,7 @@ html.glow-sun #taHud #taTimeBox::before {
 .hero-flash.ta-boss-violet{background:radial-gradient(circle at var(--fx,50%) var(--fy,50%),rgba(245,235,255,.9),rgba(170,120,255,.55) 35%,rgba(90,40,200,.22) 70%,transparent 95%)}
 .vx-ring.ta-boss-ring{border-color:rgba(190,160,255,.95);box-shadow:0 0 18px rgba(120,80,230,.9)}
 .ta-boss-bolts{position:absolute;inset:0;width:100%;height:100%;z-index:7;pointer-events:none}
-#viewMain .drift .word.ta-boss.ta-boss-cast{animation:taBossFloat 6.5s ease-in-out infinite,taBossCast .5s ease-out!important}
+#viewMain .drift .word.ta-boss.ta-boss-cast{animation:taBossDrift 12s ease-in-out infinite,taBossCast .5s ease-out!important}
 @keyframes taBossCast{0%{filter:brightness(1.8)}100%{filter:brightness(1)}}
 .ta-boss-whiteout{position:fixed;inset:0;z-index:1150;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.95),rgba(225,205,255,.8) 40%,rgba(150,100,255,.45) 75%,rgba(80,40,180,.3))}
 .ta-boss-core{position:fixed;z-index:1151;width:120px;height:120px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#fff 0,rgba(255,255,255,.95) 25%,rgba(210,180,255,.7) 50%,transparent 72%)}
@@ -8135,7 +8137,7 @@ const TA_NIGHTS={
      song:{file:'Lament_for_a_Forgotten_King.mp3',title:'Lament for a Forgotten King'},musicFromOpen:true,kick:true,fireScene:null,blackChapter:3,bombEarly:true,
      bonusSong:{file:'Waltz_for_the_Midnight_Throne.mp3',hit:16.07},carrySong:true},   // 夜のボーナスの曲を消さずに、そのまま第八夜へ流し続ける
   8:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['night_study','*','*','*'],
-     song:{file:'Waltz_for_the_Midnight_Throne.mp3',title:'Waltz for the Midnight Throne'},musicFromOpen:true,kick:true,fireScene:null,blackChapter:null,bombEarly:true,
+     song:{file:'Waltz_for_the_Midnight_Throne.mp3',title:'Waltz for the Midnight Throne'},musicFromOpen:true,kick:false,fireScene:null,blackChapter:null,bombEarly:true,
      bossAtMusic:16.0,bossAtMusicCarry:64.0}   // ボス「答えはない」は、曲のこの秒（静かな前奏から一気に盛り上がる所）に姿を現す。
                                                // 第七夜のボーナスから曲を引き継いだときは、64秒（ほぼ無音の「ため」のあとの大きな盛り上がり）
 };
@@ -9397,7 +9399,7 @@ function taBossSpawnNow(hp=800){
       nw.animate([{translate:`${ox}px ${oy}px`,scale:.2,opacity:0},{translate:'0 0',scale:1,opacity:1}],{duration:520,easing:'cubic-bezier(.2,.8,.3,1)'});}
    }
    // ボスが軽く光り、紫の稲妻を伸ばす：生まれた言霊へ1本ずつ、さらにときどき離れた場所へ長い1本
-   taBoss.w.animate([{scale:1},{scale:1.08},{scale:1}],{duration:420,easing:'ease-out',composite:'add'});
+   taBoss.w.animate([{scale:1},{scale:1.08},{scale:1}],{duration:420,easing:'ease-out'});   // 重ねがけ（add）をやめ、重ね合わせの段だけで動かせるように
    // 負荷対策：明るさのフィルター（板全体の描き直し）ではなく、白い光の板（.ta-boss-flash）の濃さで光らせる
    taBossFlashPulse([{opacity:.55},{opacity:0}],500);
    for(const [tx,ty] of targets){const [sx,sy]=edge(tx,ty);taBossBolts.add(sx,sy,tx,ty,{life:420,width:1.1,rough:.4});}
@@ -9409,10 +9411,12 @@ function taBossSpawnNow(hp=800){
   taBoss.watch=setInterval(taBossRender,80);
 }
 // ボスの上に重ねた白い光の板を、ボスの今の位置に合わせて光らせる（濃さだけを動かす）
+// ボスの光の板（白い縁の板・閃光）は、光っている間だけ出す（光っていない間も大きな透明の板として重ね合わせに残り、重くなるため）
+function taBossShowFx(el,kf,opt){if(el._a){try{el._a.cancel();}catch(_){}}el.style.display='';const a=el._a=el.animate(kf,opt);a.onfinish=()=>{if(el._a===a)el.style.display='none';};return a;}
 function taBossFlashPulse(kf,dur){const b=taBoss;if(!b||!b.w.isConnected||!b.w.parentElement)return;const w=b.w;
   const r=w.getBoundingClientRect(),dr=w.parentElement.getBoundingClientRect();const fl=b.flash||(b.flash=document.createElement('span'));fl.className='ta-boss-flash';
   fl.style.left=(r.left-dr.left+2)+'px';fl.style.top=(r.top-dr.top+2)+'px';fl.style.width=(r.width-4)+'px';fl.style.height=(r.height-4)+'px';if(fl.parentElement!==w.parentElement)w.parentElement.append(fl);
-  if(fl._a){try{fl._a.cancel();}catch(_){}}fl._a=fl.animate(kf,{duration:dur,easing:'ease-out',fill:'forwards'});}
+  taBossShowFx(fl,kf,{duration:dur,easing:'ease-out',fill:'forwards'});}
 function taBossRender(){
   if(!taBoss)return;const w=taBoss.w;
   // 安全策：HPが残っているのに、ほかの処理（言霊を一斉に消す技など）でボスが消されたときは、撃破にせず元の場所に戻す
@@ -9434,13 +9438,13 @@ function taBossRender(){
     // 板の上に白い閃光を重ねる（大きく当たったほど強く）。続けざまに当たっても重ならないよう、1枚を使い回す
     const r=w.getBoundingClientRect(),dr=w.parentElement.getBoundingClientRect(),sh=taBoss.sheen||(taBoss.sheen=document.createElement('span'));sh.className='ta-boss-sheen';   // 位置は書き換えの前にまとめて読む
     sh.style.left=(r.left+r.width/2)+'px';sh.style.top=(r.top+r.height/2)+'px';sh.style.width=(r.width+40)+'px';sh.style.height=(r.height+40)+'px';if(!sh.isConnected)document.body.append(sh);
-    if(sh._a){try{sh._a.cancel();}catch(_){}}const pk=Math.min(1,.75+dmg*.05);
-    sh._a=sh.animate([{opacity:pk,transform:'translate(-50%,-50%) scale(.9)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.25)'}],{duration:360,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'});
+    const pk=Math.min(1,.75+dmg*.05);
+    taBossShowFx(sh,[{opacity:pk,transform:'translate(-50%,-50%) scale(.9)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.25)'}],{duration:360,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'});
     // 白い縁の光：白い影を付けた板を一度だけ描いておき、濃さ（opacity）だけを変える（毎コマのぼかし直しをしない）
     const fl=taBoss.flash||(taBoss.flash=document.createElement('span'));fl.className='ta-boss-flash';
     // ボスと同じ層（採集エリア）の中、ボスのすぐ手前に置く（画面の暗い幕の下に入らないように）
     fl.style.left=(r.left-dr.left+2)+'px';fl.style.top=(r.top-dr.top+2)+'px';fl.style.width=(r.width-4)+'px';fl.style.height=(r.height-4)+'px';if(fl.parentElement!==w.parentElement)w.parentElement.append(fl);
-    if(fl._a){try{fl._a.cancel();}catch(_){}}fl._a=fl.animate([{opacity:1},{opacity:.7,offset:.35},{opacity:0}],{duration:420,easing:'ease-out',fill:'forwards'});}
+    taBossShowFx(fl,[{opacity:1},{opacity:.7,offset:.35},{opacity:0}],{duration:420,easing:'ease-out',fill:'forwards'});}
   }
   // 体力が半分を切ったら、オーラが散って消える（ひびは出さない）
   if(taBoss&&taBoss.aura&&hp>0&&hp<=taBoss.max/2){taBoss.aura=false;w.classList.remove('ta-boss-aura');
@@ -19418,6 +19422,7 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
 /* 切り替わって残った景色（専用の板に載せて、演出が出入りしても描き直さない）。その間は下の夜の書斎を描かない */
 #viewMain>.hero>.ta-bg-glitch>img.ta-bg-glitch-cur{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center;max-width:none;opacity:0!important;transform:none!important;transition:none!important;filter:none!important}
 #viewMain>.hero>.ta-bg-glitch.held>img.ta-bg-glitch-cur{opacity:1!important;will-change:transform}
+#viewMain>.hero>.ta-bg-glitch.held:not(.scan)>i{display:none}   /* 切り替わったあとは帯を外す（透明のまま重ね合わせに残ると重い） */
 :root.ta-boss-bg.ta-boss-bg-alt #viewMain#viewMain>.hero>picture.ta-bg-picture.ta-dark-start{visibility:hidden!important}
 </style>
 <script id="ta-boss-bg">
