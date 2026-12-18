@@ -21,14 +21,15 @@
  window.taRecordFlush=()=>{for(const [el,f] of recPend){try{recApply(el,f());}catch(_){}}recPend.clear();};
  // スマホのボス戦だけ少し軽く：同時に出せる数の上限を6割に（大きな光・輪・火花・連鎖の輪）
  const coarse=matchMedia('(pointer:coarse)');
- window.taFxRoom=(kind,want,cap,ms)=>{if(coarse.matches&&typeof taBoss!=='undefined'&&taBoss)cap=Math.max(1,Math.round(cap*.6));const now=performance.now();const L=(live[kind]||[]).filter(t=>t>now);const k=Math.max(0,Math.min(want,cap-L.length));for(let i=0;i<k;i++)L.push(now+ms);live[kind]=L;return k;};
+ window.taFxRoom=(kind,want,cap,ms)=>{if(typeof taBoss!=='undefined'&&taBoss)cap=Math.max(1,Math.round(cap*(coarse.matches?.4:.6)));const now=performance.now();const L=(live[kind]||[]).filter(t=>t>now);const k=Math.max(0,Math.min(want,cap-L.length));for(let i=0;i<k;i++)L.push(now+ms);live[kind]=L;return k;};
  // 遊び場全体を照らす光（hero-flash）は1枚だけ。光っている最中に次が来たら、その1枚を新しい位置・色で、今の明るさから光らせ直す
  let hf=null,hfAnim=null,hfKeys=null;
  // 今の明るさは、進み具合と節目の値から計算する（見た目を読むと、その場で再計算が起きて重い）
  const curOp=()=>{try{const pr=hfAnim.effect.getComputedTiming().progress;if(pr==null||!hfKeys)return 0;const n=hfKeys.length;const off=hfKeys.map((k,i)=>k.offset!=null?k.offset:i/(n-1));
   for(let i=1;i<n;i++)if(pr<=off[i]){const a=off[i-1],z=off[i];const t=z>a?(pr-a)/(z-a):1;return (hfKeys[i-1].opacity||0)+((hfKeys[i].opacity||0)-(hfKeys[i-1].opacity||0))*t;}
   return hfKeys[n-1].opacity||0;}catch(_){return 0;}};
- window.taHeroFlash=(hero,cls,fx,fy,keys,opts)=>{if(!hero)return null;let from=0;
+ window.taHeroFlash=(hero,cls,fx,fy,keys,opts)=>{if(!hero)return null;if(typeof taBoss!=='undefined'&&taBoss&&cls!=='ta-boss-violet')return null;   // ボス戦の間は、遊び場全体を照らす光（全面の板）を出さない（爆弾・交差が重なると黒くなるほど重かった）
+  let from=0;
   if(hf&&hf.isConnected&&hf.parentNode===hero&&hfAnim&&hfAnim.playState==='running'){from=curOp();try{hfAnim.cancel();}catch(_){}}
   else{if(hf&&hf.isConnected)hf.remove();hf=document.createElement('div');hero.append(hf);}
   hf.className='hero-flash'+(cls?' '+cls:'');hf.style.setProperty('--fx',fx+'px');hf.style.setProperty('--fy',fy+'px');
@@ -3000,6 +3001,7 @@ html.glow-sun #taHud #taTimeBox::before {
 #taAccelerationLabel,#taScoreLevelLabel{position:absolute;right:7px;top:3px;z-index:3;color:#f7fbff;font-size:10px;letter-spacing:.015em;font-weight:600;opacity:0;visibility:hidden;pointer-events:none;white-space:nowrap}
 #taNightStageLabel.ta-night-hud-visible,#taAccelerationLabel.ta-night-hud-visible,#taScoreLevelLabel.ta-night-hud-visible{visibility:visible;opacity:1;text-shadow:0 0 3px rgba(240,249,255,.35),0 0 8px rgba(235,248,255,.18)}
 /* 明るめで固定（呼吸のように明滅する動きはやめた。動かし続けると毎コマ見た目の再計算が起きるため）。強い光は、文字の写し（::after）に重ねる */
+#taNightStageLabel,#taAccelerationLabel,#taScoreLevelLabel{will-change:opacity}   /* 右上の夜・加速・得点の表示は小さな自分の板に（下で何かが動くと、まわりを巻き込んだ大きな板にまとめられて重かった） */
 #taNightStageLabel.ta-night-hud-visible::after,#taAccelerationLabel.ta-night-hud-visible::after,#taScoreLevelLabel.ta-night-hud-visible::after{content:attr(data-t);position:absolute;left:0;top:0;color:transparent;pointer-events:none;text-shadow:0 0 7px rgba(255,255,255,.85),0 0 16px rgba(228,247,255,.64)}
 </style>
 <style id="ta-night-echo-style">
@@ -3053,7 +3055,7 @@ html.ta-lowfx #viewMain .drift .word.ta-boss.ta-boss-aura::before{animation:none
 @keyframes taBossDrift{0%,100%{transform:translate(0,0) rotate(0deg)}25%{transform:translate(9px,-6px) rotate(1.2deg)}50%{transform:translate(0,-12px) rotate(0deg)}75%{transform:translate(-9px,-6px) rotate(-1.2deg)}}
 @keyframes taBossAura{0%,100%{opacity:.75;scale:1 1}30%{opacity:1;scale:1.08 1.16}60%{opacity:.85;scale:1.04 .98}}
 @keyframes taBossHit{0%{scale:1.07}35%{scale:1.02}100%{scale:1}}   /* 軽量化：明るさのフィルターはやめ、白い板（.ta-boss-flash）の濃さで光らせる */   /* 当たった光：明るさと大きさだけ（白いにじみは .ta-boss-sheen が出す） */   /* 当たったら白くはっきり光り、少し弾む */
-.ta-boss-flash{position:absolute;z-index:7;pointer-events:none;border-radius:12px;opacity:0;background:rgba(255,255,255,.2);box-shadow:0 0 8px 3px #fff,0 0 26px 10px rgba(255,255,255,.85),0 0 60px 22px rgba(210,185,255,.75),0 0 110px 30px rgba(170,130,255,.4)}
+.ta-boss-flash{position:absolute;z-index:7;pointer-events:none;border-radius:12px;opacity:0;background:rgba(255,255,255,.2);box-shadow:0 0 6px 3px #fff,0 0 18px 8px rgba(255,255,255,.85),0 0 34px 12px rgba(210,185,255,.7)}   /* にじみを控えめに（板が画面0.8枚分あった） */
 .ta-boss-sheen{position:fixed;z-index:60;pointer-events:none;border-radius:40%;opacity:0;will-change:opacity,transform;background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.95),rgba(225,205,255,.6) 38%,rgba(170,120,255,.22) 62%,transparent 74%)}
 .ta-boss-hp{position:absolute;left:50%;top:46px;z-index:190;will-change:opacity,transform;contain:layout paint;display:flex;align-items:center;gap:8px;transform:translate(-50%,-8px);opacity:0;transition:opacity .5s,transform .5s;
  font-family:var(--mincho);color:#e9e0ff;font-size:12px;letter-spacing:.14em;white-space:nowrap;pointer-events:none;text-shadow:0 0 6px rgba(150,110,255,.8)}
@@ -7356,8 +7358,11 @@ let nextPullAt = Date.now() + 35000, forcePull = false;   // 引き寄せ：最�
 // 爆弾発言：触れると一拍おいて爆発し、引き寄せと同じ広さの言霊にダメージ2（金属の銀は砕け、金はひびが入る）。範囲内の爆弾発言は誘爆する
 let nextBombAt = Date.now() + 25000, forceBomb = false;   // 爆弾発言：最短25秒おき（引き寄せより出やすい）
 // 爆弾発言の出やすさ：第一〜四夜は8%・最短25秒おき。第五夜は16%・12秒おき。第六夜からは一夜ごとに +3%・1秒ずつ短く（第十夜 31%・7秒おき）
-function taBombChance(){const n=typeof taNightNumber==='number'?Math.min(taNightNumber,10):1;return n>=5?.16+.03*(n-5):.08;}
-function taBombGap(){const n=typeof taNightNumber==='number'?Math.min(taNightNumber,10):1;return n>=5?12000-1000*(n-5):25000;}
+// ボス戦の間は、爆弾発言を少なく・間隔を空ける（重なると重いため）：出る確率は半分、次までの間隔は最低16秒
+const TA_BOSS_BOMB_RATE=.5,TA_BOSS_BOMB_GAP=16000;
+function taBombBoss(){return typeof taBoss!=='undefined'&&!!taBoss;}
+function taBombChance(){const n=typeof taNightNumber==='number'?Math.min(taNightNumber,10):1;const c=n>=5?.16+.03*(n-5):.08;return taBombBoss()?c*TA_BOSS_BOMB_RATE:c;}
+function taBombGap(){const n=typeof taNightNumber==='number'?Math.min(taNightNumber,10):1;const g=n>=5?12000-1000*(n-5):25000;return taBombBoss()?Math.max(g,TA_BOSS_BOMB_GAP):g;}
 let nextResoAt = Date.now() + 30000, forceReso = false;     // 「共鳴」（出たあとは45秒あける）     // 「引き寄せ」（出たあとは50秒あける）
 let nextGlowAt = Date.now() + 70000, forceGlow = false;
 const GLOW_POST_COOLDOWN = 3000;
