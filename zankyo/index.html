@@ -7365,6 +7365,7 @@ function taBombChance(){const n=typeof taNightNumber==='number'?Math.min(taNight
 function taBombGap(){const n=typeof taNightNumber==='number'?Math.min(taNightNumber,10):1;const g=n>=5?12000-1000*(n-5):25000;return taBombBoss()?Math.max(g,TA_BOSS_BOMB_GAP):g;}
 let nextResoAt = Date.now() + 30000, forceReso = false;     // 「共鳴」（出たあとは45秒あける）     // 「引き寄せ」（出たあとは50秒あける）
 let nextGlowAt = Date.now() + 70000, forceGlow = false;
+let taFeelingDueAt = 0;   // この時刻を過ぎたら、次に出られる機会に「昇る想い」を必ず出す（第一夜の第二章）。出たら0
 const GLOW_POST_COOLDOWN = 3000;
 let glowLastKind = 'feeling';
 let taActiveGlowKind = null;
@@ -8066,12 +8067,14 @@ const taStory={pages:0,chapter:0,inChapter:0,pendingAnnounce:false,theme:null,ti
 //  kick：曲のバスドラムに合わせて枠を光らせる（打撃の時刻の一覧は ta-kick-frame の BEATS。曲のファイル名で引く）
 //  fireScene：この景色の間だけ枠が赤く揺らめく（炎上）／blackChapter：この章へ入るときは黒を挟んで景色を替える
 //  bombEarly：夜の始まってすぐから爆弾発言が出られる／bossAtMusic：ボスが姿を現す曲の秒（第八夜だけ）／bossAtMusicCarry：前の夜のボーナスから曲を引き継いだときのボスの秒
+//  easy：やさしくする夜（第一夜）。blue＝青い言霊の出やすさの倍率／silver＝画面に出る白銀玉の間隔の倍率／feelingChapter＝この章に入ると昇る想いが必ず出る
 //  carrySong：夜のボーナスの曲をフェードアウトせず、次の夜の曲としてそのまま流し続ける（第七夜。次の夜の曲と同じ曲であること）
 //  bonusSong：夜のボーナスの曲（file）と、その盛り上がりの秒（hit）。助走でこの曲を頭から流し、hit で「この夜の物語」
 const TA_NIGHTS={
   1:{steps:[110,130,140,150],level:[0,100,200,200],eq:[0,3,5,7],scenes:['night_study','lantern_study','meteor_night','festival_night'],
      song:{file:'The_Last_March_of_the_Masquerade.mp3',title:'The Last March of the Masquerade'},musicFromOpen:false,kick:false,fireScene:null,blackChapter:null,bombEarly:false,
-     bonusSong:{file:'Waltz_for_the_Midnight_Throne.mp3',hit:16.07}},
+     bonusSong:{file:'Waltz_for_the_Midnight_Throne.mp3',hit:16.07},
+     easy:{blue:1.3,silver:.8,feelingChapter:2}},   // 初めての人への配慮：青い言霊は1.3倍出やすく、白銀玉は0.8倍の間隔で、第二章で昇る想いが必ず出る
   2:{steps:[175,210,225,300],level:[0,100,200,300],eq:[1,3,5,7],scenes:['festival_night','dawn_castle','sunset_castle','red_sky_castle'],
      song:{file:'Beneath_the_Granite_Sky.mp3',v:'20261121',title:'Beneath the Granite Sky'},musicFromOpen:false,kick:false,fireScene:'red_sky_castle',blackChapter:null,bombEarly:false,
      bonusSong:{file:'Waltz_for_the_Midnight_Throne.mp3',hit:16.07}},
@@ -8114,6 +8117,7 @@ function taStoryLevel(){return taStory.chapter>=taStoryChapters()?800:taNightPla
 function taStoryProgress(){if(taStory.lead)return taStory.leadProg||.9;return taStory.chapter>=taStoryChapters()?1:Math.min(1,taStory.inChapter/taStoryStep(taStory.chapter));}   // 助走中は月を一歩手前（満月の直前）で止める
 function taStoryChainRate(){return combo>=600?1.5:combo>=300?1.35:combo>=100?1.2:1;}
 function taStoryReset(){
+  taFeelingDueAt=0;
   taStory.pages=0;taStory.chapter=0;taStory.inChapter=0;taStory.pendingAnnounce=false;taStory.lead=false;try{taNightLeadCancel();}catch(_){}taStory.theme=null;taStory.titles=[];taStory.scene=null;taStory.looped=false;taStory.adv=0;taStory.sceneCh=-1;taStory.works=new Map();taStory.workSeq=0;taStory.nightWork=null;try{window.taEndLog&&taEndLog.nightReset();}catch(_){}taNightBonus.top='';taNightBonus.gold=[];
   try{window.taEndLog?.chapterReset();}catch(_){}   // 新しい夜は、まっさらな流れから始める
   document.documentElement.classList.remove('ta-festival-lit','ta-wasteland-lit');
@@ -8135,6 +8139,7 @@ function taStoryAdd(n){
     // 最後の章を読み終えたら、すぐには夜のボーナスへ入らず助走へ（曲を替えて約11秒ふつうに遊び、曲に合わせて暗転）。助走中は条件を満たしたことを見せない
     if(!taFinalNight()&&taStory.chapter===taStoryChapters()-1){taStory.inChapter=taStoryStep(taStory.chapter)-1;taStory.lead=true;taStory.leadProg=Math.min(.95,advanced?.9:prevP);break;}   // 月は直前の満ち方のまま（満月の一歩手前まで）
     taStory.inChapter-=taStoryStep(taStory.chapter);taStory.chapter++;advanced=true;taStory.adv=(taStory.adv||0)+1;
+    {const ez=taNightConf().easy;if(ez&&ez.feelingChapter===taStory.chapter)taFeelingDueAt=Date.now()+7000;}   // 第一夜の第二章：章の題が落ち着いたころ、昇る想いを必ず出す
     if(taFinalNight()&&taStory.chapter>=taStoryChapters()){taStory.chapter=0;taStory.looped=true;}   // 最後の夜（第八夜）は夜のボーナスへ行かず、第一章の景色へ戻ってくり返す
   }
   if(taStory.chapter>=taStoryChapters())taStory.inChapter=0;
@@ -9618,7 +9623,8 @@ const __ta100Start=window.__ta100Profile.start();try {
   if(shattering || (!opt.force && field.querySelectorAll(".word:not(.got)").length >= max) || document.hidden || libOpen) return;
   const w = document.createElement("button");
   w.type = "button"; w.className = "word" + (flood ? " fast" : ""); w.textContent = taMixedWord();
-  if(opt.forceBlue || Math.random()<(flood ? .25 : (taFeelingBoost() ? .13 : .10))*(typeof taStarRunValue==='function'?taStarRunValue('blueRate')/100:1)){w.dataset.taTime="1";w.classList.add("ta-blue");}
+  if(opt.forceBlue || Math.random()<(flood ? .25 : (taFeelingBoost() ? .13 : .10)*((taNightConf().easy||{}).blue||1))*(typeof taStarRunValue==='function'?taStarRunValue('blueRate')/100:1)){   // 第一夜は青い言霊が少し出やすい
+w.dataset.taTime="1";w.classList.add("ta-blue");}
   const special = false; // Pocket watch retired: time stop is now the fire/ice clock technique.
   if(special){ w.dataset.word = w.textContent; w.innerHTML = '<span class="sw"><i class="ch"></i><span class="pd"><i class="k"></i>' + [-2.4,-2,-1.6,-1.2,-.8,-.4,0,.4,.8,1.2,1.6,2,2.4].map(z=>'<i class="r" style="--z:'+z+'px"></i>').join("") + '<i class="f"></i></span></span>'; w.classList.add("special"); forceSpecial = false; nextSpecialAt = Date.now() + 180000; w.setAttribute("aria-label", "古びたペンダント（触れると言葉があふれる）"); w.title = "触れると言葉があふれる";
     setTimeout(()=>{sfx.prepStop();sfx.prepClockTick();}, 400); }   // 時が止まる音は、時計が現れたときに先に作っておく
@@ -9641,9 +9647,10 @@ const __ta100Start=window.__ta100Profile.start();try {
   const glowW = !opt.plain && !special && !odd && !multi && !pull && !bomb && !flood && !glowRemain && !sakuraOn
     && !field.querySelector(".word.glow:not(.got),.word.petal:not(.got)")
     && Date.now()>glowSpawnBlockUntil
-    && (forceGlow || (Date.now() > nextGlowAt - (preStop ? 45000 : 0) && Math.random() < (preStop ? .08 : .03)));
+    && (forceGlow || (taFeelingDueAt && Date.now() > taFeelingDueAt) || (Date.now() > nextGlowAt - (preStop ? 45000 : 0) && Math.random() < (preStop ? .08 : .03)));
   if(glowW){
-    const kind=nextGlowKind(), nm=glowName(kind);
+    const due=taFeelingDueAt && Date.now() > taFeelingDueAt;
+    const kind=due?'feeling':nextGlowKind(), nm=glowName(kind);if(due){taFeelingDueAt=0;glowLastKind=kind;}
     w.textContent=nm;w.dataset.word=nm;w.dataset.glowKind=kind;w.classList.add("glow");
     w.style.setProperty("--glowc",glowStagePalette()[kind==="memory"?0:1]);
     forceGlow=false;nextGlowAt=Date.now()+120000;
@@ -13907,7 +13914,7 @@ function taStarRunValue(key){
  if(key==='green')return taMastery.value('green').extra;
  if(key==='whiteRate'||key==='blueRate')return taWordMastery.rate()*100;
  if(key==='white')return taWordMastery.silverStart();
- if(key==='silverRate')return taWordMastery.silverInterval();
+ if(key==='silverRate')return taWordMastery.silverInterval()*((taNightConf().easy||{}).silver||1);   // 第一夜は白銀玉が少し早く出る
  return 0;
 }
 /* Star memory prototype. Isolated from existing score/ranking and skill logic. */
