@@ -7672,6 +7672,7 @@ const taCenturyMusic=(()=>{
   }
   function clearFade(){++fadeId;if(fadeTimer){cancelAnimationFrame(fadeTimer);fadeTimer=0;}}
   function ensure(){const want=carriedFlag?curSrc:srcForNight();   // 引き継いだ曲は、夜の番号が替わる前でも差し替えない
+   if(audio&&audio._loopEmu&&curSrc!==want){try{audio.pause();}catch(_){}audio=null;}   // つなぎ目なしループの再生は、その曲のときだけ使う
    if(!audio){audio=new Audio(want);curSrc=want;audio.loop=true;audio.preload='auto';audio.volume=0;audio.addEventListener('ended',()=>{if(!audio.loop)endedHold=true;});}else if(curSrc!==want&&audio.paused){audio.src=want;curSrc=want;try{audio.currentTime=0;}catch(e){}}return audio;}
   function play(){
     if(!active||stoppedForTime||!taRunning||!sfx.on||document.hidden)return;
@@ -7751,8 +7752,58 @@ const taCenturyMusic=(()=>{
     if(el.paused&&Math.abs((el.currentTime||0)-(t||0))>.3){try{el.currentTime=t||0;}catch(_){}}
     el.volume=volume;sfx.setCenturyMix(true);
   }
+  // ══ 第八夜の曲のつなぎ目なしループ（2026-12-17） ══
+  // Waltz の144秒と64秒は同じ演奏（ぴったり80秒ずれ）。曲の146秒に来たら66秒へ戻り、66〜146秒を1サンプル単位でくり返す（静かな終わり・前奏へは戻らない）。
+  // ふつうの <audio> では継ぎ目がずれるので、ブラウザの音声処理（Web Audio）で鳴らす。<audio> から切り替えるのは、曲の63.12秒（ほぼ無音の「ため」）の瞬間。
+  // 切り替えたあとも taCenturyMusic のほかの処理（一時停止・音量・章の落とし込み等）がそのまま使えるよう、<audio> と同じ形（play/pause/volume/currentTime/paused）で包む
+  const TA_LOOP_PLANS={Waltz_for_the_Midnight_Throne:{switchAt:63.12,loopStart:66.0,loopEnd:146.0}};
+  let loopCtx=null,loopPending=false;const loopBufs={},loopLoading={};
+  function loopPlanNow(){
+    if(!active)return null;
+    if(!(typeof taNightNumber==='number'&&taNightNumber>=8))return null;
+    for(const k in TA_LOOP_PLANS)if(curSrc.includes(k))return {key:k,...TA_LOOP_PLANS[k]};
+    return null;
+  }
+  function loopLoad(key){
+    if(loopBufs[key]||loopLoading[key])return;
+    try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;loopCtx=loopCtx||new AC();}catch(_){return;}
+    loopLoading[key]=true;
+    fetch(curSrc).then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.arrayBuffer();}).then(ab=>loopCtx.decodeAudioData(ab)).then(b=>{loopBufs[key]=b;}).catch(e=>{console.warn('loop music',e);});
+  }
+  function makeLoopAudio(buf,plan,offset){
+    const g=loopCtx.createGain();g.connect(loopCtx.destination);
+    let src=null,startedAt=0,off=offset,vol=0,isPaused=true;
+    const span=plan.loopEnd-plan.loopStart;
+    const pos=()=>{if(isPaused)return off;let t=off+(loopCtx.currentTime-startedAt);if(t>=plan.loopEnd)t=plan.loopStart+((t-plan.loopStart)%span);return t;};
+    const startSrc=()=>{src=loopCtx.createBufferSource();src.buffer=buf;src.loop=true;src.loopStart=plan.loopStart;src.loopEnd=plan.loopEnd;src.connect(g);
+      startedAt=loopCtx.currentTime;src.start(0,Math.max(0,Math.min(buf.duration-.01,off)));};
+    const stopSrc=()=>{if(src){try{src.stop();}catch(_){}try{src.disconnect();}catch(_){}src=null;}};
+    return {_loopEmu:true,preload:'auto',
+      get paused(){return isPaused;},get duration(){return buf.duration;},
+      get volume(){return vol;},set volume(v){vol=Math.max(0,Math.min(1,v));g.gain.value=vol;},
+      get currentTime(){return pos();},set currentTime(t){const was=!isPaused;if(was){stopSrc();}off=Math.max(0,t||0);if(was){startSrc();}},
+      get loop(){return true;},set loop(_){},set src(_){},
+      addEventListener(){},
+      play(){if(!isPaused)return Promise.resolve();if(loopCtx.state==='suspended')loopCtx.resume().catch(()=>{});isPaused=false;startSrc();return Promise.resolve();},
+      pause(){if(isPaused)return;off=pos();isPaused=true;stopSrc();}};
+  }
+  setInterval(()=>{
+    const plan=loopPlanNow();if(!plan||!audio||audio._loopEmu)return;
+    loopLoad(plan.key);
+    const buf=loopBufs[plan.key];if(!buf||!loopCtx||audio.paused)return;
+    const t=audio.currentTime||0;
+    if(loopPending||t<plan.switchAt-.6||t>=plan.switchAt)return;
+    if(loopCtx.state==='suspended'){loopCtx.resume().catch(()=>{});return;}
+    const el=audio,ticket=serial;loopPending=true;
+    setTimeout(()=>{loopPending=false;   // ほぼ無音の「ため」の瞬間に、<audio> から Web Audio へ持ち替える（同じ曲の秒から）
+      if(ticket!==serial||audio!==el||el.paused||!active)return;
+      const now=el.currentTime||plan.switchAt,emu=makeLoopAudio(buf,plan,now);
+      emu.volume=el.volume;el.pause();el.volume=0;audio=emu;emu.play();
+      vStart=performance.now()-now*1000;
+    },Math.max(0,(plan.switchAt-t)*1000));
+  },100);
   const startPlain=start,stopPlain=stop;
-  return {start:(...a)=>{if(!active)carriedFlag=false;return startPlain(...a);},stop:(...a)=>{carriedFlag=false;return stopPlain(...a);},adopt,carried:()=>carriedFlag&&active,
+  return {_audio:()=>audio,start:(...a)=>{if(!active)carriedFlag=false;return startPlain(...a);},stop:(...a)=>{carriedFlag=false;return stopPlain(...a);},adopt,carried:()=>carriedFlag&&active,
     timeStop,timeResume,retry,resultOutro,isActive,setHeartbeatDuck,fadeTo,playingAt,chapterDip,setLoop:v=>{if(audio)audio.loop=v;}};
 })();
 // 夜のボーナス中は、流れている曲が終わってもくり返さない（ボーナス以外では従来どおりくり返す）
