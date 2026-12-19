@@ -10163,10 +10163,22 @@ function pullAll(x, y, self, eclipse=false, eclipseElement=null){
     for(let k=0;k<=6;k++){ const t = k/6, rr = r0*(1-t), a = a0 - t*Math.PI*1.6;
       K.push({transform:`translate(${(x + rr*Math.cos(a) - sx).toFixed(1)}px,${(y + rr*Math.sin(a) - sy).toFixed(1)}px) rotate(${(-t*240).toFixed(0)}deg) scale(${(1 - t*.92).toFixed(2)},${(1 - t*.97).toFixed(2)})`, opacity: t < .7 ? Math.max(o0, .6) : (1 - t) / .3}); }
     f.animate(K, {duration:(420 + r0 * .9) / (eclipse ? 1.3 : 1), easing:"cubic-bezier(.5,0,.8,.6)", fill:"forwards"}).onfinish = () => {
-      f.remove(); if(eclipse && eclipseElement)taMastery.add(eclipseElement,f); taClaimGreen(w); const m = bumpCombo(); const isTime = eclipseIce || (!eclipseFire && w.dataset.taTime === "1");
-      const pts = Math.max(1,m) * (taMemoryBoost()?2:1);
+      f.remove(); if(eclipse && eclipseElement)taMastery.add(eclipseElement,f); taClaimGreen(w); const m = bumpCombo();   // 頁の1枚は bumpCombo の中で足される
+      // 置き忘れたものの効果は、紅・蒼を単体で当てたときと同じ（2026-12-19）。違いは範囲が広いことと、金属文字も硬さに関係なくまとめて吸えること
+      //   紅が上：紅で燃やした扱い。青以外は得点（紅のLv倍率×連鎖×降る記憶×金属の倍率 銀3・金5）、青い言霊は時間（ふつうどおり）。頁は1つ3頁
+      //   蒼が上：蒼で凍らせた扱い。どの言霊も時間（蒼のLv倍率×昇る想い）
+      //   頁：1枚は bumpCombo の中で足される。紅が上なら+2、金属文字はさらに銀+1・金+2
+      const blue = w.dataset.taTime === "1", metalW = w.classList.contains('ta-metal'), goldW = metalW && w.classList.contains('ta-metal-gold');
+      if(!taNightActive()){
+        if(eclipseFire)for(let k=0;k<TA_PAGES_FIRE-1;k++)taStoryAdd(taStoryChainRate());
+        if(metalW){const ex=goldW?2:1;for(let k=0;k<ex;k++)taStoryAdd(taStoryChainRate());}
+      }
+      const isTime = eclipseIce || blue;
+      const fireMul = eclipseFire && !blue ? taMastery.value('fire').rewardMultiplier : 1;
+      const metalMul = eclipse && metalW ? (goldW ? 5 : 3) : 1;
+      const pts = fireMul * Math.max(1,m) * (taMemoryBoost()?2:1) * metalMul;
       // The last elemental tap determines the Eclipse's reward. Each word is collected only once.
-      const timeGain=eclipseIce ? 1 : null;
+      const timeGain = eclipseIce ? taMastery.value('ice').rewardMultiplier * (taFeelingBoost()?2:1) : (eclipse && blue ? (taFeelingBoost()?2:1) : null);
       collected.push({isTime,pts,timeGain}); sum += isTime ? (timeGain ?? 1) : pts; n++; addToDict(word);
       if(n % 2 && performance.now()-taLastGulpAt>(taTouchDevice?110:0)){ taLastGulpAt=performance.now(); sfx.gulp(); }   // スマホでは「ポッ」を詰めて鳴らしすぎない
       pending--; if(!open && !pending) finish();
@@ -15487,6 +15499,69 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
   selectOrb(b); // keyboard / assistive technology activation
  });
  function clear(){thunderClear();document.documentElement.classList.remove('ta-cross-live');document.querySelectorAll(".ta-eclipse-session-fx").forEach(el=>{el.getAnimations().forEach(a=>a.cancel());el.remove();});taUltimateClear();clearPaintedClock();clockCanvas.classList.remove('ta-clock-front');clearClock();if(taCompletedClock){taCompletedClock.remove();taCompletedClock=null;}taClockVeilCenter=null;taCompletedClockAnchor=null;selected=null;sync();gesture=null;consumedPointer=null;taLastDualFinisher=-Infinity;traces=[];eclipseRims=[];layer.classList.remove("ta-eclipse-rim-front");particles=[];summonBursts=[];crossBursts=[];summonTimers.forEach(clearTimeout);summonTimers=[];ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.restore();clockCtx.save();clockCtx.setTransform(1,0,0,1,0,0);clockCtx.clearRect(0,0,clockCanvas.width,clockCanvas.height);clockCtx.restore();fxWasDrawing=false;}
+ // ══ 置き忘れたもの：中心の異次元から出る稲妻（2026-12-19） ══
+ // 黄玉と同じ3重の線（外の淡い光・色の芯・白い芯）。紅は赤橙、蒼は水色。中心の穴の縁から不規則に出て、ときどき2〜3本が連発する。
+ // 1本は0.12〜0.22秒で明滅して消える。外周が縮みはじめると稲妻も短くなり、吸い込みが終わると止まる。
+ // 外周と同じキャンバスに描くので部品は増えない（同時に光るのは4本まで。ぼかし（shadowBlur）は使わない。重いときは外の光を省き、間隔をあける）
+ // 穴の中では、小さな星々が渦を巻いて奥へ吸い込まれ、縁は赤と青の光がわずかにずれて揺れる（空間のゆがみ）
+ const TA_ECL_BOLT={from:24,maxLive:4,rate:4.5,burst:.3};
+ function taEclBoltPath(x0,y0,x1,y1,depth,disp){
+   let pts=[x0,y0,x1,y1];
+   for(let d=0;d<depth;d++){const np=[pts[0],pts[1]];
+     for(let i=0;i<pts.length-2;i+=2){const ax=pts[i],ay=pts[i+1],bx=pts[i+2],by=pts[i+3],L=Math.hypot(bx-ax,by-ay)||1,off=(Math.random()*2-1)*L*disp;
+       np.push((ax+bx)/2-(by-ay)/L*off,(ay+by)/2+(bx-ax)/L*off,bx,by);}
+     pts=np;}
+   return pts;
+ }
+ function taEclMakeBolt(rim,now){
+   const a=Math.random()*Math.PI*2,len=rim.radius*(.55+Math.random()*.47),f=TA_ECL_BOLT.from;
+   const x0=Math.cos(a)*f,y0=Math.sin(a)*f,x1=Math.cos(a)*len,y1=Math.sin(a)*len;
+   const main=taEclBoltPath(x0,y0,x1,y1,5,.22),paths=[{p:main,w:1}];
+   const nb=1+Math.floor(Math.random()*3);
+   for(let k=0;k<nb;k++){const n=main.length/2,i=Math.floor(n*(.25+Math.random()*.5))*2,bx=main[i],by=main[i+1],ba=a+(Math.random()*1.8-.9),bl=len*(.2+Math.random()*.25);
+     paths.push({p:taEclBoltPath(bx,by,bx+Math.cos(ba)*bl,by+Math.sin(ba)*bl,4,.25),w:.55});}
+   return {born:now,life:120+Math.random()*100,paths,tipX:x1,tipY:y1};
+ }
+ const TA_ECL_FLICK=[1,.35,.9,.25,.7];
+ function taEclipseBolts(ctx,rim,now,age,shrink,collapseStart,fade){
+   const ice=rim.type==='ice',col=ice?'80,190,255':'255,70,40',low=document.documentElement.classList.contains('ta-lowfx');
+   if(!rim.bolts){rim.bolts=[];rim.nextBolt=now+300;rim.stars=Array.from({length:taMobileFx?12:18},()=>({a:Math.random()*Math.PI*2,d:Math.random(),sp:.5+Math.random()*1.1}));}
+   // 新しい稲妻（吸い込みが終わる少し前まで）
+   if(age<rim.duration-120&&now>=rim.nextBolt){
+     const burst=Math.random()<TA_ECL_BOLT.burst?2+Math.floor(Math.random()*2):1;
+     for(let k=0;k<burst&&rim.bolts.length<TA_ECL_BOLT.maxLive;k++){const b=taEclMakeBolt(rim,now);b.born+=k*(30+Math.random()*50);rim.bolts.push(b);}
+     const gap=-Math.log(1-Math.random())/TA_ECL_BOLT.rate*1000*(low?1.8:1);
+     rim.nextBolt=now+gap+(burst>1?50:0);
+   }
+   const s=Math.max(.06,shrink);
+   ctx.save();ctx.translate(rim.x,rim.y);ctx.lineCap='round';ctx.lineJoin='round';
+   // 穴の中：渦を巻いて奥へ吸い込まれる星
+   const coreR=26*Math.min(1,age/380);
+   if(coreR>2&&age<rim.duration){
+     const t=age/1000;ctx.fillStyle='#fff';
+     for(const st of rim.stars){const u=((st.d-t*st.sp*.35)%1+1)%1,ang=st.a+t*1.2*st.sp+(1-u)*2;
+       ctx.globalAlpha=.85*u*fade;ctx.beginPath();ctx.arc(Math.cos(ang)*u*coreR,Math.sin(ang)*u*coreR,.5+1.2*u,0,Math.PI*2);ctx.fill();}
+     // 縁：赤と青の光が少しずれて揺れる（空間のゆがみ）
+     ctx.lineWidth=1.6;
+     ctx.globalAlpha=.45*fade;ctx.strokeStyle='rgba(255,80,90,1)';ctx.beginPath();ctx.arc(1.5*Math.sin(t*3),1.5*Math.cos(t*2.3),coreR*(1+.05*Math.sin(t*7)),0,Math.PI*2);ctx.stroke();
+     ctx.strokeStyle='rgba(90,150,255,1)';ctx.beginPath();ctx.arc(-1.5*Math.sin(t*3),-1.5*Math.cos(t*2.3),coreR*(1+.05*Math.sin(t*7+1)),0,Math.PI*2);ctx.stroke();
+   }
+   // 稲妻
+   for(let i=rim.bolts.length-1;i>=0;i--){
+     const b=rim.bolts[i],q=(now-b.born)/b.life;
+     if(q>=1){rim.bolts.splice(i,1);continue;}
+     if(q<0)continue;
+     const fl=TA_ECL_FLICK[Math.min(4,Math.floor(q*5))]*(1-q*.4)*fade;
+     const strokes=low?[[3.6,col,.6],[1.4,'255,255,255',.95]]:[[9,col,.16],[3.6,col,.55],[1.4,'255,255,255',.95]];
+     for(const pth of b.paths){const p=pth.p;
+       for(const [lw,c,aa] of strokes){
+         ctx.lineWidth=lw*pth.w;ctx.strokeStyle='rgba('+c+','+(aa*fl).toFixed(3)+')';ctx.globalAlpha=1;
+         ctx.beginPath();ctx.moveTo(p[0]*s,p[1]*s);for(let j=2;j<p.length;j+=2)ctx.lineTo(p[j]*s,p[j+1]*s);ctx.stroke();}}
+     if(!low){const tx=b.tipX*s,ty=b.tipY*s,g=ctx.createRadialGradient(tx,ty,0,tx,ty,12);
+       g.addColorStop(0,'rgba(255,255,255,'+(.7*fl).toFixed(3)+')');g.addColorStop(1,'rgba('+col+',0)');ctx.fillStyle=g;ctx.globalAlpha=1;ctx.beginPath();ctx.arc(tx,ty,12,0,Math.PI*2);ctx.fill();}
+   }
+   ctx.restore();
+ }
  // Eclipse perimeter uses exactly the same renderFire/renderIce as a normal tap circle.
  window.taEclipseRimStart=(x,y,radius,type,duration)=>{
    const hr=hero.getBoundingClientRect();
@@ -17694,6 +17769,7 @@ const __ta100Start=window.__ta100Profile.start();try {
    ctx.translate(rim.x,rim.y);
    ctx.drawImage(rim.texture,-256*ratio,-256*ratio,512*ratio,512*ratio);
    ctx.restore();
+   taEclipseBolts(ctx,rim,now,age,r/rim.radius,collapseStart,fade);
  }
  // The unfinished clock face is intentionally invisible. Keep clockDial and
  // its expiry, center, eclipse tap, and hand recognition intact.
@@ -17860,6 +17936,16 @@ body>.ta-dual-clock.clock-persistent{position:fixed!important;z-index:24!importa
 .ta-eclipse-ring::after{display:none!important;}
 .ta-eclipse-core.ta-eclipse-ice{filter:drop-shadow(0 0 12px rgba(77,186,255,.60))!important;}
 .ta-eclipse-core.ta-eclipse-fire{filter:drop-shadow(0 0 12px rgba(255,100,42,.60))!important;}
+/* 置き忘れたもの：中心を異次元の穴に（2026-12-19）。紅は赤と紫、蒼は水色と紫の縁。渦の腕は回転だけ（重ね合わせの段で回すので軽い） */
+.ta-eclipse-core.ta-eclipse-fire::before{background:radial-gradient(circle,#000 0 17%,rgba(6,0,6,.97) 21%,rgba(60,4,14,.9) 28%,rgba(255,60,40,.6) 33%,rgba(140,25,120,.38) 40%,rgba(90,10,60,.16) 50%,transparent 64%);box-shadow:0 0 18px rgba(150,20,40,.7),inset 0 0 14px rgba(255,90,60,.45)}
+.ta-eclipse-core.ta-eclipse-ice::before{background:radial-gradient(circle,#000 0 17%,rgba(0,2,8,.97) 21%,rgba(4,18,60,.9) 28%,rgba(70,190,255,.6) 33%,rgba(90,50,200,.38) 40%,rgba(40,20,120,.16) 50%,transparent 64%);box-shadow:0 0 18px rgba(30,80,200,.7),inset 0 0 14px rgba(90,190,255,.45)}
+.ta-eclipse-core.ta-eclipse-fire::after,.ta-eclipse-core.ta-eclipse-ice::after{content:"";position:absolute;inset:-22px;border-radius:50%;pointer-events:none;
+  -webkit-mask:radial-gradient(circle,transparent 0 24%,#000 30%,#000 52%,transparent 62%);mask:radial-gradient(circle,transparent 0 24%,#000 30%,#000 52%,transparent 62%);
+  animation:taEclipseSwirl 2.4s linear infinite;will-change:transform}
+.ta-eclipse-core.ta-eclipse-fire::after{background:conic-gradient(from 0deg,transparent 0,rgba(255,90,50,.55) 8%,transparent 22%,rgba(170,40,150,.45) 33%,transparent 47%,rgba(255,90,50,.55) 58%,transparent 72%,rgba(170,40,150,.45) 83%,transparent 97%)}
+.ta-eclipse-core.ta-eclipse-ice::after{background:conic-gradient(from 0deg,transparent 0,rgba(90,200,255,.55) 8%,transparent 22%,rgba(110,70,220,.45) 33%,transparent 47%,rgba(90,200,255,.55) 58%,transparent 72%,rgba(110,70,220,.45) 83%,transparent 97%)}
+@keyframes taEclipseSwirl{to{transform:rotate(-360deg)}}
+@media(prefers-reduced-motion:reduce){.ta-eclipse-core::after{animation:none}}
 </style>
 
 
