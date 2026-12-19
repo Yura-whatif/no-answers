@@ -8071,7 +8071,7 @@ const taStory={pages:0,chapter:0,inChapter:0,pendingAnnounce:false,theme:null,ti
 //  carrySong：夜のボーナスの曲をフェードアウトせず、次の夜の曲としてそのまま流し続ける（第七夜。次の夜の曲と同じ曲であること）
 //  bonusSong：夜のボーナスの曲（file）と、その盛り上がりの秒（hit）。助走でこの曲を頭から流し、hit で「この夜の物語」
 const TA_NIGHTS={
-  1:{steps:[110,130,140,150],level:[0,100,200,200],eq:[0,3,5,7],scenes:['night_study','lantern_study','meteor_night','festival_night'],
+  1:{steps:[90,100,110,120],level:[0,100,200,200],eq:[0,3,5,7],scenes:['night_study','lantern_study','meteor_night','festival_night'],
      song:{file:'The_Last_March_of_the_Masquerade.mp3',title:'The Last March of the Masquerade'},musicFromOpen:false,kick:false,fireScene:null,blackChapter:null,bombEarly:false,
      bonusSong:{file:'Waltz_for_the_Midnight_Throne.mp3',hit:16.07},
      easy:{blue:1.3,silver:.8,feelingChapter:2}},   // 初めての人への配慮：青い言霊は1.3倍出やすく、白銀玉は0.8倍の間隔で、第二章で昇る想いが必ず出る
@@ -13700,7 +13700,7 @@ const taWordMastery=(()=>{
 })();
 /* Independent orb mastery: XP is never derived from stars or mere activations. */
 const taMastery=(()=>{
- const KEY='ta-orb-mastery-v1', limits=[0,36,135,360,720], names={fire:'紅玉',ice:'蒼玉',green:'翠玉'};
+ const KEY='ta-orb-mastery-v1', limits=[0,20,135,360,720], names={fire:'紅玉',ice:'蒼玉',green:'翠玉'};
  let xp={fire:0,ice:0,green:0};
  try{const old=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k of Object.keys(xp))if(Number.isFinite(old[k]))xp[k]=Math.max(0,Math.floor(old[k]));}catch(_e){}
  const level=k=>1+limits.slice(1).filter(v=>xp[k]>=v).length;
