@@ -10117,29 +10117,34 @@ function taBombExplode(x, y, self, chained=false){
     const iv = setInterval(() => { if(!taRunning || performance.now() > until){ clearInterval(iv); return; } if(performance.now() < sweepFrom) return; sweep(false); }, (crowd || (typeof taBoss!=='undefined' && taBoss)) ? 200 : 160);
   }, CHARGE);
 }
+function taEclipseTier(){let lv=1;try{lv=Math.min(taMastery.level('fire'),taMastery.level('ice'));}catch(_){}if(window.taEclipseTierForce)return window.taEclipseTierForce;return lv>=5?3:lv>=4?2:1;}
 function pullAll(x, y, self, eclipse=false, eclipseElement=null){
   track(eclipse ? "eclipse" : "pull", eclipse ? "蝕" : "引き寄せ");
-  taPullActive++;setTimeout(()=>{taPullActive=Math.max(0,taPullActive-1);},(eclipse?3000:(typeof taBoss!=='undefined'&&taBoss)?1100:PULL_MS)+1200);taHeavyGuard(eclipse?2:1);
+  // 置き忘れたものの段階（2026-12-20）：紅玉・蒼玉の低い方の Lv で決める（クロス爆発と同じ基準）
+  //   低（Lv1〜3）：前の見た目（紫の渦）・範囲は7割・3秒／中（Lv4）：異次元の穴だけ（稲妻なし）・範囲はそのまま・3秒／高（Lv5）：異次元の穴＋稲妻・範囲はそのまま・4秒
+  const eclTier = eclipse ? taEclipseTier() : 0;
+  const eclDur = eclTier>=3 ? 4000 : 3000;
+  taPullActive++;setTimeout(()=>{taPullActive=Math.max(0,taPullActive-1);},(eclipse?eclDur:(typeof taBoss!=='undefined'&&taBoss)?1100:PULL_MS)+1200);taHeavyGuard(eclipse?2:1);
   const field = $("drift"), fw = field.clientWidth || 300;
   const bossFight = typeof taBoss!=='undefined' && !!taBoss;   // ボス戦中の引き寄せは短く（1.5秒→1.1秒）、見張りも少し間をあける（重なったときの負荷対策）
-  const duration = eclipse ? 3000 : bossFight ? 1100 : PULL_MS;
+  const duration = eclipse ? eclDur : bossFight ? 1100 : PULL_MS;
   const eclipseIce=eclipse && eclipseElement==='ice';
   const eclipseFire=eclipse && eclipseElement==='fire';
   const ultimateId=eclipse?taUltimateShow("eclipse","置き忘れたもの"):null;if(eclipse)taSkillAnnounce("置き忘れたもの");
   if(eclipse)window.taStars?.track("ultimateEclipse");
-  const R = Math.max(115, Math.min(185, fw * .42)) * (eclipse ? 1.7 : 1);
-  const core = document.createElement("span"); core.className = "pull-core" + (eclipse ? " ta-eclipse-core ta-eclipse-"+eclipseElement : ""); core.innerHTML = vortexSVG(); if(eclipse)core.classList.add("ta-eclipse-session-fx"); core.style.left = x + "px"; core.style.top = y + "px"; document.body.append(core);
+  const R = Math.max(115, Math.min(185, fw * .42)) * (eclipse ? 1.7*(eclTier<=1?.7:1) : 1);
+  const core = document.createElement("span"); core.className = "pull-core" + (eclipse ? " ta-eclipse-core ta-eclipse-"+eclipseElement+(eclTier>=2?" ta-eclipse-portal":"") : ""); core.innerHTML = vortexSVG(); if(eclipse)core.classList.add("ta-eclipse-session-fx"); core.style.left = x + "px"; core.style.top = y + "px"; document.body.append(core);
   core.animate([{scale:"0", opacity:0},{scale:"1.25", opacity:1, offset:.6},{scale:"1", opacity:1}], {duration:380, easing:"cubic-bezier(.3,1.3,.5,1)", fill:"forwards"});
   // 届く範囲を薄い輪で見せる（内側へ流れ込む気配）
   const ring = document.createElement("span"); ring.className = "pull-ring" + (eclipse ? " ta-eclipse-ring ta-eclipse-"+eclipseElement : ""); ring.style.left = x + "px"; ring.style.top = y + "px"; ring.style.width = ring.style.height = (R * 2) + "px"; document.body.append(ring);
   // Reuse the actual fire/ice tap-circle canvas painter for the Eclipse rim.
   // The CSS ring remains only as the suction-range guide; no separate SVG artwork.
   if(eclipse && typeof window.taEclipseRimStart === 'function'){
-    window.taEclipseRimStart(x,y,R,eclipseElement,duration);
+    window.taEclipseRimStart(x,y,R,eclipseElement,duration,eclTier);
   }
   const GROW = eclipse ? 1150 : bossFight ? 700 : 900, t0 = taGameNow(), ease = q => 1 - Math.pow(1 - q, 2);   // 一時停止の間は進まない   // 輪と吸い込む範囲は同じ速さで広がる
   ring.animate([{transform:"translate(-50%,-50%) scale(0)", opacity:.3},{transform:"translate(-50%,-50%) scale(1)", opacity:1}], {duration:GROW, easing:"cubic-bezier(.5,1,.89,1)", fill:"forwards"});
-  const snd = sfx.inhale(duration / 1000 + .3);
+  const snd = sfx.inhale(duration / 1000 + .3, eclipse);   // 置き忘れたものは、同じ吸い込み音に2オクターブ上の音を重ねる
   let sum = 0, n = 0, pending = 0, open = true, done = false; const collected = [];
   // 金属文字は「引き寄せ」では動かない。「置き忘れたもの」では他の言霊と同じように吸い込んで回収する（HPは関係なし）
   const skip = ".got,.special,.crack,.vortex,.pull,.bomb,.glow,.multi,.odd,.petal,.reso,.still,.late,.flying,.ta-boss" + (eclipse ? "" : ",.ta-metal");
@@ -12824,7 +12829,7 @@ const sfx = (()=>{
         src.connect(bp); bp.connect(g); g.connect(out); src.start(t); src.stop(t + .01); });
     },
     // 渦を押しているあいだ：低いうなりが渦を巻きながら少しずつ高まり、空気を吸い込むように細くなっていく
-    inhale(sec){ const a = ac(); if(!a) return {stop(){}}; const t = a.currentTime, end = t + sec;
+    inhale(sec, bright){ const a = ac(); if(!a) return {stop(){}}; const t = a.currentTime, end = t + sec;
       const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), trem = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
       o1.type = "sawtooth"; o2.type = "sine";
       o1.frequency.setValueAtTime(70, t); o1.frequency.exponentialRampToValueAtTime(190, end);
@@ -12834,9 +12839,20 @@ const sfx = (()=>{
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.022, t + .5); g.gain.linearRampToValueAtTime(.038, end);
       const g2 = ctx.createGain(); g2.gain.value = .35;
       o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(trem); trem.connect(g); g.connect(bus);
-      [o1, o2, lfo].forEach(o => o.start(t));
+      const oscs=[o1, o2, lfo];
+      if(bright){   // 置き忘れたもの：同じ作りの音を2オクターブ上で重ね、上の方をきらつかせる（大きさは元の約2割）
+        const h1 = ctx.createOscillator(), h2 = ctx.createOscillator(), hlp = ctx.createBiquadFilter(), hg = ctx.createGain(), hg2 = ctx.createGain();
+        h1.type = "sawtooth"; h2.type = "sine";
+        h1.frequency.setValueAtTime(280, t); h1.frequency.exponentialRampToValueAtTime(760, end);
+        h2.frequency.setValueAtTime(560, t); h2.frequency.exponentialRampToValueAtTime(2240, end);
+        hlp.type = "lowpass"; hlp.Q.value = 6; hlp.frequency.setValueAtTime(1040, t); hlp.frequency.exponentialRampToValueAtTime(7600, end);
+        hg2.gain.value = .35; hg.gain.value = .22;
+        h1.connect(hlp); h2.connect(hg2); hg2.connect(hlp); hlp.connect(hg); hg.connect(trem);
+        oscs.push(h1, h2);
+      }
+      oscs.forEach(o => o.start(t));
       return { stop(){ const n = ctx.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.exponentialRampToValueAtTime(0.0001, n + .25);
-        [o1, o2, lfo].forEach(o => { try{ o.stop(n + .3); }catch(_){} }); } };
+        oscs.forEach(o => { try{ o.stop(n + .3); }catch(_){} }); } };
     },
     // 言葉が渦の中心に吸い込まれた瞬間の「ポッ」
     gulp(){ const a = ac(); if(!a) return; const t = a.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
@@ -15527,7 +15543,7 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
    const ice=rim.type==='ice',col=ice?'80,190,255':'255,70,40',low=document.documentElement.classList.contains('ta-lowfx');
    if(!rim.bolts){rim.bolts=[];rim.nextBolt=now+300;rim.stars=Array.from({length:taMobileFx?12:18},()=>({a:Math.random()*Math.PI*2,d:Math.random(),sp:.5+Math.random()*1.1}));}
    // 新しい稲妻（吸い込みが終わる少し前まで）
-   if(age<rim.duration-120&&now>=rim.nextBolt){
+   if(rim.tier>=3&&age<rim.duration-120&&now>=rim.nextBolt){
      const burst=Math.random()<TA_ECL_BOLT.burst?2+Math.floor(Math.random()*2):1;
      for(let k=0;k<burst&&rim.bolts.length<TA_ECL_BOLT.maxLive;k++){const b=taEclMakeBolt(rim,now);b.born+=k*(30+Math.random()*50);rim.bolts.push(b);}
      const gap=-Math.log(1-Math.random())/TA_ECL_BOLT.rate*1000*(low?1.8:1);
@@ -15563,9 +15579,9 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
    ctx.restore();
  }
  // Eclipse perimeter uses exactly the same renderFire/renderIce as a normal tap circle.
- window.taEclipseRimStart=(x,y,radius,type,duration)=>{
+ window.taEclipseRimStart=(x,y,radius,type,duration,tier)=>{
    const hr=hero.getBoundingClientRect();
-   eclipseRims.push({x:x-hr.left,y:y-hr.top,radius,type,started:performance.now(),duration});
+   eclipseRims.push({x:x-hr.left,y:y-hr.top,radius,type,started:performance.now(),duration,tier:tier||1});
    if(eclipseRims.length>2)eclipseRims.shift();
    wakeFx();
  };
@@ -17769,7 +17785,7 @@ const __ta100Start=window.__ta100Profile.start();try {
    ctx.translate(rim.x,rim.y);
    ctx.drawImage(rim.texture,-256*ratio,-256*ratio,512*ratio,512*ratio);
    ctx.restore();
-   taEclipseBolts(ctx,rim,now,age,r/rim.radius,collapseStart,fade);
+   if(rim.tier>=2)taEclipseBolts(ctx,rim,now,age,r/rim.radius,collapseStart,fade);   // 中：穴の中の星とゆがみだけ／高：さらに稲妻
  }
  // The unfinished clock face is intentionally invisible. Keep clockDial and
  // its expiry, center, eclipse tap, and hand recognition intact.
@@ -17937,13 +17953,13 @@ body>.ta-dual-clock.clock-persistent{position:fixed!important;z-index:24!importa
 .ta-eclipse-core.ta-eclipse-ice{filter:drop-shadow(0 0 12px rgba(77,186,255,.60))!important;}
 .ta-eclipse-core.ta-eclipse-fire{filter:drop-shadow(0 0 12px rgba(255,100,42,.60))!important;}
 /* 置き忘れたもの：中心を異次元の穴に（2026-12-19）。紅は赤と紫、蒼は水色と紫の縁。渦の腕は回転だけ（重ね合わせの段で回すので軽い） */
-.ta-eclipse-core.ta-eclipse-fire::before{background:radial-gradient(circle,#000 0 17%,rgba(6,0,6,.97) 21%,rgba(60,4,14,.9) 28%,rgba(255,60,40,.6) 33%,rgba(140,25,120,.38) 40%,rgba(90,10,60,.16) 50%,transparent 64%);box-shadow:0 0 18px rgba(150,20,40,.7),inset 0 0 14px rgba(255,90,60,.45)}
-.ta-eclipse-core.ta-eclipse-ice::before{background:radial-gradient(circle,#000 0 17%,rgba(0,2,8,.97) 21%,rgba(4,18,60,.9) 28%,rgba(70,190,255,.6) 33%,rgba(90,50,200,.38) 40%,rgba(40,20,120,.16) 50%,transparent 64%);box-shadow:0 0 18px rgba(30,80,200,.7),inset 0 0 14px rgba(90,190,255,.45)}
-.ta-eclipse-core.ta-eclipse-fire::after,.ta-eclipse-core.ta-eclipse-ice::after{content:"";position:absolute;inset:-22px;border-radius:50%;pointer-events:none;
+.ta-eclipse-core.ta-eclipse-portal.ta-eclipse-fire::before{background:radial-gradient(circle,#000 0 17%,rgba(6,0,6,.97) 21%,rgba(60,4,14,.9) 28%,rgba(255,60,40,.6) 33%,rgba(140,25,120,.38) 40%,rgba(90,10,60,.16) 50%,transparent 64%);box-shadow:0 0 18px rgba(150,20,40,.7),inset 0 0 14px rgba(255,90,60,.45)}
+.ta-eclipse-core.ta-eclipse-portal.ta-eclipse-ice::before{background:radial-gradient(circle,#000 0 17%,rgba(0,2,8,.97) 21%,rgba(4,18,60,.9) 28%,rgba(70,190,255,.6) 33%,rgba(90,50,200,.38) 40%,rgba(40,20,120,.16) 50%,transparent 64%);box-shadow:0 0 18px rgba(30,80,200,.7),inset 0 0 14px rgba(90,190,255,.45)}
+.ta-eclipse-core.ta-eclipse-portal.ta-eclipse-fire::after,.ta-eclipse-core.ta-eclipse-portal.ta-eclipse-ice::after{content:"";position:absolute;inset:-22px;border-radius:50%;pointer-events:none;
   -webkit-mask:radial-gradient(circle,transparent 0 24%,#000 30%,#000 52%,transparent 62%);mask:radial-gradient(circle,transparent 0 24%,#000 30%,#000 52%,transparent 62%);
   animation:taEclipseSwirl 2.4s linear infinite;will-change:transform}
-.ta-eclipse-core.ta-eclipse-fire::after{background:conic-gradient(from 0deg,transparent 0,rgba(255,90,50,.55) 8%,transparent 22%,rgba(170,40,150,.45) 33%,transparent 47%,rgba(255,90,50,.55) 58%,transparent 72%,rgba(170,40,150,.45) 83%,transparent 97%)}
-.ta-eclipse-core.ta-eclipse-ice::after{background:conic-gradient(from 0deg,transparent 0,rgba(90,200,255,.55) 8%,transparent 22%,rgba(110,70,220,.45) 33%,transparent 47%,rgba(90,200,255,.55) 58%,transparent 72%,rgba(110,70,220,.45) 83%,transparent 97%)}
+.ta-eclipse-core.ta-eclipse-portal.ta-eclipse-fire::after{background:conic-gradient(from 0deg,transparent 0,rgba(255,90,50,.55) 8%,transparent 22%,rgba(170,40,150,.45) 33%,transparent 47%,rgba(255,90,50,.55) 58%,transparent 72%,rgba(170,40,150,.45) 83%,transparent 97%)}
+.ta-eclipse-core.ta-eclipse-portal.ta-eclipse-ice::after{background:conic-gradient(from 0deg,transparent 0,rgba(90,200,255,.55) 8%,transparent 22%,rgba(110,70,220,.45) 33%,transparent 47%,rgba(90,200,255,.55) 58%,transparent 72%,rgba(110,70,220,.45) 83%,transparent 97%)}
 @keyframes taEclipseSwirl{to{transform:rotate(-360deg)}}
 @media(prefers-reduced-motion:reduce){.ta-eclipse-core::after{animation:none}}
 </style>
