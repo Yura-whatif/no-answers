@@ -1922,6 +1922,13 @@ body > .dcut{position:fixed;top:0;left:0;right:0;bottom:auto;margin:0 auto;width
 #taLaunch .ta-card::before{content:'';position:absolute;inset:10px;border:1px solid rgba(219,178,113,.23);border-radius:5px;pointer-events:none}
 #taLaunch #taResultClose{position:absolute;right:16px;top:12px;margin:0;padding:4px 10px;background:transparent;border:0;color:#d4c1a2;font:normal 25px sans-serif;cursor:pointer;z-index:1}
 #taLaunch #taResultClose:hover{color:#fff}
+/* 結果画面の「もう一度」：タイトルを通らず、すぐ次のプレイへ */
+#taLaunch #taResultRetry{display:block;width:100%;margin:18px 0 0;padding:13px 10px;border:1px solid #c9a865;border-radius:8px;background:linear-gradient(180deg,rgba(120,88,46,.55),rgba(58,40,28,.75));color:#ffe9c2;font:500 17px/1.2 var(--mincho);letter-spacing:.18em;box-shadow:0 0 14px rgba(214,170,90,.22),inset 0 1px 0 rgba(255,235,190,.18);cursor:pointer}
+#taLaunch #taResultRetry:active{transform:translateY(1px);filter:brightness(1.15)}
+#taLaunch #taResultRetry.ta-retry-bonus{padding:9px 10px 10px}
+#taLaunch #taResultRetry small{display:none;margin-top:5px;font-size:12.5px;letter-spacing:.08em;color:#f3e6cc;opacity:.92}
+#taLaunch #taResultRetry.ta-retry-bonus small{display:block}
+#taLaunch .ta-retry-orb{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:-3px;margin-right:7px;background:radial-gradient(ellipse at 49% 52%,#fff 0%,rgba(255,252,239,.9) 22%,rgba(238,223,190,.65) 45%,rgba(204,187,158,.2) 68%,transparent 84%);box-shadow:0 0 8px 3px rgba(229,213,182,.45)}
 .ta-result-stars{font-size:1.4rem;letter-spacing:.35em;color:#e0b76e;text-shadow:0 0 18px #c99657;animation:taResultTwinkle 2.2s ease-in-out infinite alternate}
 .ta-result-eyebrow{font:normal .68rem sans-serif;letter-spacing:.22em;color:#a99b8d;margin:20px 0 10px}
 #taLaunch #taResultHeading{font:600 1.35rem var(--mincho);letter-spacing:.18em;margin:8px 0 24px;color:#e7d7bc}
@@ -13028,6 +13035,7 @@ setTimeout(()=>{ if(mode!=="black") $("m-black").click(); },120);
       <div id="taSpecialHintArt" class="ta-special-hint-art" hidden aria-label="特殊技のヒント画像"></div>
       <div class="ta-tip-box" aria-label="ゲームのヒント"><p id="taResultTip" class="ta-tip-text">言霊の重なりに、次の発見が隠れているかもしれません。</p></div>
     </div>
+    <button type="button" id="taResultRetry">もう一度、採集する<small id="taRetryBonusNote"><i class="ta-retry-orb" aria-hidden="true"></i>白銀玉をひとつ追加して挑戦</small></button>
 
   </div>
 </div><div id="taStarOutcome" hidden role="dialog" aria-modal="true" aria-labelledby="taStarOutcomeTitle">
@@ -14972,6 +14980,17 @@ function taCloseResultSafely(){
   taSyncDemo();
 }
 document.getElementById('taResultClose').addEventListener('click',taCloseResultSafely);
+// もう一度：結果画面を閉じて、タイトルを通らずにすぐ次のプレイを始める
+// もう一度の特典：白銀玉をひとつ追加して始める（始まってから、いつもの白銀玉が増える演出で1つ足す）。
+// 言霊 Lv が上がって、はじめから白銀玉が5つ（満タン）になる人には、特典も説明も出さない
+function taRetryBonusOn(){try{return (typeof taStarRunValue==='function'?taStarRunValue('white'):1)<5;}catch(_){return true;}}
+function taRetryBonusSync(){const b=document.getElementById('taResultRetry');if(b)b.classList.toggle('ta-retry-bonus',taRetryBonusOn());}
+new MutationObserver(()=>{if(!document.getElementById('taLaunch').hidden)taRetryBonusSync();}).observe(document.getElementById('taLaunch'),{attributes:true,attributeFilter:['hidden']});
+taRetryBonusSync();
+document.getElementById('taResultRetry').addEventListener('click',e=>{
+  e.stopPropagation();window.taRetryBonus=taRetryBonusOn();taCloseResultSafely();
+  setTimeout(()=>{if(taRunning||taStarting)return;if(taTitlePrepared)taBeginReady();else taBegin();},120);
+});
 new MutationObserver(()=>{if(!document.documentElement.classList.contains('ta-result-locked'))document.getElementById('taTimeOverInputShield')?.remove();}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
 document.getElementById('taLaunch').addEventListener('click',e=>{if(e.target.id==='taLaunch')taCloseResultSafely();});
 taSyncDemo();
@@ -15611,6 +15630,8 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
    }
   },220));
   startupTimers.push(setTimeout(()=>{if(generation===startupGeneration)ui.classList.remove('ta-items-revealing');},1000));
+  // 結果画面の「もう一度」から始めたときの特典：はじめの白銀玉がそろったあと、いつもの演出で1つ増やす
+  startupTimers.push(setTimeout(()=>{if(generation!==startupGeneration||!active())return;if(window.taRetryBonus){window.taRetryBonus=false;if(usesLeft+pendingRecharges.size<MAX_USES)grantItemWithRing(0,true);}},1400));
  });
  // Reserve rewards immediately, but display and credit each one only after its ring contracts.
  const rechargeAnimations=new Set();
