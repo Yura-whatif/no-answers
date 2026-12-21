@@ -8327,12 +8327,29 @@ const taCine=(()=>{
 window.taCine=taCine;
 // 章の題：前の章でいちばん多く拾った言葉を、採集エリアの中央に大きく浮かべ、「第〇章」と同じ間合いで消す。
 // 触れられない（言霊のタップを妨げない）。長い言葉は採集エリアの幅に収まるよう文字を小さくする
+// ══ 画面中央の大きな知らせは、ひとつずつ順番に（2026-12-20） ══
+// 言霊・玉のレベルアップ、黄玉・翠玉の解放、章の題は、どれも画面の真ん中に出るので、重なったら待たせる。
+// window.taLevelFxOwner（いま出している持ち主）と taLevelFxAt（出し始めた時刻。6秒たったら空いた扱い）を、みんなで使う。
+function taFxBusy(owner){const o=window.taLevelFxOwner;return !!(o&&o!==owner&&performance.now()-(window.taLevelFxAt||0)<6000);}
+function taFxGate(owner,ms,fn){   // 空くまで待ってから出し、ms のあいだ持ち主になる
+  const run=()=>{if(taFxBusy(owner)){setTimeout(run,300);return;}
+    window.taLevelFxOwner=owner;window.taLevelFxAt=performance.now();
+    try{fn();}finally{setTimeout(()=>{if(window.taLevelFxOwner===owner)window.taLevelFxOwner=null;},ms);}};
+  run();
+}
+function taFxHold(owner,ms,force){   // 待たずに出すもの（章の題）が、出ているあいだ、ほかを待たせる
+  if(!force&&taFxBusy(owner))return;window.taLevelFxOwner=owner;window.taLevelFxAt=performance.now();
+  setTimeout(()=>{if(window.taLevelFxOwner===owner)window.taLevelFxOwner=null;},ms);
+}
 function taChapterTitle(text,inAt,outAt,sub){
   // 負荷対策：章が変わる瞬間（背景の切り替え・黒帯と重なる）を避け、文字が浮かぶ直前に作る。
   // ぼかし（filter）や拡大（描き直しが起きる）は使わず、透明度と位置だけを、まとまり1つで動かす。文字の幅は測らずに文字数から見積もる（配置の計算をさせない）
   clearTimeout(taChapterTitle.t);
-  taChapterTitle.t=setTimeout(()=>{
+  let waited=0;
+  const show=()=>{
     const hero=document.querySelector('#viewMain>.hero');if(!hero||!taRunning)return;
+    if(taFxBusy('chapter')&&waited<6000){waited+=300;taChapterTitle.t=setTimeout(show,300);return;}   // レベルアップ・解放の知らせが出ていたら、終わるまで待つ（最大6秒）
+    taFxHold('chapter',Math.max(1500,outAt-inAt+1700),true);   // 題が出ているあいだ、レベルアップ・解放の知らせは待たせる
     hero.querySelector(':scope>.ta-chapter-title')?.remove();
     const box=document.createElement('div');box.className='ta-chapter-title';box.setAttribute('aria-hidden','true');
     const maxW=(hero.clientWidth||360)*.86;
@@ -8350,7 +8367,8 @@ function taChapterTitle(text,inAt,outAt,sub){
     box.animate([{opacity:0,transform:'translate3d(0,calc(-50% + 6px),0)'},{opacity:1,transform:'translate3d(0,-50%,0)'}],{duration:1300,easing:'ease-out',fill:'both'});
     if(m)m.animate([{opacity:0},{opacity:.92}],{duration:1100,delay:700,easing:'ease-out',fill:'both'});
     box.animate([{opacity:1,transform:'translate3d(0,-50%,0)'},{opacity:0,transform:'translate3d(0,calc(-50% - 6px),0)'}],{duration:1600,delay:outAt-inAt,easing:'ease-in',fill:'forwards'}).onfinish=()=>box.remove();
-  },Math.max(0,inAt-30));
+  };
+  taChapterTitle.t=setTimeout(show,Math.max(0,inAt-30));
 }
 function taStoryAnnounce(){
   // 章の番号は、最初の章（前の章がなく題の出ない、序にあたる章）を数えない。2つめの章が「第一章」
@@ -15461,7 +15479,7 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
  const summonButton=ui.querySelector('.ta-orb.summon');
  if(summonButton){const sseal=seal.cloneNode(true);sseal.classList.add('ta-summon-seal');summonButton.append(sseal);}
  document.addEventListener('ta-summon-unlocked',()=>{sync();window.taMastery?.render?.();});
- document.addEventListener('ta-summon-unlock-show',()=>{
+ document.addEventListener('ta-summon-unlock-show',()=>taFxGate('unlock-summon',2700,()=>{   // ほかの大きな知らせと重ならないよう、空くのを待つ
    sync();window.taMastery?.render?.();if(!summonButton)return;
    const heroRect=hero.getBoundingClientRect(),orbRect=summonButton.getBoundingClientRect();
    const color='#8ff0b4',title=document.createElement('div');title.className='ta-level-announcement ta-thunder-unlock-title';title.style.setProperty('--level-color',color);
@@ -15475,11 +15493,12 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
    halo.style.left=(orbRect.left+orbRect.width/2)+'px';halo.style.top=(orbRect.top+orbRect.height/2)+'px';document.body.append(halo);
    halo.animate([{opacity:0,transform:'translate(-50%,-50%) scale(1.5)'},{opacity:.9,transform:'translate(-50%,-50%) scale(1.1)',offset:.28},{opacity:0,transform:'translate(-50%,-50%) scale(.12)'}],{duration:1300,easing:'ease-out',fill:'forwards'}).onfinish=()=>halo.remove();
    summonButton.classList.add('ta-summon-unseal');setTimeout(()=>summonButton.classList.remove('ta-summon-unseal'),1600);
- });
+
+ }));
  document.addEventListener('ta-thunder-unlocked',()=>{
    sync();window.taMastery?.render?.();
  });
- document.addEventListener('ta-thunder-unlock-show',()=>{
+ document.addEventListener('ta-thunder-unlock-show',()=>taFxGate('unlock-thunder',2700,()=>{   // ほかの大きな知らせと重ならないよう、空くのを待つ
   taYuraSayLater('thunderReady',4200);
    sync();window.taMastery?.render?.();
    const heroRect=hero.getBoundingClientRect(),orbRect=thunderButton.getBoundingClientRect();
@@ -15494,7 +15513,8 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
    halo.style.left=(orbRect.left+orbRect.width/2)+'px';halo.style.top=(orbRect.top+orbRect.height/2)+'px';document.body.append(halo);
    halo.animate([{opacity:0,transform:'translate(-50%,-50%) scale(1.5)'},{opacity:.9,transform:'translate(-50%,-50%) scale(1.1)',offset:.28},{opacity:0,transform:'translate(-50%,-50%) scale(.12)'}],{duration:1300,easing:'ease-out',fill:'forwards'}).onfinish=()=>halo.remove();
    thunderButton.classList.add('ta-thunder-unseal');setTimeout(()=>thunderButton.classList.remove('ta-thunder-unseal'),1600);
- });
+
+ }));
  // Select on pointerdown so a fast swipe-to-orb transition does not lose the first tap.
  // Suppress the synthetic click following that pointerdown to avoid toggling selection off.
  let lastOrbPointerAt=-Infinity;
