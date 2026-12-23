@@ -7324,7 +7324,7 @@ const taCenturyDust=(()=>{
     else {canvas.remove();previousFrame=0;stress=0;drawParity=0;}
   }
   function emit(r,word,style,textRect){
-    if(!r||!r.width||!r.height||!taRunning||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    if(!r||!r.width||!r.height||!(taRunning||(window.taEndRoll&&taEndRoll.running))||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     ensure();
     if(!ctx)return;
     if(dustDiagnostic())dustStats.emits++;
@@ -18626,6 +18626,8 @@ window.taV54Report=function(){const p=window.__taV54Perf;return {
 .ta-er-skip{position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));padding:7px 14px;border:1px solid rgba(225,218,202,.35);border-radius:999px;background:rgba(0,0,0,.35);color:rgba(235,228,212,.8);font:12px/1 var(--mincho);letter-spacing:.18em;z-index:2}
 .ta-er-fast{position:absolute;left:14px;bottom:calc(18px + env(safe-area-inset-bottom));font-size:11px;letter-spacing:.2em;color:rgba(235,228,212,.7);opacity:0;transition:opacity .2s}
 .ta-er.fast .ta-er-fast{opacity:1}
+/* 消せない言霊：結びの言葉の終わりごろから浮かび、Thank you for playing のあとも残る。触ると夜のボーナスの金粉が舞い、一瞬薄くなってまた戻る（音は鳴らさない） */
+.ta-er-stay{position:absolute;left:50%;top:71%;font-size:18px;letter-spacing:.16em;padding:10px 16px;white-space:nowrap;color:#e6ecf6;text-shadow:0 0 10px rgba(150,185,255,.55),0 0 2px rgba(0,0,0,.8);opacity:0;z-index:1;cursor:default;will-change:transform,opacity}
 </style>
 <script id="ta-endroll">
 // ── 拾った言霊の記録（エンドロールで流す）。1回のプレイごとに作り直す ──
@@ -18721,7 +18723,11 @@ const taEndRoll=(()=>{
   root.append(c1,c2,c3,c4);
   const thanks=el('div','ta-er-thanks','Thank you\nfor playing');thanks.style.whiteSpace='pre-line';thanks.style.lineHeight='1.9',hint=el('div','ta-er-hint','タップで閉じる');
   const skip=el('button','ta-er-skip','スキップ ▸▸');skip.type='button';const fastTag=el('div','ta-er-fast','▸▸ 早送り');
-  root.append(thanks,hint,fastTag,skip);
+  // 消せない言霊（毎回この5つから1つ）
+  const STAY=['あの日の言葉','守れなかった約束','忘れたい記憶','消したい過去','消えない違和感'];
+  const stay=el('div','ta-er-stay',STAY[Math.floor(Math.random()*STAY.length)]);stay.setAttribute('aria-hidden','true');
+  let STAY_IN=1e9,stayA=0,stayDip=1,stayDipAt=-9,stayHitAt=0;   // stayDip：触れたときの薄さ（1＝元のまま）
+  root.append(thanks,hint,fastTag,skip,stay);
   root.addEventListener('contextmenu',e=>e.preventDefault());
   document.body.append(root);
   requestAnimationFrame(()=>root.classList.add('on'));
@@ -18732,6 +18738,7 @@ const taEndRoll=(()=>{
   // 長さ：巻物の高さから決める
   const H=innerHeight,RH=roll.offsetHeight,R=(RH+H)/SPEED,E=INTRO+R;
   // 背景の切り替え時刻：序の始まりから巻物の終わりまでに12枚
+  STAY_IN=E+7.6;   // 消せない言霊：結びの言葉の終わりごろ（Thank you for playing の約4秒前）から
   const bgStep=(E-1)/(BGS.length-1);let bgIdx=-1,front=0;
   const showBg=i=>{bgIdx=i;const img=imgs[front^1];img.onload=()=>{imgs[front].classList.remove('show');img.classList.add('show');front^=1;
     img.animate([{transform:'scale(1.09)'},{transform:'scale(1)'}],{duration:bgStep*1600,easing:'linear',fill:'forwards'});};img.src='../img/bg/'+BGS[i];
@@ -18746,6 +18753,12 @@ const taEndRoll=(()=>{
    const dt=Math.min(.1,(now-last)/1000);last=now;t+=dt*rate;
    const want=Math.max(0,Math.min(BGS.length-1,Math.floor(t/bgStep)));if(want!==bgIdx&&t>=0)showBg(want);   // final：真っ暗になってから景色を浮かべる
    for(const [x,a,b] of fades)fadeA(x,a,b);
+   if(t>=STAY_IN){   // ゆっくり浮かび、その場でかすかに漂う
+    stayA=Math.min(1,(t-STAY_IN)/3.4);const since=(now-stayDipAt)/1000;
+    stayDip=since<.14?1-.78*(since/.14):since<1.4?.22+.78*Math.pow((since-.14)/1.26,1.6):1;   // すっと薄くなり、少しずつ戻る
+    const u=t-STAY_IN;stay.style.opacity=(.9*stayA*stayDip).toFixed(3);
+    stay.style.transform=`translate(-50%,-50%) translate(${(Math.sin(u*.37)*9).toFixed(1)}px,${(Math.sin(u*.53+1)*6-(1-stayA)*10).toFixed(1)}px)`;
+   }
    const y=H-(t-INTRO)*SPEED;roll.style.transform=`translateY(${(t<INTRO?H:y).toFixed(1)}px)`;
    if(t>=E&&skip.isConnected){skip.remove();setFast(false);}
    if(finStage===0&&t>=FIN){finStage=1;finale();}
@@ -18768,6 +18781,12 @@ const taEndRoll=(()=>{
     try{if(typeof taRunning!=='undefined'&&taRunning){if(taNightActive())taSilverMusic.start();else if(taStoryLevel()>=100||taMusicFromStart(taNightNumber))taCenturyMusic.start();}}catch(_){}
    },950);
   }
+  // 消そうとする（タップ・スワイプ）：金粉が舞って一瞬薄くなるが、消えない。音は出さない
+  const stayTouch=()=>{const now=performance.now();if(stayA<.35||now-stayHitAt<420)return;stayHitAt=now;stayDipAt=now;
+   try{taCenturyDust.emit(stay.getBoundingClientRect(),stay.textContent,'high',null);}catch(_){}};
+  const onStay=e=>{if(stayA<.35)return false;const r=stay.getBoundingClientRect();return e.clientX>=r.left-10&&e.clientX<=r.right+10&&e.clientY>=r.top-10&&e.clientY<=r.bottom+10;};
+  root.addEventListener('pointerdown',e=>{if(onStay(e)){e.stopImmediatePropagation();stayTouch();}},true);   // 言霊に触れたときは閉じない
+  root.addEventListener('pointermove',e=>{if((e.buttons||e.pointerType==='touch')&&onStay(e))stayTouch();});
   skip.addEventListener('pointerdown',e=>e.stopPropagation());
   skip.addEventListener('click',e=>{e.stopPropagation();if(t<E)t=E;});
   root.addEventListener('pointerdown',()=>{if(ended){close();return;}if(t<E)setFast(true);});
