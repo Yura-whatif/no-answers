@@ -18626,6 +18626,11 @@ window.taV54Report=function(){const p=window.__taV54Perf;return {
 .ta-er-skip{position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));padding:7px 14px;border:1px solid rgba(225,218,202,.35);border-radius:999px;background:rgba(0,0,0,.35);color:rgba(235,228,212,.8);font:12px/1 var(--mincho);letter-spacing:.18em;z-index:2}
 .ta-er-fast{position:absolute;left:14px;bottom:calc(18px + env(safe-area-inset-bottom));font-size:11px;letter-spacing:.2em;color:rgba(235,228,212,.7);opacity:0;transition:opacity .2s}
 .ta-er.fast .ta-er-fast{opacity:1}
+/* 暗転してからロゴが出るまで、昇る想いと同じ光の粒が下から昇る（ロゴが出たら少しずつ消える） */
+.ta-er-rise{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ta-er-rise>i{position:absolute;bottom:-2%;width:4px;height:4px;border-radius:50%;scale:var(--s,1);background:radial-gradient(circle,#fff 0%,var(--glow-particle,#f3c24a) 53%,transparent 100%);box-shadow:0 0 7px 1px var(--glow-halo,rgba(255,205,105,.9));will-change:transform,opacity}
+.ta-er-skip.wait{opacity:0;visibility:hidden;pointer-events:none}
+.ta-er-skip{transition:opacity 1.2s ease,visibility 0s}
 /* 曲の16秒目（盛り上がりはじめ）に、真っ黒の中へタイトルロゴ（読み込み画面と同じ暗い背景用の画像） */
 .ta-er-logo{position:absolute;left:50%;top:50%;width:min(80vw,460px);max-height:42vh;object-fit:contain;transform:translate(-50%,-50%);opacity:0;pointer-events:none;filter:drop-shadow(0 0 14px rgba(160,105,230,.28));will-change:opacity,transform}
 </style>
@@ -18722,9 +18727,17 @@ const taEndRoll=(()=>{
   const logo=el('img','ta-er-logo');logo.alt='No Answers ―言葉の残響―';logo.decoding='async';logo.src='../img/ta_loading_logo.webp';
   const c3=el('div','ta-er-c','夜は明け、\nまた夜がくる。');c3.style.whiteSpace='pre-line';
   const c4=el('div','ta-er-c','答えは、まだない。\nけれど、問い続けた言葉は\nここに残っている。');c4.style.whiteSpace='pre-line';
-  root.append(logo,c3,c4);
+  const rise=el('div','ta-er-rise');rise.setAttribute('aria-hidden','true');try{glowSetPalette(rise,glowStagePalette()[1],'feeling');}catch(_){}
+  let riseAcc=0;const riseMobile=typeof taTouchDevice!=='undefined'&&taTouchDevice;
+  const riseRate=u=>u<LOGO_IN?1+5.5*Math.pow(Math.max(0,Math.min(1,(u+4)/(LOGO_IN+4))),1.4):Math.max(0,6.5*(1-(u-LOGO_IN)/3));   // 1秒あたりの粒：暗転から少しずつ増え、ロゴが出たら3秒で止む
+  const riseSpawn=(u,dt)=>{riseAcc+=riseRate(u)*dt*(riseMobile?.75:1);const H=innerHeight;
+   while(riseAcc>=1){riseAcc-=1;const d=document.createElement('i');
+    d.style.left=(Math.random()*100).toFixed(1)+'%';d.style.setProperty('--s',(.6+Math.random()*1.3).toFixed(2));
+    const dur=6000+Math.random()*5000,dx=(Math.random()-.5)*50,up=-Math.round(H*(.75+Math.random()*.4));rise.append(d);
+    d.animate([{transform:'translate(0,0)',opacity:0},{opacity:1,offset:.14},{opacity:.5,offset:.3},{opacity:1,offset:.46},{opacity:.55,offset:.64},{opacity:.9,offset:.82},{transform:`translate(${dx}px,${up}px)`,opacity:0}],{duration:dur,easing:'linear',fill:'forwards'}).onfinish=()=>d.remove();}};
+  root.append(rise,logo,c3,c4);
   const thanks=el('div','ta-er-thanks','Thank you\nfor playing');thanks.style.whiteSpace='pre-line';thanks.style.lineHeight='1.9',hint=el('div','ta-er-hint','タップで閉じる');
-  const skip=el('button','ta-er-skip','スキップ ▸▸');skip.type='button';const fastTag=el('div','ta-er-fast','▸▸ 早送り');
+  const skip=el('button','ta-er-skip wait','スキップ ▸▸');skip.type='button';const fastTag=el('div','ta-er-fast','▸▸ 早送り');   // スキップはロゴが消えるまでは出さない（wait）
   root.append(thanks,hint,fastTag,skip);
   root.addEventListener('contextmenu',e=>e.preventDefault());
   document.body.append(root);
@@ -18754,6 +18767,9 @@ const taEndRoll=(()=>{
    if(!musicOn&&t>=0){musicOn=true;t=0;startMusic();}
    if(musicWait&&now<musicWait&&t>=0){}else t+=dt*rate;   // 曲が鳴り始めるまで待つ
    if(t>=INTRO){const want=Math.max(0,Math.min(BGS.length-1,Math.floor((t-INTRO)/bgStep)));if(want!==bgIdx)showBg(want);}
+   if(t<LOGO_IN+3)riseSpawn(t,dt*rate);
+   if(t>=LOGO_IN+1&&rise.isConnected){const k=Math.min(1,(t-LOGO_IN-1)/7);rise.style.opacity=(1-k).toFixed(3);if(k>=1)rise.remove();}   // 残っている粒も、ロゴが出てから少しずつ消える
+   if(t>=LOGO_OUT&&skip.classList.contains('wait'))skip.classList.remove('wait');
    {const k=t<LOGO_IN?0:t<LOGO_IN+2.5?(t-LOGO_IN)/2.5:t<LOGO_HOLD?1:t<LOGO_OUT?1-(t-LOGO_HOLD)/(LOGO_OUT-LOGO_HOLD):0;   // ロゴ：ゆっくり浮かんで、少し大きくなりながら消える
     logo.style.opacity=(k*k*(3-2*k)).toFixed(3);if(k>0)logo.style.transform=`translate(-50%,-50%) scale(${(.97+.03*Math.min(1,Math.max(0,(t-LOGO_IN)/(LOGO_OUT-LOGO_IN)))).toFixed(4)})`;}
    for(const [x,a,b] of fades)fadeA(x,a,b);
@@ -18767,7 +18783,7 @@ const taEndRoll=(()=>{
   function finale(){
    thanks.animate([{opacity:0,transform:'translateY(-50%) translateY(8px)'},{opacity:1,transform:'translateY(-50%)'}],{duration:2200,easing:'ease-out',fill:'forwards'});
    setTimeout(()=>{if(!running)return;ended=true;hint.animate([{opacity:0},{opacity:1}],{duration:1200,fill:'forwards'});},3000);
-   setTimeout(()=>{if(music)fadeMusic(6000);},2400);
+   // 曲はフェードアウトさせず最後まで流す（繰り返さない）。閉じたときだけ消す
   }
   function fadeMusic(ms){const m=music;if(!m)return;const v0=m.volume,t0=performance.now();const st=()=>{const k=Math.min(1,(performance.now()-t0)/ms);m.volume=v0*(1-k);if(k<1)requestAnimationFrame(st);else{m.pause();m.removeAttribute('src');m.load();}};requestAnimationFrame(st);music=null;}
   function setFast(on){rate=on?4:1;root.classList.toggle('fast',on);}
@@ -18781,7 +18797,7 @@ const taEndRoll=(()=>{
   }
   skip.addEventListener('pointerdown',e=>e.stopPropagation());
   skip.addEventListener('click',e=>{e.stopPropagation();if(t<E){t=E;musicWait=0;if(!musicOn){musicOn=true;startMusic();}}});
-  root.addEventListener('pointerdown',()=>{if(ended){close();return;}if(t<E)setFast(true);});
+  root.addEventListener('pointerdown',()=>{if(ended){close();return;}if(t<E&&t>=LOGO_OUT)setFast(true);});   // 早送りもロゴが消えてから
   const off=()=>setFast(false);root.addEventListener('pointerup',off);root.addEventListener('pointercancel',off);root.addEventListener('pointerleave',off);
  }
  return {start,get running(){return running;}};
