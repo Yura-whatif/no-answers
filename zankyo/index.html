@@ -18626,6 +18626,8 @@ window.taV54Report=function(){const p=window.__taV54Perf;return {
 .ta-er-skip{position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));padding:7px 14px;border:1px solid rgba(225,218,202,.35);border-radius:999px;background:rgba(0,0,0,.35);color:rgba(235,228,212,.8);font:12px/1 var(--mincho);letter-spacing:.18em;z-index:2}
 .ta-er-fast{position:absolute;left:14px;bottom:calc(18px + env(safe-area-inset-bottom));font-size:11px;letter-spacing:.2em;color:rgba(235,228,212,.7);opacity:0;transition:opacity .2s}
 .ta-er.fast .ta-er-fast{opacity:1}
+/* 曲の16秒目（盛り上がりはじめ）に、真っ黒の中へタイトルロゴ（読み込み画面と同じ暗い背景用の画像） */
+.ta-er-logo{position:absolute;left:50%;top:50%;width:min(80vw,460px);max-height:42vh;object-fit:contain;transform:translate(-50%,-50%);opacity:0;pointer-events:none;filter:drop-shadow(0 0 14px rgba(160,105,230,.28));will-change:opacity,transform}
 </style>
 <script id="ta-endroll">
 // ── 拾った言霊の記録（エンドロールで流す）。1回のプレイごとに作り直す ──
@@ -18654,7 +18656,9 @@ window.taEndLog=taEndLog;
 const taEndRoll=(()=>{
  const BGS=['above_clouds.webp?v=20261127','white_light_study.webp','neon_city.webp','green_meadow.webp','wasteland_moon.webp','red_sky_castle.webp','festival_night.webp','sunset_castle.webp','dawn_castle.webp','meteor_night.webp','lantern_study.webp','night_study.webp'];
  const SPEED=46;            // 巻物の速さ（px/秒）
- const INTRO=9;             // 序の2行（約9秒）のあとに巻物が始まる
+ const SONG='../audio/midnight-liturgy.mp3?v=20261225',SONG_TITLE='Midnight Liturgy';   // エンドロールの曲
+ const LOGO_IN=16,LOGO_HOLD=24.5,LOGO_OUT=27.5;   // 曲の16秒目（盛り上がりはじめ）にロゴ：2.5秒で浮かび、24.5秒から3秒で消える
+ const INTRO=29;            // 曲の始まりから：真っ黒で曲だけ → ロゴ → 29秒から巻物
  let root=null,running=false;
  const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
  const fmt=n=>Math.floor(Number(n)||0).toLocaleString('ja-JP');
@@ -18696,7 +18700,7 @@ const taEndRoll=(()=>{
   {s3.append(el('div','ta-er-r','原案'));const gn=el('div','ta-er-n','ユラ「思考実験の記録」');gn.append(el('div','ta-er-sub','note.com/whatif_lab'));s3.append(gn);}
   s3.append(el('div','ta-er-r','企画・制作'),el('div','ta-er-n','ユラ'));
   s3.append(el('div','ta-er-r','音楽'));const mn=el('div','ta-er-n','ユラ');mn.append(el('div','ta-er-sub','Google Gemini にて制作'));mn.style.marginBottom='14px';s3.append(mn);
-  for(const t of Object.keys(TA_NIGHTS).map(n=>TA_NIGHTS[n].song.title))s3.append(el('div','ta-er-song',t));
+  for(const t of [...Object.keys(TA_NIGHTS).map(n=>TA_NIGHTS[n].song.title),SONG_TITLE])s3.append(el('div','ta-er-song',t));
   {const sp=el('div');sp.style.height='26px';s3.append(sp);}
   s3.append(el('div','ta-er-r','背景画像'),el('div','ta-er-n','ユラ'));
   s3.append(el('div','ta-er-r','効果音'),el('div','ta-er-n','ユラ'));
@@ -18715,36 +18719,43 @@ const taEndRoll=(()=>{
   const imgs=[el('img','ta-er-bg'),el('img','ta-er-bg')];imgs.forEach(i=>{i.alt='';i.decoding='async';root.append(i);});
   root.append(el('div','ta-er-veil'));
   const roll=build();root.append(roll);
-  const c1=el('div','ta-er-c','言葉は消えても、響きは残る。'),c2=el('div','ta-er-c','あなたが拾い集めた、\nいくつもの夜の言葉。');c2.style.whiteSpace='pre-line';
+  const logo=el('img','ta-er-logo');logo.alt='No Answers ―言葉の残響―';logo.decoding='async';logo.src='../img/ta_loading_logo.webp';
   const c3=el('div','ta-er-c','夜は明け、\nまた夜がくる。');c3.style.whiteSpace='pre-line';
   const c4=el('div','ta-er-c','答えは、まだない。\nけれど、問い続けた言葉は\nここに残っている。');c4.style.whiteSpace='pre-line';
-  root.append(c1,c2,c3,c4);
+  root.append(logo,c3,c4);
   const thanks=el('div','ta-er-thanks','Thank you\nfor playing');thanks.style.whiteSpace='pre-line';thanks.style.lineHeight='1.9',hint=el('div','ta-er-hint','タップで閉じる');
   const skip=el('button','ta-er-skip','スキップ ▸▸');skip.type='button';const fastTag=el('div','ta-er-fast','▸▸ 早送り');
   root.append(thanks,hint,fastTag,skip);
   root.addEventListener('contextmenu',e=>e.preventDefault());
   document.body.append(root);
   requestAnimationFrame(()=>root.classList.add('on'));
-  // 曲：Sora Vatum をゆっくり上げる
-  let music=null;
-  if(typeof sfx!=='undefined'&&sfx.on)setTimeout(()=>{if(!running||closing)return;music=new Audio('../audio/Sora_Vatum.mp3');music.volume=0;music.play().catch(()=>{});
-   const t0=performance.now();const up=()=>{if(!music)return;const k=Math.min(1,(performance.now()-t0)/3500);music.volume=.33*k;if(k<1)requestAnimationFrame(up);};requestAnimationFrame(up);},final?1800:0);
+  // 曲：Midnight Liturgy。先に読み込んでおき、t=0（ボスのあとは暗転が終わってから）で鳴らす。
+  // 鳴り始めるまで t を0で止めて、ロゴ（16秒目）を曲に合わせる（音が切ってあるとき・鳴らないときは2秒で先へ）
+  let music=null,musicWait=0;
+  if(typeof sfx!=='undefined'&&sfx.on){music=new Audio(SONG);music.preload='auto';music.volume=0;}
+  const startMusic=()=>{if(!music){musicWait=0;return;}musicWait=performance.now()+2000;
+   music.addEventListener('playing',()=>{musicWait=0;},{once:true});music.play().catch(()=>{musicWait=0;});
+   const t0=performance.now();const up=()=>{if(!music||closing)return;const k=Math.min(1,(performance.now()-t0)/2000);music.volume=.33*k;if(k<1)requestAnimationFrame(up);};requestAnimationFrame(up);};
   // 長さ：巻物の高さから決める
   const H=innerHeight,RH=roll.offsetHeight,R=(RH+H)/SPEED,E=INTRO+R;
   // 背景の切り替え時刻：序の始まりから巻物の終わりまでに12枚
-  const bgStep=(E-1)/(BGS.length-1);let bgIdx=-1,front=0;
+  const bgStep=(R-1)/(BGS.length-1);let bgIdx=-1,front=0;   // 景色は巻物が始まってから（それまでは真っ黒）
   const showBg=i=>{bgIdx=i;const img=imgs[front^1];img.onload=()=>{imgs[front].classList.remove('show');img.classList.add('show');front^=1;
     img.animate([{transform:'scale(1.09)'},{transform:'scale(1)'}],{duration:bgStep*1600,easing:'linear',fill:'forwards'});};img.src='../img/bg/'+BGS[i];
    const nx=BGS[i+1];if(nx){const p=new Image();p.src='../img/bg/'+nx;}};
   // 文字のフェード（序・結び）：t の中で in→hold→out
-  const fades=[[c1,1,4.2],[c2,5,8.6],[c3,E+.6,E+4.4],[c4,E+5,E+10.4]];
+  const fades=[[c3,E+.6,E+4.4],[c4,E+5,E+10.4]];
   const FIN=E+11.4;   // 結びの言葉のあと Thank you for playing
-  let t=final?-3.8:0,last=performance.now(),rate=1,finStage=0,ended=false;   // final：暗転が終わってから序の文字を出す
+  let t=final?-3.8:0,last=performance.now(),rate=1,finStage=0,ended=false,musicOn=false;   // final：暗転が終わってから曲を鳴らす
   const fadeA=(x,a,b)=>{const k=t<a||t>b?0:Math.min(1,(t-a)/1,(b-t)/1);x.style.opacity=k.toFixed(3);};
   const frame=now=>{
    if(!running)return;
-   const dt=Math.min(.1,(now-last)/1000);last=now;t+=dt*rate;
-   const want=Math.max(0,Math.min(BGS.length-1,Math.floor(t/bgStep)));if(want!==bgIdx&&t>=0)showBg(want);   // final：真っ暗になってから景色を浮かべる
+   const dt=Math.min(.1,(now-last)/1000);last=now;
+   if(!musicOn&&t>=0){musicOn=true;t=0;startMusic();}
+   if(musicWait&&now<musicWait&&t>=0){}else t+=dt*rate;   // 曲が鳴り始めるまで待つ
+   if(t>=INTRO){const want=Math.max(0,Math.min(BGS.length-1,Math.floor((t-INTRO)/bgStep)));if(want!==bgIdx)showBg(want);}
+   {const k=t<LOGO_IN?0:t<LOGO_IN+2.5?(t-LOGO_IN)/2.5:t<LOGO_HOLD?1:t<LOGO_OUT?1-(t-LOGO_HOLD)/(LOGO_OUT-LOGO_HOLD):0;   // ロゴ：ゆっくり浮かんで、少し大きくなりながら消える
+    logo.style.opacity=(k*k*(3-2*k)).toFixed(3);if(k>0)logo.style.transform=`translate(-50%,-50%) scale(${(.97+.03*Math.min(1,Math.max(0,(t-LOGO_IN)/(LOGO_OUT-LOGO_IN)))).toFixed(4)})`;}
    for(const [x,a,b] of fades)fadeA(x,a,b);
    const y=H-(t-INTRO)*SPEED;roll.style.transform=`translateY(${(t<INTRO?H:y).toFixed(1)}px)`;
    if(t>=E&&skip.isConnected){skip.remove();setFast(false);}
@@ -18769,7 +18780,7 @@ const taEndRoll=(()=>{
    },950);
   }
   skip.addEventListener('pointerdown',e=>e.stopPropagation());
-  skip.addEventListener('click',e=>{e.stopPropagation();if(t<E)t=E;});
+  skip.addEventListener('click',e=>{e.stopPropagation();if(t<E){t=E;musicWait=0;if(!musicOn){musicOn=true;startMusic();}}});
   root.addEventListener('pointerdown',()=>{if(ended){close();return;}if(t<E)setFast(true);});
   const off=()=>setFast(false);root.addEventListener('pointerup',off);root.addEventListener('pointercancel',off);root.addEventListener('pointerleave',off);
  }
