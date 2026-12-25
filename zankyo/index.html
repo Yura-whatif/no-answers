@@ -18621,7 +18621,7 @@ window.taV54Report=function(){const p=window.__taV54Perf;return {
 .ta-er-rec dt{color:rgba(225,218,202,.66);text-align:right}
 .ta-er-rec dd{margin:0;color:#f6f1e4}
 .ta-er-c{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:17px;line-height:2.2;letter-spacing:.22em;padding:0 20px;opacity:0;pointer-events:none;text-shadow:0 0 12px rgba(0,0,0,.8)}
-.ta-er-thanks{position:absolute;left:0;right:0;top:46%;transform:translateY(-50%);text-align:center;font-size:21px;letter-spacing:.16em;color:#fff;opacity:0;pointer-events:none;text-shadow:0 0 14px rgba(190,200,255,.5),0 0 2px rgba(0,0,0,.8)}
+.ta-er-thanks{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:21px;letter-spacing:.16em;color:#fff;opacity:0;pointer-events:none;text-shadow:0 0 14px rgba(190,200,255,.5),0 0 2px rgba(0,0,0,.8)}
 .ta-er-hint{position:absolute;left:0;right:0;bottom:calc(34px + env(safe-area-inset-bottom));text-align:center;font-size:11px;letter-spacing:.3em;color:rgba(225,218,202,.55);opacity:0;pointer-events:none}
 .ta-er-skip{position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));padding:7px 14px;border:1px solid rgba(225,218,202,.35);border-radius:999px;background:rgba(0,0,0,.35);color:rgba(235,228,212,.8);font:12px/1 var(--mincho);letter-spacing:.18em;z-index:2}
 .ta-er-fast{position:absolute;left:14px;bottom:calc(18px + env(safe-area-inset-bottom));font-size:11px;letter-spacing:.2em;color:rgba(235,228,212,.7);opacity:0;transition:opacity .2s}
@@ -18725,8 +18725,6 @@ const taEndRoll=(()=>{
   root.append(el('div','ta-er-veil'));
   const roll=build();root.append(roll);
   const logo=el('img','ta-er-logo');logo.alt='No Answers ―言葉の残響―';logo.decoding='async';logo.src='../img/ta_loading_logo.webp';
-  const c3=el('div','ta-er-c','夜は明け、\nまた夜がくる。');c3.style.whiteSpace='pre-line';
-  const c4=el('div','ta-er-c','答えは、まだない。\nけれど、問い続けた言葉は\nここに残っている。');c4.style.whiteSpace='pre-line';
   const rise=el('div','ta-er-rise');rise.setAttribute('aria-hidden','true');try{glowSetPalette(rise,glowStagePalette()[1],'feeling');}catch(_){}
   let riseAcc=0;const riseMobile=typeof taTouchDevice!=='undefined'&&taTouchDevice;
   const riseRate=u=>u<LOGO_IN?1+5.5*Math.pow(Math.max(0,Math.min(1,(u+4)/(LOGO_IN+4))),1.4):Math.max(0,6.5*(1-(u-LOGO_IN)/3));   // 1秒あたりの粒：暗転から少しずつ増え、ロゴが出たら3秒で止む
@@ -18735,7 +18733,7 @@ const taEndRoll=(()=>{
     d.style.left=(Math.random()*100).toFixed(1)+'%';d.style.setProperty('--s',(.6+Math.random()*1.3).toFixed(2));
     const dur=6000+Math.random()*5000,dx=(Math.random()-.5)*50,up=-Math.round(H*(.75+Math.random()*.4));rise.append(d);
     d.animate([{transform:'translate(0,0)',opacity:0},{opacity:1,offset:.14},{opacity:.5,offset:.3},{opacity:1,offset:.46},{opacity:.55,offset:.64},{opacity:.9,offset:.82},{transform:`translate(${dx}px,${up}px)`,opacity:0}],{duration:dur,easing:'linear',fill:'forwards'}).onfinish=()=>d.remove();}};
-  root.append(rise,logo,c3,c4);
+  root.append(rise,logo);
   const thanks=el('div','ta-er-thanks','Thank you\nfor playing');thanks.style.whiteSpace='pre-line';thanks.style.lineHeight='1.9',hint=el('div','ta-er-hint','タップで閉じる');
   const skip=el('button','ta-er-skip wait','スキップ ▸▸');skip.type='button';const fastTag=el('div','ta-er-fast','▸▸ 早送り');   // スキップはロゴが消えるまでは出さない（wait）
   root.append(thanks,hint,fastTag,skip);
@@ -18757,8 +18755,8 @@ const taEndRoll=(()=>{
     img.animate([{transform:'scale(1.09)'},{transform:'scale(1)'}],{duration:bgStep*1600,easing:'linear',fill:'forwards'});};img.src='../img/bg/'+BGS[i];
    const nx=BGS[i+1];if(nx){const p=new Image();p.src='../img/bg/'+nx;}};
   // 文字のフェード（序・結び）：t の中で in→hold→out
-  const fades=[[c3,E+.6,E+4.4],[c4,E+5,E+10.4]];
-  const FIN=E+11.4;   // 結びの言葉のあと Thank you for playing
+  const fades=[];   // 結びの言葉は出さない（巻物のあとは Thank you for playing だけ）
+  const FIN=E+1.5;   // 巻物が流れきって1.5秒後に Thank you for playing
   let t=final?-3.8:0,last=performance.now(),rate=1,finStage=0,ended=false,musicOn=false;   // final：暗転が終わってから曲を鳴らす
   const fadeA=(x,a,b)=>{const k=t<a||t>b?0:Math.min(1,(t-a)/1,(b-t)/1);x.style.opacity=k.toFixed(3);};
   const frame=now=>{
@@ -18781,7 +18779,7 @@ const taEndRoll=(()=>{
   requestAnimationFrame(frame);
   // 最後：Thank you for playing
   function finale(){
-   thanks.animate([{opacity:0,transform:'translateY(-50%) translateY(8px)'},{opacity:1,transform:'translateY(-50%)'}],{duration:2200,easing:'ease-out',fill:'forwards'});
+   thanks.animate([{opacity:0},{opacity:1}],{duration:2200,easing:'ease-out',fill:'forwards'});   // 画面の中央に固定したまま、浮かぶだけ（動かさない）
    setTimeout(()=>{if(!running)return;ended=true;hint.animate([{opacity:0},{opacity:1}],{duration:1200,fill:'forwards'});},3000);
    // 曲はフェードアウトさせず最後まで流す（繰り返さない）。閉じたときだけ消す
   }
