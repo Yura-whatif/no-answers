@@ -18694,7 +18694,7 @@ const taEndRoll=(()=>{
  const BGS=['above_clouds.webp?v=20261127','white_light_study.webp','neon_city.webp','green_meadow.webp','wasteland_moon.webp','red_sky_castle.webp','festival_night.webp','sunset_castle.webp','dawn_castle.webp','meteor_night.webp','lantern_study.webp','night_study.webp'];
  const SPEED=46;            // 巻物の速さ（px/秒）
  const SONG='../audio/The_Sitar_s_Weeping_Reel.mp3?v=20261226',SONG_TITLE="The Sitar's Weeping Reel";   // エンドロールの曲
- const LOGO_IN=10,LOGO_HOLD=21.5,LOGO_OUT=24.5;   // 曲の10秒目にロゴをバンっと出し（フェードなし）、21.5秒から3秒で消える
+ const LOGO_IN=10.38,LOGO_HOLD=21.5,LOGO_OUT=24.5;   // 曲の10.38秒（9.89秒の強い音から1拍＝0.49秒あと）にロゴをバンっと出し（フェードなし）、21.5秒から3秒で消える。ロゴは曲の再生位置に合わせる
  const INTRO=25;            // 曲の始まりから：真っ黒で曲だけ → ロゴ → 25秒から巻物
  let root=null,running=false;
  const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
@@ -18722,7 +18722,7 @@ const taEndRoll=(()=>{
   const s1=el('div','ta-er-sec');s1.append(el('div','ta-er-h','あなたが拾った言霊'));
   const ws=el('div','ta-er-words');const top=taEndLog.top();
   pickWords().forEach((e,i)=>{const w=el('span','ta-er-w'+(e.k?' k-'+e.k:'')+(e.t===top?' big':''),e.t);
-   w.style.left=(22+Math.random()*56).toFixed(1)+'%';w.style.marginTop=(i?14+Math.random()*26:0).toFixed(0)+'px';ws.append(w);});
+   w.style.left='50%';w.style.marginTop=(i?14:0)+'px';ws.append(w);});   // 中央にそろえ、同じ間隔で並べる
   s1.append(ws);roll.append(s1);
   // 記録
   const s2=el('div','ta-er-sec');s2.append(el('div','ta-er-h','記録'));
@@ -18763,7 +18763,7 @@ const taEndRoll=(()=>{
   root.append(thanks,hint,fastTag,skip);
   root.addEventListener('contextmenu',e=>e.preventDefault());
   document.body.append(root);
-  requestAnimationFrame(()=>root.classList.add('on'));
+  setTimeout(()=>{if(root&&!closing)root.classList.add('on');},1000);   // 曲を先に鳴らし、約1秒後に暗転を始める
   // 曲：Midnight Liturgy。先に読み込んでおき、t=0（ボスのあとは暗転が終わってから）で鳴らす。
   // 鳴り始めるまで t を0で止めて、ロゴ（16秒目）を曲に合わせる（音が切ってあるとき・鳴らないときは2秒で先へ）
   let music=null,musicWait=0;
@@ -18781,7 +18781,7 @@ const taEndRoll=(()=>{
   // 文字のフェード（序・結び）：t の中で in→hold→out
   const fades=[];   // 結びの言葉は出さない（巻物のあとは Thank you for playing だけ）
   const FIN=E+1.5;   // 巻物が流れきって1.5秒後に Thank you for playing
-  let t=final?-3.8:0,last=performance.now(),rate=1,finStage=0,ended=false,musicOn=false;   // final：暗転が終わってから曲を鳴らす
+  let t=0,last=performance.now(),rate=1,finStage=0,ended=false,musicOn=false;   // 曲は始めてすぐ鳴らす（暗転はその約1秒後から）
   const fadeA=(x,a,b)=>{const k=t<a||t>b?0:Math.min(1,(t-a)/1,(b-t)/1);x.style.opacity=k.toFixed(3);};
   const frame=now=>{
    if(!running)return;
@@ -18790,8 +18790,9 @@ const taEndRoll=(()=>{
    if(musicWait&&now<musicWait&&t>=0){}else t+=dt*rate;   // 曲が鳴り始めるまで待つ
    // 景色は出さない（エンドロールの間はずっと黒のまま）
    if(t>=LOGO_OUT&&skip.classList.contains('wait'))skip.classList.remove('wait');
-   if(t>=LOGO_IN&&!logo.dataset.on){logo.dataset.on='1';try{logo.animate([{filter:'drop-shadow(0 0 14px rgba(160,105,230,.28)) brightness(1.9)'},{filter:'drop-shadow(0 0 14px rgba(160,105,230,.28)) brightness(1)'}],{duration:420,easing:'ease-out'});}catch(_){}}   // バンっと出た瞬間だけ明るく光る
-   {const k=t<LOGO_IN?0:t<LOGO_HOLD?1:t<LOGO_OUT?1-(t-LOGO_HOLD)/(LOGO_OUT-LOGO_HOLD):0;   // ロゴ：ゆっくり浮かんで、少し大きくなりながら消える
+   const mt=music&&!music.paused&&music.currentTime>0?music.currentTime:t;   // ロゴは曲の再生位置で
+   if(mt>=LOGO_IN&&!logo.dataset.on){logo.dataset.on='1';try{logo.animate([{filter:'drop-shadow(0 0 14px rgba(160,105,230,.28)) brightness(1.9)'},{filter:'drop-shadow(0 0 14px rgba(160,105,230,.28)) brightness(1)'}],{duration:420,easing:'ease-out'});}catch(_){}}   // バンっと出た瞬間だけ明るく光る
+   {const k=mt<LOGO_IN?0:t<LOGO_HOLD?1:t<LOGO_OUT?1-(t-LOGO_HOLD)/(LOGO_OUT-LOGO_HOLD):0;   // ロゴ：ゆっくり浮かんで、少し大きくなりながら消える
     logo.style.opacity=(k*k*(3-2*k)).toFixed(3);if(k>0)logo.style.transform=`translate(-50%,-50%) scale(${(.97+.03*Math.min(1,Math.max(0,(t-LOGO_IN)/(LOGO_OUT-LOGO_IN)))).toFixed(4)})`;}
    for(const [x,a,b] of fades)fadeA(x,a,b);
    const y=H-(t-INTRO)*SPEED;roll.style.transform=`translateY(${(t<INTRO?H:y).toFixed(1)}px)`;
