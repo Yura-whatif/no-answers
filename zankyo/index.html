@@ -8966,6 +8966,7 @@ function taUltimateClear(){
 }
 function startFlood(gem){
   if(shattering) return;
+  taRunStat('flood');
   taSkillAnnounce("あの日のままで");
   taCancelFloodResume();
   if(flood){
@@ -13631,7 +13632,7 @@ let taSessionMaxCombo=0,taSessionTimeGain=0;
 // エンドロール用：このプレイで使った技の回数と、始めたときの各レベル
 let taRunStats=null;
 function taRunStatsReset(){let lv0={};try{lv0={fire:taMastery.level('fire'),ice:taMastery.level('ice'),green:taMastery.level('green'),words:taWordMastery.level()};}catch(_){}
- taRunStats={fire:0,ice:0,summon:0,thunder:0,cross:0,eclipse:0,bomb:0,lv0};}
+ taRunStats={fire:0,ice:0,summon:0,thunder:0,cross:0,eclipse:0,flood:0,bomb:0,lv0};}
 function taRunStat(k){try{if(!taRunStats)taRunStatsReset();taRunStats[k]=(taRunStats[k]||0)+1;}catch(_){}}
 const TA_RECORD_KEY = 'ta-time-attack-records-v1';
 /* Unified permanent word mastery; stars are collectible achievements only. */
@@ -18745,15 +18746,17 @@ const taEndRoll=(()=>{
   for(const [a,b] of rows){dl.append(el('dt',null,a),el('dd',null,b));}
   s2.append(dl);roll.append(s2);
   const RS=typeof taRunStats!=='undefined'&&taRunStats?taRunStats:{lv0:{}};
-  // 技
-  {const s=el('div','ta-er-sec');s.append(el('div','ta-er-h','使った技'));const d=el('dl','ta-er-rec');
-   const sk=[['紅玉',RS.fire],['蒼玉',RS.ice],['翠玉',RS.summon],['黄玉',RS.thunder],['クロス爆発',RS.cross],['置き忘れたもの',RS.eclipse],['爆弾',RS.bomb]];
+  // 奥義（正式名称）と玉
+  for(const [h,sk] of [['奥義',[['全部なかったことに',RS.cross],['置き忘れたもの',RS.eclipse],['あの日のままで',RS.flood]]],
+                        ['使った玉',[['紅玉',RS.fire],['蒼玉',RS.ice],['翠玉',RS.summon],['黄玉',RS.thunder]]]]){
+   const s=el('div','ta-er-sec');s.append(el('div','ta-er-h',h));const d=el('dl','ta-er-rec');
    for(const [a,n] of sk)d.append(el('dt',null,a),el('dd',null,fmt(n||0)+'回'));s.append(d);roll.append(s);}
   // 成長
   {const s=el('div','ta-er-sec');s.append(el('div','ta-er-h','レベル'));const d=el('dl','ta-er-rec');
    const lv=(k,now,max)=>{const b=RS.lv0[k],up=Number.isFinite(b)&&now>b?'（+'+(now-b)+'）':'';return (now>=max?'MAX':'Lv'+now)+up;};
    try{d.append(el('dt',null,'言霊'),el('dd',null,lv('words',taWordMastery.level(),10)));
-    for(const [k,n] of [['fire','紅玉'],['ice','蒼玉'],['green','翠玉']])d.append(el('dt',null,n),el('dd',null,lv(k,taMastery.level(k),5)));}catch(_){}
+    for(const [k,n] of [['fire','紅玉'],['ice','蒼玉'],['green','翠玉']])d.append(el('dt',null,n),el('dd',null,lv(k,taMastery.level(k),5)));
+    d.append(el('dt',null,'黄玉'),el('dd',null,window.taStars?.hasAward?.('orbs4')?'MAX':'未解放'));}catch(_){}   // 黄玉はレベルがなく、解放されたら MAX
    s.append(d);roll.append(s);}
   // 制作
   const s3=el('div','ta-er-sec');s3.append(el('div','ta-er-t','言葉の残響'));
