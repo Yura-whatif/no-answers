@@ -9312,6 +9312,7 @@ function taBossCenter(){const fr=$("drift").getBoundingClientRect();const bx=taB
 let taBossPending=false;
 function taBossSpawn(hp=800){
   if(!taRunning||taBoss||taBossPending)return;
+  try{window.taEndRoll&&taEndRoll.preload();}catch(_){}   // 倒したあとのエンドロールの曲を、今のうちに読み込む
   const hero=document.querySelector('#viewMain>.hero');if(!hero){taBossSpawnNow(hp);return;}
   taBossPending=true;
   const dim=document.createElement('div');dim.className='ta-boss-dim';dim.setAttribute('aria-hidden','true');hero.insertBefore(dim,document.getElementById('drift'));
@@ -18694,6 +18695,9 @@ const taEndRoll=(()=>{
  const BGS=['above_clouds.webp?v=20261127','white_light_study.webp','neon_city.webp','green_meadow.webp','wasteland_moon.webp','red_sky_castle.webp','festival_night.webp','sunset_castle.webp','dawn_castle.webp','meteor_night.webp','lantern_study.webp','night_study.webp'];
  const SPEED=46;            // 巻物の速さ（px/秒）
  const SONG='../audio/The_Sitar_s_Weeping_Reel.mp3?v=20261226',SONG_TITLE="The Sitar's Weeping Reel";   // エンドロールの曲
+ // 曲は前もって読み込んでおく（ボスが現れたとき・テストモードを開いたとき）。読み込みが遅いと、暗転やロゴが曲より先に進んでしまうため
+ let preSong=null;function preload(){if(!preSong){preSong=new Audio(SONG);preSong.preload='auto';try{preSong.load();}catch(_){}}}
+ function takeSong(){const a=preSong||new Audio(SONG);preSong=null;a.preload='auto';return a;}
  const LOGO_IN=10.38,LOGO_HOLD=21.5,LOGO_OUT=24.5;   // 曲の10.38秒（9.89秒の強い音から1拍＝0.49秒あと）にロゴをバンっと出し（フェードなし）、21.5秒から3秒で消える。ロゴは曲の再生位置に合わせる
  const INTRO=25;            // 曲の始まりから：真っ黒で曲だけ → ロゴ → 25秒から巻物
  let root=null,running=false;
@@ -18752,7 +18756,7 @@ const taEndRoll=(()=>{
   const freezeSec=typeof taSeconds!=='undefined'?taSeconds:0;
   const freeze=wasRunning&&!final?setInterval(()=>{try{taSeconds=freezeSec;}catch(_){}},200):0;
   try{taCenturyMusic.stop(false,1200);taSilverMusic.stop(false,1200);}catch(_){}
-  root=el('div','ta-er');root.setAttribute('aria-label','エンドロール');if(final)root.style.transitionDuration='3.4s';   // ボスを倒したあとは、ゆっくり暗転する
+  root=el('div','ta-er');root.setAttribute('aria-label','エンドロール');root.style.transitionDuration='3.4s';   // ゆっくり暗転する（テストモードも本番と同じ）
   const imgs=[el('img','ta-er-bg'),el('img','ta-er-bg')];imgs.forEach(i=>{i.alt='';i.decoding='async';root.append(i);});
   root.append(el('div','ta-er-veil'));
   const roll=build();root.append(roll);
@@ -18763,13 +18767,14 @@ const taEndRoll=(()=>{
   root.append(thanks,hint,fastTag,skip);
   root.addEventListener('contextmenu',e=>e.preventDefault());
   document.body.append(root);
-  setTimeout(()=>{if(root&&!closing)root.classList.add('on');},1000);   // 曲を先に鳴らし、約1秒後に暗転を始める
+  let darkAt=0;const darken=()=>{if(darkAt)return;darkAt=1;setTimeout(()=>{if(root&&!closing)root.classList.add('on');},1000);};   // 曲が鳴り始めてから約1秒後に暗転を始める
   // 曲：Midnight Liturgy。先に読み込んでおき、t=0（ボスのあとは暗転が終わってから）で鳴らす。
   // 鳴り始めるまで t を0で止めて、ロゴ（16秒目）を曲に合わせる（音が切ってあるとき・鳴らないときは2秒で先へ）
-  let music=null,musicWait=0;
-  if(typeof sfx!=='undefined'&&sfx.on){music=new Audio(SONG);music.preload='auto';music.volume=0;}
-  const startMusic=()=>{if(!music){musicWait=0;return;}musicWait=performance.now()+2000;
-   music.addEventListener('playing',()=>{musicWait=0;},{once:true});music.play().catch(()=>{musicWait=0;});
+  let music=null,musicWait=0,musicFail=false;
+  if(typeof sfx!=='undefined'&&sfx.on){music=takeSong();music.volume=0;}
+  const startMusic=()=>{if(!music){musicWait=0;darken();return;}musicWait=performance.now()+8000;   // 読み込みを最大8秒待つ（その間は暗転もロゴも進めない）
+   const go=()=>{musicWait=0;darken();};
+   music.addEventListener('playing',go,{once:true});music.play().catch(()=>{music=null;go();});
    const t0=performance.now();const up=()=>{if(!music||closing)return;const k=Math.min(1,(performance.now()-t0)/2000);music.volume=.33*k;if(k<1)requestAnimationFrame(up);};requestAnimationFrame(up);};
   // 長さ：巻物の高さから決める
   const H=innerHeight,RH=roll.offsetHeight,R=(RH+H)/SPEED,E=INTRO+R;
@@ -18787,10 +18792,10 @@ const taEndRoll=(()=>{
    if(!running)return;
    const dt=Math.min(.1,(now-last)/1000);last=now;
    if(!musicOn&&t>=0){musicOn=true;t=0;startMusic();}
-   if(musicWait&&now<musicWait&&t>=0){}else t+=dt*rate;   // 曲が鳴り始めるまで待つ
+   if(musicWait&&now<musicWait&&t>=0){}else{if(musicWait){musicWait=0;darken();}t+=dt*rate;}   // 曲が鳴り始めるまで待つ
    // 景色は出さない（エンドロールの間はずっと黒のまま）
    if(t>=LOGO_OUT&&skip.classList.contains('wait'))skip.classList.remove('wait');
-   const mt=music&&!music.paused&&music.currentTime>0?music.currentTime:t;   // ロゴは曲の再生位置で
+   const mt=music&&!musicFail?music.currentTime:t;   // ロゴは曲の再生位置で（曲がないときだけ時計で）
    if(mt>=LOGO_IN&&!logo.dataset.on){logo.dataset.on='1';try{logo.animate([{filter:'drop-shadow(0 0 14px rgba(160,105,230,.28)) brightness(1.9)'},{filter:'drop-shadow(0 0 14px rgba(160,105,230,.28)) brightness(1)'}],{duration:420,easing:'ease-out'});}catch(_){}}   // バンっと出た瞬間だけ明るく光る
    {const k=mt<LOGO_IN?0:t<LOGO_HOLD?1:t<LOGO_OUT?1-(t-LOGO_HOLD)/(LOGO_OUT-LOGO_HOLD):0;   // ロゴ：ゆっくり浮かんで、少し大きくなりながら消える
     logo.style.opacity=(k*k*(3-2*k)).toFixed(3);if(k>0)logo.style.transform=`translate(-50%,-50%) scale(${(.97+.03*Math.min(1,Math.max(0,(t-LOGO_IN)/(LOGO_OUT-LOGO_IN)))).toFixed(4)})`;}
@@ -18818,13 +18823,14 @@ const taEndRoll=(()=>{
    },950);
   }
   skip.addEventListener('pointerdown',e=>e.stopPropagation());
-  skip.addEventListener('click',e=>{e.stopPropagation();if(t<E){t=E;musicWait=0;if(!musicOn){musicOn=true;startMusic();}}});
+  skip.addEventListener('click',e=>{e.stopPropagation();if(t<E){t=E;musicWait=0;darken();if(!musicOn){musicOn=true;startMusic();}}});
   root.addEventListener('pointerdown',()=>{if(ended){close();return;}if(t<E&&t>=LOGO_OUT)setFast(true);});   // 早送りもロゴが消えてから
   const off=()=>setFast(false);root.addEventListener('pointerup',off);root.addEventListener('pointercancel',off);root.addEventListener('pointerleave',off);
  }
- return {start,get running(){return running;}};
+ return {start,preload,get running(){return running;}};
 })();
 window.taEndRoll=taEndRoll;
+if(/#test/.test(location.hash))setTimeout(()=>{try{taEndRoll.preload();}catch(_){}},4000);   // テストモード：エンドロールの曲を先に読み込む
 // 最後の夜（第八夜）：曲の盛り上がり（16秒）に合わせてボス「答えはない」が現れる（曲がないときは始まってから20秒。時止め・夜の演出中・画面を離れている間は数えない）。1回のプレイで1度だけ
 (()=>{
  let acc=0,spawned=false,last=performance.now();
