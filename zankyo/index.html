@@ -3069,7 +3069,10 @@ html.ta-lowfx #viewMain .drift .word.ta-boss.ta-boss-aura::before{animation:none
 .ta-boss-hp.on{opacity:1;transform:translate(-50%,0)}
 .ta-boss-hp.down{opacity:0;transition:opacity 1.2s}
 .ta-boss-bar{position:relative;width:150px;height:7px;border-radius:4px;background:rgba(20,12,40,.8);box-shadow:0 0 0 1px rgba(180,156,255,.6),0 0 10px rgba(120,80,230,.5);overflow:hidden}
-.ta-boss-shock{position:fixed;z-index:9000;border-radius:50%;border:10px solid rgba(214,180,255,.95);box-shadow:0 0 18px 4px rgba(150,90,255,.75),inset 0 0 14px 2px rgba(190,150,255,.6);pointer-events:none;box-sizing:border-box;will-change:transform,opacity}
+#viewMain .drift .word.ta-metal.ta-boss.ta-boss-holo.ta-boss-noise:not(.got){text-shadow:-9px 0 rgba(255,50,130,.9),9px 0 rgba(50,230,255,.9),0 0 14px rgba(190,140,255,1)!important;box-shadow:-8px 0 0 -2px rgba(255,50,130,.5),8px 0 0 -2px rgba(50,230,255,.5),0 0 22px rgba(150,110,255,.9)!important}
+.ta-boss-noisebars{position:fixed;z-index:9000;pointer-events:none;overflow:hidden;mix-blend-mode:screen}
+.ta-boss-noisebars>i{position:absolute;left:-10%;width:120%;background:linear-gradient(90deg,transparent,rgba(255,60,150,.55) 20%,rgba(200,235,255,.85) 50%,rgba(60,220,255,.55) 80%,transparent);opacity:0;animation:taBossNoiseBar .44s steps(6) forwards}
+@keyframes taBossNoiseBar{0%{opacity:0;transform:translateX(-6%)}15%{opacity:1;transform:translateX(5%)}35%{opacity:.3;transform:translateX(-3%)}55%{opacity:.9;transform:translateX(7%)}75%{opacity:.4;transform:translateX(-2%)}100%{opacity:0;transform:translateX(0)}}
 .ta-boss-bar .ta-boss-trail{position:absolute;inset:0;transform-origin:left;background:rgba(255,255,255,.85);opacity:0;pointer-events:none}
 .ta-boss-bar i{position:absolute;inset:0;transform-origin:left;background:linear-gradient(90deg,#7d4dff,#c9a8ff 60%,#fff);transition:transform .25s ease-out}
 .ta-boss-num{min-width:2.2em;text-align:left;font-weight:600}
@@ -9314,6 +9317,7 @@ let taBossPending=false;
 function taBossSpawn(hp=800){
   if(!taRunning||taBoss||taBossPending)return;
   try{window.taEndRoll&&taEndRoll.preload();}catch(_){}   // 倒したあとのエンドロールの曲を、今のうちに読み込む
+  try{window.taKidanPrep&&taKidanPrep();}catch(_){}   // クロス爆発3発目の中心が当たったときの音
   const hero=document.querySelector('#viewMain>.hero');if(!hero){taBossSpawnNow(hp);return;}
   taBossPending=true;
   const dim=document.createElement('div');dim.className='ta-boss-dim';dim.setAttribute('aria-hidden','true');hero.insertBefore(dim,document.getElementById('drift'));
@@ -16384,15 +16388,28 @@ const __ta100Start=window.__ta100Profile.start();try {
  }
  // 交差の爆発で言霊をまとめて消す：一度に全部ではなく、1コマに最大6語ずつ、続きは次のコマで消す（得点・時間・連鎖は同じ。
  // 20語近くを1コマで消すと、そのコマだけ0.1〜0.3秒止まっていた）。各回は位置を先に1回で読み、消している間は読み直さない
- const TA_CROSS_CORE_R=60,TA_CROSS_CORE_DMG=15,TA_CROSS_CORE_DMG3=30;   // クロス爆発の中心：交差点から60px以内の言霊（金属・ボス）には15ダメージ。3発目の爆発だけ30
+ const TA_CROSS_CORE_R=60,TA_CROSS_CORE_DMG=15,TA_CROSS_CORE_DMG3=[15,20,25,35,50];   // クロス爆発の中心：交差点から60px以内の言霊（金属・ボス）には15ダメージ。3発目だけクロス爆発のLv（紅玉・蒼玉の低いほう）で Lv1〜5＝15/20/25/35/50
  const crossCoreOf=(R,hr,b)=>{const cx=hr.left+b.x,cy=hr.top+b.y,ddx=Math.max(R.left-cx,0,cx-R.right),ddy=Math.max(R.top-cy,0,cy-R.bottom);return ddx*ddx+ddy*ddy<=TA_CROSS_CORE_R*TA_CROSS_CORE_R;};   // 交差点から言霊の枠までの距離（枠の上なら0）
- // 3発目の中心がボスに当たった：ボスから紫の衝撃波が1つ広がり、板が強く白く光る。ゲージには削れた跡
+ // 3発目の中心がボスに当たった：気弾の音、画面が揺れ、ボスがテレポートのときより激しいノイズで乱れる。ゲージには削れた跡
+ const TA_KIDAN_SRC='../audio/kidan1.mp3?v=20261227';let taKidanPool=null;
+ function taKidanPrep(){if(taKidanPool)return;taKidanPool=[0,1].map(()=>{const a=new Audio(TA_KIDAN_SRC);a.preload='auto';return a;});}
+ function taKidanPlay(){try{if(typeof sfx!=='undefined'&&!sfx.on)return;taKidanPrep();const a=taKidanPool.find(x=>x.paused||x.ended)||taKidanPool[0];a.currentTime=0;a.volume=.55;a.play().catch(()=>{});}catch(_){}}
+ window.taKidanPrep=taKidanPrep;
  function crossCoreImpact(hp0){
-  const B=taBoss;if(!B)return;
-  try{const r=B.w.getBoundingClientRect(),d=Math.max(r.width,r.height)*1.05,ring=document.createElement('span');ring.className='ta-boss-shock';ring.setAttribute('aria-hidden','true');
-   ring.style.left=(r.left+r.width/2)+'px';ring.style.top=(r.top+r.height/2)+'px';ring.style.width=ring.style.height=d.toFixed(0)+'px';document.body.append(ring);
-   ring.animate([{transform:'translate(-50%,-50%) scale(.35)',opacity:0,borderWidth:'10px'},{opacity:1,offset:.12},{transform:'translate(-50%,-50%) scale(2.7)',opacity:0,borderWidth:'1.5px'}],{duration:560,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'}).onfinish=()=>ring.remove();
-   B.w.animate([{filter:'brightness(3.4) saturate(.4)'},{filter:'brightness(2.2) saturate(.7)',offset:.3},{filter:'none'}],{duration:480,easing:'ease-out'});}catch(_){}
+  const B=taBoss;if(!B)return;const w=B.w;
+  taKidanPlay();
+  // 画面を揺らす
+  try{const vm=document.getElementById('viewMain')||hero;vm.animate([{translate:'0 0'},{translate:'-9px 5px',offset:.08},{translate:'8px -6px',offset:.18},{translate:'-7px -4px',offset:.3},{translate:'6px 5px',offset:.42},{translate:'-4px 3px',offset:.56},{translate:'3px -2px',offset:.7},{translate:'-1px 1px',offset:.85},{translate:'0 0'}],{duration:520,easing:'linear'});}catch(_){}
+  // ボス：激しいノイズ（色ずれを大きく・細かく裂けて横にぶれ、ちらつく）
+  try{const slice=()=>{const t=Math.random()*80,h=4+Math.random()*22;return `inset(${t.toFixed(0)}% 0 ${Math.max(0,100-t-h).toFixed(0)}% 0)`;},jx=()=>`calc(-50% + ${((Math.random()-.5)*26).toFixed(0)}px) -50%`;   // ボスの中心合わせ（translate:-50% -50%）を保ったまま横にぶらす
+   w.classList.add('ta-boss-holo','ta-boss-noise');const K=[];const N=16;
+   for(let i=0;i<=N;i++){const end=i===N,on=i%2===0;K.push({offset:i/N,opacity:end?1:on?.95:.3+Math.random()*.4,clipPath:end?'inset(0 0 0 0)':on?slice():'inset(0 0 0 0)',translate:end?'-50% -50%':jx(),filter:end?'none':on?'brightness(1.8) contrast(1.4)':'none'});}
+   const a=w.animate(K,{duration:760,easing:'linear'});a.onfinish=a.oncancel=()=>{w.classList.remove('ta-boss-noise');if(!B.warping)w.classList.remove('ta-boss-holo');};}catch(_){}
+  // 画面にも横に走るノイズの帯
+  try{const r=hero.getBoundingClientRect(),box=document.createElement('div');box.className='ta-boss-noisebars';box.setAttribute('aria-hidden','true');
+   box.style.left=r.left+'px';box.style.top=r.top+'px';box.style.width=r.width+'px';box.style.height=r.height+'px';
+   for(let i=0;i<6;i++){const b=document.createElement('i');b.style.top=(Math.random()*92).toFixed(1)+'%';b.style.height=(2+Math.random()*10).toFixed(0)+'px';b.style.animationDelay=(Math.random()*.18).toFixed(2)+'s';box.append(b);}
+   document.body.append(box);setTimeout(()=>box.remove(),620);}catch(_){}
   try{taBossTrail(hp0);}catch(_){}
  }
  // ボスが2発目の中心で捉えられたら、3発目の前にテレポートで逃げることがある（体力半分まで逃げない／半分以下30%／4分の1以下50%。一度逃げたら20秒は逃げない）
@@ -16423,8 +16440,8 @@ const __ta100Start=window.__ta100Profile.start();try {
      const phaseLogicStart=taPerfEnabled?performance.now():0;
      if(b.slash&&w.classList.contains('ta-metal')&&!w.classList.contains('ta-boss'))taCrossCut(w,hit.rect,b,hr,cutBeat==null?b.pulses:cutBeat);   // ボスは斬撃で割れた見た目にしない
      {const core=crossCoreOf(hit.rect,hr,b),third=core&&cutBeat==null&&b.pulses===3,isBoss=w.classList.contains('ta-boss'),hp0=isBoss?+w.dataset.metalHp||0:0;
-      taMastery.add('ice',w);w.dataset.taCrossHit='1';collect(w,'fire',third?TA_CROSS_CORE_DMG3:core?TA_CROSS_CORE_DMG:5);if(w.isConnected&&!w.classList.contains('got'))delete w.dataset.taCrossHit;   // 中心（半径60px以内）は15（3発目だけ30）、外側は5
-      if(third&&isBoss&&(+w.dataset.metalHp||0)<hp0)crossCoreImpact(hp0);}
+      taMastery.add('ice',w);w.dataset.taCrossHit='1';collect(w,'fire',third?TA_CROSS_CORE_DMG3[(b.lvN||1)-1]:core?TA_CROSS_CORE_DMG:5);if(w.isConnected&&!w.classList.contains('got'))delete w.dataset.taCrossHit;   // 中心（半径60px以内）は15（3発目だけ30）、外側は5
+      if(third&&isBoss&&b.lv5&&(+w.dataset.metalHp||0)<hp0)crossCoreImpact(hp0);}   // 気弾の音・揺れ・ノイズはクロス爆発が最大（Lv5）のときだけ
      taCrossRectCache.delete(w);
      if(taPerfEnabled)taPerfCost('logic',performance.now()-phaseLogicStart);
      if(!w.classList.contains('ta-boss'))count++;   // ボスは消えないので、時間（+0.5秒）を数えない（クロスの脈ごとに当たり続けて時間が大きく貯まっていた）
@@ -16472,7 +16489,8 @@ const __ta100Start=window.__ta100Profile.start();try {
   const crossDirs=(crossLv5||crossSlash)?[a,b].map(f=>{const P=f.path,s0=P[0],z=P[P.length-1],l=Math.hypot(z.x-s0.x,z.y-s0.y)||1;return{x:(z.x-s0.x)/l,y:(z.y-s0.y)/l,type:f.type};}):null;
   let crossClip=null;if(crossSlash){try{const fr=field.getBoundingClientRect(),hr=hero.getBoundingClientRect();crossClip={x:fr.left-hr.left,y:fr.top-hr.top,w:fr.width,h:fr.height};}catch(_){}}
   try{if(typeof taHeavyGuard==='function')taHeavyGuard(1);}catch(_){}   // クロス爆発も重い演出に数える（ボス戦中や、ほかの重い演出と重なったら先に飾りを減らす）
-  taRunStat('cross');crossBursts.push({lv5:crossLv5,slash:crossSlash,clip:crossClip,dirs:crossDirs,ultimateId,x:hit.x,y:hit.y,start:now,pulses:0,flashCollected:false,lastAfterCollect:0,whiteTraces:[a,b].map(f=>({points:taCrossBladePoints(f.path)})),rain:Array.from({length:taCompoundFxLevel()===2?12:(taMobileFx?18:105)},(_,i)=>{const depth=Math.random(),layer=depth<.48?0:depth<.84?1:2;return{x:Math.random(),y:Math.random(),depth:layer,speed:[.10,.17,.26][layer]*(.75+Math.random()*.5),drift:(Math.random()-.5)*[.016,.028,.045][layer],r:[.65,1.35,2.5][layer]*(.75+Math.random()*.65),delay:Math.random()*.85,twinkle:Math.random()*6.283,phase:Math.random()*6.283}}),shards:Array.from({length:taCompoundFxLevel()===2?9:(taMobileFx?12:30)},(_,i)=>({angle:i*Math.PI*2/(taMobileFx?12:30)+(Math.random()-.5)*.3,speed:110+Math.random()*250,size:1+Math.random()*3.5,kind:i%3}))});
+  let crossLvN=1;try{crossLvN=Math.max(1,Math.min(5,Math.min(taMastery.level('fire'),taMastery.level('ice'))));}catch(_){}if(crossLv5)crossLvN=5;
+  taRunStat('cross');crossBursts.push({lvN:crossLvN,lv5:crossLv5,slash:crossSlash,clip:crossClip,dirs:crossDirs,ultimateId,x:hit.x,y:hit.y,start:now,pulses:0,flashCollected:false,lastAfterCollect:0,whiteTraces:[a,b].map(f=>({points:taCrossBladePoints(f.path)})),rain:Array.from({length:taCompoundFxLevel()===2?12:(taMobileFx?18:105)},(_,i)=>{const depth=Math.random(),layer=depth<.48?0:depth<.84?1:2;return{x:Math.random(),y:Math.random(),depth:layer,speed:[.10,.17,.26][layer]*(.75+Math.random()*.5),drift:(Math.random()-.5)*[.016,.028,.045][layer],r:[.65,1.35,2.5][layer]*(.75+Math.random()*.65),delay:Math.random()*.85,twinkle:Math.random()*6.283,phase:Math.random()*6.283}}),shards:Array.from({length:taCompoundFxLevel()===2?9:(taMobileFx?12:30)},(_,i)=>({angle:i*Math.PI*2/(taMobileFx?12:30)+(Math.random()-.5)*.3,speed:110+Math.random()*250,size:1+Math.random()*3.5,kind:i%3}))});
   spark(hit.x,hit.y,'fire',taMobileFx?5:10);spark(hit.x,hit.y,'ice',taMobileFx?5:10);
   playElementSound('cross');
   if(taPerfEnabled)taPerfCost('cross',performance.now()-taCrossStarted);
