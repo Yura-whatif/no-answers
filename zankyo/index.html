@@ -14681,12 +14681,13 @@ function taFinish(manualExit=false){
   const showResult=finishedQualified;
   const silverRanked=wasSilver && finishedQualified;
   const centuryRanked=!silverRanked && wasCentury && finishedQualified;
-  if(taClearFin||window.taEndRollTest)taQuietResult=true;window.taEndRollTest=false;
+  const taFinShow=taClearFin||!!window.taEndRollTest;   // テストモードのエンドロールから来たときも Fin と出す（クリアとしては記録しない）
+  if(taFinShow)taQuietResult=true;window.taEndRollTest=false;
   if(!silverRanked&&!centuryRanked){taSilverMusic.stop(true);taCenturyMusic.stop(true);sfx.resultStart();}
   else{if(silverRanked)taCenturyMusic.stop(true);else taSilverMusic.stop(true);sfx.resultStop(true);}
   setTimeout(()=>{
     if(token!==taFinishToken)return;
-    flash.textContent=taClearFin?'Fin':'Time Over';flash.hidden=false;   // ボスを倒して終えたときは Fin
+    flash.textContent=taFinShow?'Fin':'Time Over';flash.hidden=false;   // ボスを倒して終えたときは Fin
     void flash.offsetWidth;flash.classList.add('ta-end-active');
   },500);
   document.getElementById('taHud').classList.remove('ta-hud-reveal');
@@ -18799,7 +18800,7 @@ const taEndRoll=(()=>{
    const t0=performance.now();const up=()=>{if(!music||closing)return;const k=Math.min(1,(performance.now()-t0)/2000);music.volume=.33*k;if(k<1)requestAnimationFrame(up);};requestAnimationFrame(up);};
   // 長さ：巻物の高さから決める
   // 曲が終わるときに記録画面が出るので、Thank you for playing が曲の終わりの約12秒前までに出るよう、長いときは少し速く流す
-  const H=innerHeight,RH=roll.offsetHeight,SP=Math.max(SPEED,(RH+H)/Math.max(30,SONG_LEN-12-INTRO-1.5)),R=(RH+H)/SP,E=INTRO+R;
+  const H=innerHeight,RH=roll.offsetHeight,SP=Math.max(SPEED,(RH+H)/Math.max(30,SONG_LEN-20-INTRO-1.5)),R=(RH+H)/SP,E=INTRO+R;   // Thank you は記録画面（残り5秒）の約12秒前までに
   // 背景の切り替え時刻：序の始まりから巻物の終わりまでに12枚
   const bgStep=(R-1)/(BGS.length-1);let bgIdx=-1,front=0;   // 景色は巻物が始まってから（それまでは真っ黒）
   const showBg=i=>{bgIdx=i;const img=imgs[front^1];img.onload=()=>{imgs[front].classList.remove('show');img.classList.add('show');front^=1;
@@ -18816,8 +18817,8 @@ const taEndRoll=(()=>{
    if(!musicOn&&t>=0){musicOn=true;t=0;startMusic();}
    if(musicWait&&now<musicWait&&t>=0){}else{if(musicWait){musicWait=0;darken();}t+=dt*rate;}   // 曲が鳴り始めるまで待つ
    // 景色は出さない（エンドロールの間はずっと黒のまま）
-   // 曲の終わり：タップで閉じなければ、曲が終わるのと同時に記録画面へ（閉じる0.95秒ぶん前から）
-   if(!closing&&musicOn&&!musicWait&&(music?(music.ended||(music.duration>0&&music.duration-music.currentTime<=.95)):t>=SONG_LEN-.95))close(true);
+   // 曲の終わり：タップで閉じなければ、曲の残り5秒で採集の記録が出る。閉じる0.95秒＋「Fin」の文字2.45秒のぶん前（残り8.4秒）から閉じ始める。曲はそのまま最後まで鳴る
+   if(!closing&&musicOn&&!musicWait&&(music?(music.ended||(music.duration>0&&music.duration-music.currentTime<=8.4)):t>=SONG_LEN-8.4))close(true);
    const mt=music&&!musicFail?music.currentTime:t;   // ロゴは曲の再生位置で（曲がないときだけ時計で）
    if(mt>=LOGO_IN&&!logo.dataset.on){logo.dataset.on='1';try{logo.animate([{filter:'drop-shadow(0 0 14px rgba(160,105,230,.28)) brightness(1.9)'},{filter:'drop-shadow(0 0 14px rgba(160,105,230,.28)) brightness(1)'}],{duration:420,easing:'ease-out'});}catch(_){}}   // バンっと出た瞬間だけ明るく光る
    {const k=mt<LOGO_IN?0:t<LOGO_HOLD?1:t<LOGO_OUT?1-(t-LOGO_HOLD)/(LOGO_OUT-LOGO_HOLD):0;   // ロゴ：ゆっくり浮かんで、少し大きくなりながら消える
