@@ -18694,12 +18694,13 @@ window.taEndLog=taEndLog;
 const taEndRoll=(()=>{
  const BGS=['above_clouds.webp?v=20261127','white_light_study.webp','neon_city.webp','green_meadow.webp','wasteland_moon.webp','red_sky_castle.webp','festival_night.webp','sunset_castle.webp','dawn_castle.webp','meteor_night.webp','lantern_study.webp','night_study.webp'];
  const SPEED=46;            // 巻物の速さ（px/秒）
- const SONG='../audio/The_Sitar_s_Weeping_Reel.mp3?v=20261226',SONG_TITLE="The Sitar's Weeping Reel";   // エンドロールの曲
+ const SONG='../audio/No_Answers.mp3?v=20261227',SONG_TITLE='No Answers';   // エンドロールの曲（The Sitar's Weeping Reel の24.55秒目から切り出したもの）
  // 曲は前もって読み込んでおく（ボスが現れたとき・テストモードを開いたとき）。読み込みが遅いと、暗転やロゴが曲より先に進んでしまうため
  let preSong=null;function preload(){if(!preSong){preSong=new Audio(SONG);preSong.preload='auto';try{preSong.load();}catch(_){}}}
  function takeSong(){const a=preSong||new Audio(SONG);preSong=null;a.preload='auto';return a;}
- const LOGO_IN=9.85,LOGO_HOLD=21.5,LOGO_OUT=24.5;   // 歌が始まってから最初の盛り上がりの拍の頭（低音の入り 9.82〜9.94秒）にロゴをバンっと出し（フェードなし）、21.5秒から3秒で消える。ロゴは曲の再生位置に合わせる
- const INTRO=25;            // 曲の始まりから：真っ黒で曲だけ → ロゴ → 25秒から巻物
+ const LOGO_IN=1.08,LOGO_HOLD=13.5,LOGO_OUT=16.5;   // 曲の最初の盛り上がり（1.10秒）にロゴをバンっと出し、13.5秒から3秒で消える
+ const DARK_LEAD=2.3;   // 暗転（3.4秒）を先に始め、2.3秒後に曲を鳴らす＝暗転しきったところで最初の盛り上がりとロゴ
+ const INTRO=17;            // 曲の始まりから：ロゴ → 17秒から巻物
  let root=null,running=false;
  const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
  const fmt=n=>Math.floor(Number(n)||0).toLocaleString('ja-JP');
@@ -18767,7 +18768,7 @@ const taEndRoll=(()=>{
   root.append(thanks,hint,fastTag,skip);
   root.addEventListener('contextmenu',e=>e.preventDefault());
   document.body.append(root);
-  let darkAt=0;const darken=()=>{if(darkAt)return;darkAt=1;setTimeout(()=>{if(root&&!closing)root.classList.add('on');},1000);};   // 曲が鳴り始めてから約1秒後に暗転を始める
+  const darken=()=>{};requestAnimationFrame(()=>{if(root&&!closing)root.classList.add('on');});   // 暗転はすぐ始める（曲は DARK_LEAD 秒あと）
   // 曲：Midnight Liturgy。先に読み込んでおき、t=0（ボスのあとは暗転が終わってから）で鳴らす。
   // 鳴り始めるまで t を0で止めて、ロゴ（16秒目）を曲に合わせる（音が切ってあるとき・鳴らないときは2秒で先へ）
   let music=null,musicWait=0,musicFail=false;
@@ -18786,7 +18787,7 @@ const taEndRoll=(()=>{
   // 文字のフェード（序・結び）：t の中で in→hold→out
   const fades=[];   // 結びの言葉は出さない（巻物のあとは Thank you for playing だけ）
   const FIN=E+1.5;   // 巻物が流れきって1.5秒後に Thank you for playing
-  let t=0,last=performance.now(),rate=1,finStage=0,ended=false,musicOn=false;   // 曲は始めてすぐ鳴らす（暗転はその約1秒後から）
+  let t=-DARK_LEAD,last=performance.now(),rate=1,finStage=0,ended=false,musicOn=false;   // t=0 で曲を鳴らす（それまでは暗転だけ）
   const fadeA=(x,a,b)=>{const k=t<a||t>b?0:Math.min(1,(t-a)/1,(b-t)/1);x.style.opacity=k.toFixed(3);};
   const frame=now=>{
    if(!running)return;
