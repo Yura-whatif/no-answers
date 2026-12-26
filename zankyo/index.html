@@ -18698,7 +18698,7 @@ const taEndRoll=(()=>{
  // 曲は前もって読み込んでおく（ボスが現れたとき・テストモードを開いたとき）。読み込みが遅いと、暗転やロゴが曲より先に進んでしまうため
  let preSong=null;function preload(){if(!preSong){preSong=new Audio(SONG);preSong.preload='auto';try{preSong.load();}catch(_){}}}
  function takeSong(){const a=preSong||new Audio(SONG);preSong=null;a.preload='auto';return a;}
- const LOGO_IN=10.38,LOGO_HOLD=21.5,LOGO_OUT=24.5;   // 曲の10.38秒（9.89秒の強い音から1拍＝0.49秒あと）にロゴをバンっと出し（フェードなし）、21.5秒から3秒で消える。ロゴは曲の再生位置に合わせる
+ const LOGO_IN=9.85,LOGO_HOLD=21.5,LOGO_OUT=24.5;   // 歌が始まってから最初の盛り上がりの拍の頭（低音の入り 9.82〜9.94秒）にロゴをバンっと出し（フェードなし）、21.5秒から3秒で消える。ロゴは曲の再生位置に合わせる
  const INTRO=25;            // 曲の始まりから：真っ黒で曲だけ → ロゴ → 25秒から巻物
  let root=null,running=false;
  const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
