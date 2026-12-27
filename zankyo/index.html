@@ -16407,7 +16407,7 @@ const __ta100Start=window.__ta100Profile.start();try {
  // 3発目の中心がボスに当たった：気弾の音、画面が揺れ、ボスがテレポートのときより激しいノイズで乱れる。ゲージには削れた跡
  const TA_KIDAN_SRC='../audio/kidan1.mp3?v=20261227';let taKidanPool=null;
  function taKidanPrep(){if(taKidanPool)return;taKidanPool=[0,1].map(()=>{const a=new Audio(TA_KIDAN_SRC);a.preload='auto';return a;});}
- function taKidanPlay(){try{if(typeof sfx!=='undefined'&&!sfx.on)return;taKidanPrep();const a=taKidanPool.find(x=>x.paused||x.ended)||taKidanPool[0];a.currentTime=0;a.volume=.55;a.play().catch(()=>{});}catch(_){}}
+ function taKidanPlay(){try{if(typeof sfx!=='undefined'&&!sfx.on)return;taKidanPrep();const a=taKidanPool.find(x=>x.paused||x.ended)||taKidanPool[0];a.currentTime=0;a.volume=.8;a.play().catch(()=>{});}catch(_){}}
  window.taKidanPrep=taKidanPrep;
  function crossCoreImpact(hp0){
   const B=taBoss;if(!B)return;const w=B.w;
@@ -18201,6 +18201,8 @@ body>.ta-dual-clock.clock-persistent{position:fixed!important;z-index:24!importa
  const KEY='ta-yura-songs';
  // 曲の一覧は夜ごとの設定（TA_NIGHTS の song）から作る
  const SONGS=Object.keys(TA_NIGHTS).map(Number).map(n=>({night:n,title:TA_NIGHTS[n].song.title,nights:'第'+TA_NIGHT_KANJI[n]+'夜',src:taNightSongSrc(n)}));
+ // エンディングの曲：エンドロールを最後まで見ると解放（cleared に 99 を入れる）
+ const TA_SONG_ENDING=99;SONGS.push({night:TA_SONG_ENDING,ending:true,title:'No Answers',nights:'エンディング',src:'../audio/No_Answers.mp3?v=20261227c'});
  const KANJI=['','一','二','三','四','五','六','七','八'];
  const VOLUME=.3,FADE_IN=700,FADE_OUT=450;
  const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v.filter(n=>Number.isInteger(n)):[];}catch(_){return [];}};
@@ -18208,7 +18210,7 @@ body>.ta-dual-clock.clock-persistent{position:fixed!important;z-index:24!importa
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cleared));}catch(_){}};
  // その曲が流れる夜のどれかをクリアしていれば解放（第一夜をクリアすれば Granite、など）
  // 第五夜から先は、一夜に一曲
- const unlocked=s=>{const last=s.night;return cleared.some(n=>n>=s.night&&n<=last);};
+ const unlocked=s=>{if(s.ending)return cleared.includes(TA_SONG_ENDING);const last=s.night;return cleared.some(n=>n>=s.night&&n<=last);};
  window.taSongUnlock=n=>{n=+n;if(!Number.isInteger(n)||cleared.includes(n))return;cleared.push(n);cleared.sort((a,b)=>a-b);save();render();};
  let player=null,current=-1,fadeRaf=0,barRaf=0;
  const list=()=>document.getElementById('taMusicList');
@@ -18221,7 +18223,7 @@ body>.ta-dual-clock.clock-persistent{position:fixed!important;z-index:24!importa
    const no=document.createElement('span');no.className='no';no.textContent=String(i+1).padStart(2,'0');
    const txt=document.createElement('div');txt.className='txt';
    const ttl=document.createElement('div');ttl.className='ttl';ttl.textContent=open?s.title:'？？？';
-   const sub=document.createElement('div');sub.className='sub';sub.textContent=open?s.nights:('第'+KANJI[s.night]+'夜をクリアすると解放');
+   const sub=document.createElement('div');sub.className='sub';sub.textContent=open?s.nights:(s.ending?'エンディングを見ると解放':'第'+KANJI[s.night]+'夜をクリアすると解放');
    txt.append(ttl,sub);
    const btn=document.createElement('button');btn.type='button';btn.className='btn';btn.textContent=i===current?'■ 停止':'▶ 再生';
    btn.setAttribute('aria-label',open?(i===current?s.title+'を停止':s.title+'を再生'):'未解放');
@@ -18277,7 +18279,7 @@ body>.ta-dual-clock.clock-persistent{position:fixed!important;z-index:24!importa
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&current>=0)stop(false);});
  window.addEventListener('pagehide',()=>{if(current>=0)stop(false);});
  window.taMusicRoom={render,play,stop,get playing(){return current;}};
- const tb=document.getElementById('t-songs');if(tb)tb.onclick=()=>{[1,2,3,4,5,6,7,8].forEach(n=>window.taSongUnlock(n));try{toast('楽曲をすべて解放しました');}catch(_){}};
+ const tb=document.getElementById('t-songs');if(tb)tb.onclick=()=>{[1,2,3,4,5,6,7,8,TA_SONG_ENDING].forEach(n=>window.taSongUnlock(n));try{toast('楽曲をすべて解放しました');}catch(_){}};
  render();
 })();
 </script>
@@ -18732,7 +18734,7 @@ window.taEndLog=taEndLog;
 const taEndRoll=(()=>{
  const BGS=['above_clouds.webp?v=20261127','white_light_study.webp','neon_city.webp','green_meadow.webp','wasteland_moon.webp','red_sky_castle.webp','festival_night.webp','sunset_castle.webp','dawn_castle.webp','meteor_night.webp','lantern_study.webp','night_study.webp'];
  const SPEED=46;            // 巻物の速さ（px/秒）
- const SONG='../audio/No_Answers.mp3?v=20261227',SONG_TITLE='No Answers';   // エンドロールの曲（The Sitar's Weeping Reel の24.55秒目から切り出したもの）
+ const SONG='../audio/No_Answers.mp3?v=20261227c',SONG_TITLE='No Answers';   // エンドロールの曲（The Sitar's Weeping Reel の24.55秒目から切り出したもの）
  // 曲は前もって読み込んでおく（ボスが現れたとき・テストモードを開いたとき）。読み込みが遅いと、暗転やロゴが曲より先に進んでしまうため
  let preSong=null;function preload(){if(!preSong){preSong=new Audio(SONG);preSong.preload='auto';try{preSong.load();}catch(_){}}}
  function takeSong(){const a=preSong||new Audio(SONG);preSong=null;a.preload='auto';return a;}
@@ -18829,7 +18831,7 @@ const taEndRoll=(()=>{
   const startMusic=()=>{if(!music){musicWait=0;darken();return;}musicWait=performance.now()+8000;   // 読み込みを最大8秒待つ（その間は暗転もロゴも進めない）
    const go=()=>{musicWait=0;darken();};
    music.addEventListener('playing',go,{once:true});music.play().catch(()=>{music=null;go();});
-   const t0=performance.now();const up=()=>{if(!music||closing)return;const k=Math.min(1,(performance.now()-t0)/2000);music.volume=.33*k;if(k<1)requestAnimationFrame(up);};requestAnimationFrame(up);};
+   music.volume=.33;};   // フェードインせず、最初からそのままの音量で
   // 長さ：巻物の高さから決める
   // 曲が終わるときに記録画面が出るので、Thank you for playing が曲の終わりの約12秒前までに出るよう、長いときは少し速く流す
   const H=innerHeight,RH=roll.offsetHeight,SP=Math.max(SPEED,(RH+H)/Math.max(30,SONG_LEN-20-INTRO-1.5)),R=(RH+H)/SP,E=INTRO+R;   // Thank you は記録画面（残り5秒）の約12秒前までに
@@ -18873,6 +18875,7 @@ const taEndRoll=(()=>{
   function close(auto=false){
    if(closing)return;closing=true;if(!auto)fadeMusic(900);root.style.transitionDuration='.9s';root.classList.remove('on');   // auto：曲は最後まで鳴らしきる
    setTimeout(()=>{running=false;root.remove();root=null;clearInterval(freeze);
+    if(final&&!opt.test){try{window.taSongUnlock&&taSongUnlock(99);}catch(_){}}   // エンディングを見た：楽曲タブに No Answers を加える
     if(final){try{if(typeof taRunning!=='undefined'&&taRunning){if(opt.test)window.taEndRollTest=true;else taClearFin=true;taFinish();}}catch(e){console.warn('ending finish',e);}taEnding=false;return;}   // test：テストモードのボタン。記録画面までの流れは本番と同じだが、クリアとしては記録しない   // ボスを倒したあとのエンドロール：閉じたらプレイを終えて記録へ
     // 試作：ゲーム中に流したときは、その夜の曲を戻す
     try{if(typeof taRunning!=='undefined'&&taRunning){if(taNightActive())taSilverMusic.start();else if(taStoryLevel()>=100||taMusicFromStart(taNightNumber))taCenturyMusic.start();}}catch(_){}
