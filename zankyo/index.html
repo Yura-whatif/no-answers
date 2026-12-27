@@ -3055,7 +3055,8 @@ html.glow-sun #taHud #taTimeBox::before {
  background:radial-gradient(ellipse at 50% 55%,rgba(170,110,255,.55),rgba(110,50,220,.38) 32%,rgba(60,15,140,.18) 55%,transparent 72%);transition:opacity .6s}
 #viewMain .drift .word.ta-boss::after{display:none}
 #viewMain .drift .word.ta-boss.ta-boss-aura::before{opacity:1;animation:taBossAura 1.6s ease-in-out infinite}
-html.ta-lowfx #viewMain .drift .word.ta-boss.ta-boss-aura::before{animation:none;opacity:.9}   /* 処理落ちを見張りが見つけたら、オーラの脈打ちを止める */
+html.ta-lowfx #viewMain .drift .word.ta-boss.ta-boss-aura::before{animation:none;opacity:.9}
+@media (pointer:coarse){#viewMain .drift .word.ta-boss.ta-boss-aura::before{animation:none;opacity:.9}}   /* スマホは最初からオーラの脈打ちを止める（ボス戦を軽く） */   /* 処理落ちを見張りが見つけたら、オーラの脈打ちを止める */
 #viewMain .drift .word.ta-metal.ta-boss.ta-boss-aura:not(.got){box-shadow:0 0 10px -2px rgba(170,110,255,.95),0 0 22px -2px rgba(120,50,230,.8),0 0 34px -2px rgba(70,20,160,.6)!important}   /* にじみは控えめに（板を小さく） */
 #viewMain .drift .word.ta-boss.ta-boss-hit{animation:taBossDrift 12s ease-in-out infinite,taBossHit .42s ease-out!important}
 /* ボスの漂い（ほかの言霊とは違う動き）：ゆっくり楕円を描きながら、わずかに傾いて揺れる。動かすのは transform だけ（重ね合わせの段で動かすので軽い） */
@@ -8440,8 +8441,18 @@ const TA_YURA_LINES={
   // 2つ以上の玉で描く技のヒント
   comboCross:['紅と蒼を、十字に重ねて'],
   comboClock:['円をひとつ、針を一筆で','円と針で、時が止まる'],
-  comboEclipse:['紅と蒼の円を、重ねてみて','氷を上なら時、炎を上なら得点']
+  comboEclipse:['紅と蒼の円を、重ねてみて','氷を上なら時、炎を上なら得点'],
+  // 最後の夜（ボス戦）だけの言葉。最後の夜は、ふだんの夜の言葉は話さない
+  bossAppear:['来るよ'],
+  bossCross:['紅と蒼の|交わる点が、効く','十字の真ん中を、狙って','交わる点を、重ねて'],
+  bossCore:['届いた！','今の、効いてる','核心、突いたね'],
+  bossDodge:['逃げた…','読まれてる？','次は、逃がさない'],
+  bossWarp:['消えた？','どこへ…'],
+  bossHalf:['半分、削れた','揺らいでる'],
+  bossLow:['もうすぐ、終わる','あと少し！'],
+  bossIdle:['答えは、ないのに','焦らなくていい','見失わないで']
 };
+const TA_YURA_BOSS_KEYS=new Set(['bossAppear','bossCross','bossCore','bossDodge','bossWarp','bossHalf','bossLow','bossIdle','lowTime']);
 // DEMO PLAY 中だけの雑談（癒し・ちょっとした肩すかし・ゆるい言葉も）。いつでも話す言葉＋時間帯（端末の時計）ごとの言葉
 const TA_YURA_CHAT=['この言葉、どこかで','答えは、まだ遠い','誰かの、独り言みたい','本は、まだ途中',
   'お茶、冷めちゃった','猫が、こっちを見てる','今日も、えらいね','たまには、休んでね','靴下、片方ない',
@@ -8475,7 +8486,7 @@ function taYuraHintKeys(){
   return keys;
 }
 // 優先度：節目 3 ＞ 困っているとき 2 ＞ 上手にできたとき 1 ＞ 独り言 0
-const TA_YURA_PRIO={skillCross:3,skillEclipse:3,glowFeeling:3,glowMemory:3,skillStop:3,moonNear:3,chapter:3,finalChapter:3,nightBonus:3,nightAgain:3,lowTime:2,chainBreak:2,stockFull:2,fireBig:2,silver:2,thunderReady:2,thunderBet:2,chain100:1,issen:1,gessen:1,shingan:1,thunderLong:1,idle:0,hintFire:0,hintIce:0,hintGreen:0,hintThunder:0,hintThunderLocked:0,hintSilver:0,hintTap:0,hintShingan:0,comboCross:0,comboClock:0,comboEclipse:0};
+const TA_YURA_PRIO={bossAppear:3,bossCore:3,bossDodge:3,bossHalf:3,bossLow:3,bossWarp:1,bossCross:0,bossIdle:0,skillCross:3,skillEclipse:3,glowFeeling:3,glowMemory:3,skillStop:3,moonNear:3,chapter:3,finalChapter:3,nightBonus:3,nightAgain:3,lowTime:2,chainBreak:2,stockFull:2,fireBig:2,silver:2,thunderReady:2,thunderBet:2,chain100:1,issen:1,gessen:1,shingan:1,thunderLong:1,idle:0,hintFire:0,hintIce:0,hintGreen:0,hintThunder:0,hintThunderLocked:0,hintSilver:0,hintTap:0,hintShingan:0,comboCross:0,comboClock:0,comboEclipse:0};
 const taYura={used:new Set(),lastAt:-1e9,lastFireAt:0,startAt:0,el:null,timer:0};
 function taYuraReset(){taYura.used.clear();taYura.lastAt=-1e9;taYura.startAt=taYura.lastFireAt=performance.now();taYura.el?.remove();taYura.el=null;}
 // ひとことを表示する（判定なしで、渡された言葉をそのまま出す）
@@ -8504,6 +8515,7 @@ function taYuraSay(key){
     if(typeof taRunning==='undefined'||!taRunning)return false;
     if(taTutOn())return false;   // 練習中はチュートリアルの言葉だけ
     const lines=TA_YURA_LINES[key];if(!lines)return false;
+    if(typeof taFinalNight==='function'&&taFinalNight()&&!TA_YURA_BOSS_KEYS.has(key))return false;   // 最後の夜は、ボス戦の言葉だけ
     const prio=TA_YURA_PRIO[key]??0,now=performance.now(),since=now-taYura.lastAt;
     if(since<(prio>=3?6000:prio===2?15000:25000))return false;                  // 一度話したら、しばらく黙る
     if(document.querySelector('#viewMain>.hero>.ta-story-cine.on'))return false;     // 黒帯の間は話さない（帯が引き始めたら話してよい）
@@ -8562,6 +8574,9 @@ setInterval(()=>{
   if(typeof taRunning==='undefined'||!taRunning||taNightActive())return;
   const now=performance.now();
   if(taSeconds<10&&taSeconds>0){taYuraSay('lowTime');return;}
+  if(typeof taFinalNight==='function'&&taFinalNight()){   // 最後の夜：ふだんの言葉の代わりに、ボス戦のヒントやつぶやき
+   if(typeof taBoss!=='undefined'&&taBoss&&now-taYura.lastAt>18000&&Math.random()<.15)taYuraSay(Math.random()<.6?'bossCross':'bossIdle');
+   return;}
   const stock=typeof window.taItemStock==='function'?window.taItemStock():0;
   if(stock>=5&&now-taYura.startAt>15000&&Math.random()<.25){taYuraSay('stockFull');return;}
   if(stock>=1&&combo>=300&&Math.random()<.15){taYuraSay('fireBig');return;}
@@ -9271,7 +9286,8 @@ function taMetalGoldShare(){
 function taMetalRate(){if(taMetalTestRate!=null)return taMetalTestRate;const c=taStory&&typeof taStory.chapter==='number'?taStoryChapterEq():0;const n=typeof taNightNumber==='number'?taNightNumber:1;
 
  // 上限：第四夜までは40%、第五夜からは一夜ごとに +2%（第十夜で52%）
- return Math.min(n>=5?.4+.02*(Math.min(n,10)-4):.4,TA_METAL_RATE[Math.max(0,Math.min(TA_METAL_RATE.length-1,c))]+TA_METAL_NIGHT_ADD[Math.max(0,Math.min(TA_METAL_NIGHT_ADD.length-1,n))]);}
+ const r=Math.min(n>=5?.4+.02*(Math.min(n,10)-4):.4,TA_METAL_RATE[Math.max(0,Math.min(TA_METAL_RATE.length-1,c))]+TA_METAL_NIGHT_ADD[Math.max(0,Math.min(TA_METAL_NIGHT_ADD.length-1,n))]);
+ return typeof taBoss!=='undefined'&&taBoss?r*.75:r;}   // ボス戦中は金属の言霊を少なめ（4分の3）に
 // ───────── ボス「答えはない」（試作）─────────
 // 中央に漂い、一定間隔でまわりに言霊を生み出す。HP100。叩く・玉・奥義で削る（金属の言霊と同じ仕組みで当たる）。
 // HPの表示は採集エリアの上部。倒すと大きな光と輪で砕ける。
@@ -9295,7 +9311,7 @@ const taBossBolts=(()=>{
   return {main:pts,branches};};
  const ensure=()=>{const hero=document.querySelector('#viewMain>.hero');if(!hero)return false;
   if(!cv||!cv.isConnected){cv=document.createElement('canvas');cv.className='ta-boss-bolts';hero.append(cv);cx=cv.getContext('2d');}
-  if(cv.style.display)cv.style.display='';dpr=taTouchDevice?1:Math.min(2,devicePixelRatio||1);const w=hero.clientWidth,h=hero.clientHeight;if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}return true;};
+  if(cv.style.display)cv.style.display='';dpr=taTouchDevice?.75:Math.min(2,devicePixelRatio||1);const w=hero.clientWidth,h=hero.clientHeight;if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}return true;};
  const draw=()=>{raf=0;if(!cv||!cx)return;cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);cx.setTransform(dpr,0,0,dpr,0,0);const t=performance.now();
   for(let k=bolts.length-1;k>=0;k--){const b=bolts[k],a=(t-b.born)/b.life;if(a>=1){bolts.splice(k,1);continue;}
    if(b.regen>0&&a>(b.next+1)/(b.regen+1)){b.next++;b.shape=gen(b.ax,b.ay,b.bx,b.by,b.rough,b.branchy);}
@@ -9339,6 +9355,7 @@ function taBossSpawnNow(hp=800){
   const ui=document.createElement('div');ui.className='ta-boss-hp';ui.innerHTML='<span class="ta-boss-name">答えはない</span><span class="ta-boss-bar"><i></i></span>';   // 体力はゲージだけで見せる（数字は出さない）hero.append(ui);
   hero.append(ui);
   taBoss={w,ui,fill:ui.querySelector('i'),last:hp,max:hp,aura:true,bx:50,by:44};
+  try{taYura.lastAt=0;taYuraSayLater('bossAppear',2600);}catch(_){}   // ユラ：ボスが現れた
   w.classList.add('ta-boss-aura');
   // 現れる：周囲から伸びてきた稲妻が集まって、その場で板が生まれる（大きさは変えない）。
   // 稲妻が板の形の縁に届くたびに中心の光がふくらみ、最後の3本が突き刺さった瞬間（0.6秒）に、白く光って板が現れる。生まれるまでは触れない
@@ -9423,6 +9440,7 @@ function taBossRender(){
    if(!w.isConnected)$("drift").append(w);
   }
   const hp=w.isConnected&&!w.classList.contains('got')?Math.max(0,+w.dataset.metalHp||0):0;
+  try{if(hp>0){const k=hp/taBoss.max;if(k<=.25&&!taBoss.saidLow){if(taYuraSay('bossLow'))taBoss.saidLow=taBoss.saidHalf=true;}else if(k<=.5&&!taBoss.saidHalf){if(taYuraSay('bossHalf'))taBoss.saidHalf=true;}}}catch(_){}   // ユラ：半分・残り4分の1（話せるまで待つ）
   taBoss.fill.style.transform=`scaleX(${(hp/taBoss.max).toFixed(3)})`;
   if(hp<taBoss.last){
    const dmg=taBoss.last-hp;const ph0=taBoss.last>taBoss.max*.5?0:taBoss.last>taBoss.max*.25?1:2;taBoss.last=hp;
@@ -9519,6 +9537,7 @@ function taBossScheduleWarp(){if(!taBoss)return;clearTimeout(taBoss.warpTimer);c
 function taBossWarp(avoid){   // avoid：{x,y,r}（画面座標）。クロス爆発から逃げるときは、板がその点から r より離れた場所へ
  const b=taBoss;if(!b||!taRunning)return;
  if(flood||taNightActive()||document.hidden||taPaused||b.w.classList.contains('got')){taBossScheduleWarp();return;}
+ if(!avoid&&Math.random()<.35)try{taYuraSayLater('bossWarp',900);}catch(_){}   // ユラ：ときどき「消えた？」
  const w=b.w,hero=document.querySelector('#viewMain>.hero');const hr=hero.getBoundingClientRect();
  const [ox,oy]=taBossCenter();
  // 行き先：板が枠からはみ出さない範囲で、今の場所から十分離れたところ
@@ -9659,7 +9678,7 @@ const __ta100Start=window.__ta100Profile.start();try {
   if(taNightActive()&&!opt.nightBonus)return;
   if(!taRunning && !taStarting) opt = {...opt, plain:true}; // DEMO: ordinary / time-extension words only
   const field = $("drift");
-  const max = flood ? 14 : (taRunning ? Math.min(10, 7 + Math.ceil(booksNow() * .6)) : Math.min(7, 4 + booksNow()));
+  const max = flood ? 14 : (taRunning ? Math.min(taBombBoss() ? 8 : 10, 7 + Math.ceil(booksNow() * .6)) : Math.min(7, 4 + booksNow()));   // ボス戦中は漂う言霊を最大8つ（ボスを含む）に
   if(shattering || (!opt.force && field.querySelectorAll(".word:not(.got)").length >= max) || document.hidden || libOpen) return;
   const w = document.createElement("button");
   w.type = "button"; w.className = "word" + (flood ? " fast" : ""); w.textContent = taMixedWord();
@@ -9674,12 +9693,12 @@ w.dataset.taTime="1";w.classList.add("ta-blue");}
   const multi = !opt.plain && !special && !odd && !flood && (forceMulti || (Date.now() > nextMultiAt && Math.random() < .07));
   if(multi){ w.textContent = "芽生え"; w.dataset.word = "芽生え"; w.classList.add("multi"); forceMulti = false; nextMultiAt = Date.now() + 35000; w.setAttribute("aria-label", "芽生え（触れると言葉が芽吹く）"); }
   // 引き寄せ：触れると、画面の言葉をすべて吸い寄せる
-  const pull = !opt.plain && !special && !odd && !multi && !flood && (forcePull || (Date.now() > nextPullAt && Math.random() < .05));
+  const pull = !opt.plain && !special && !odd && !multi && !flood && (forcePull || (Date.now() > nextPullAt && Math.random() < .05 && !taBombBoss()));   // ボス戦中は引き寄せを出さない
   if(pull){ w.textContent = "引き寄せ"; w.dataset.word = "引き寄せ"; w.classList.add("pull"); forcePull = false; nextPullAt = Date.now() + 55000; w.setAttribute("aria-label", "引き寄せ（触れると言葉を吸い寄せる）");
     for(let i=0;i<3;i++) setTimeout(()=>{ if(!flood && !shattering && !libOpen) spawnWord({force:true, plain:true}); }, 120 + i*160 + Math.random()*150); }   // 引き寄せと一緒に、吸い寄せる言葉を数個まいておく
   // 爆弾発言：金属文字が出る章から、まれに現れる（テストモードでは「爆弾発言出現」でいつでも出せる）
   const bomb = !opt.plain && !special && !odd && !multi && !pull && !flood && !sakuraOn && taRunning
-    && (forceBomb || (Date.now() > nextBombAt && taMetalRate() > 0 && Math.random() < taBombChance()));   // 第五夜からは最初から出やすく、夜が進むほど増える
+    && (forceBomb || (Date.now() > nextBombAt && taMetalRate() > 0 && !taBombBoss() && Math.random() < taBombChance()));   // ボス戦中は爆弾発言を出さない   // 第五夜からは最初から出やすく、夜が進むほど増える
   if(bomb){ w.textContent = "爆弾発言"; w.dataset.word = "爆弾発言"; w.classList.add("bomb","ta-metal"); w.dataset.metalHp = "2"; w.style.setProperty("--ta-metal-delay", (-Math.random()*3.4).toFixed(2)+"s"); try{ sfx._bombLoad(); }catch(_){} forceBomb = false; nextBombAt = Date.now() + taBombGap(); w.setAttribute("aria-label", "爆弾発言（黒鉄の金属：2回当てると、まわりの言霊ごと爆発する）"); }
   // 陽だまり（白）・月明かり（黒）：触れると、しばらく違和感が2倍
   // 懐中時計が近いとき（現れる20秒前から、漂っているあいだ）は、降る記憶・昇る想いが来やすい（待ち時間も短く）
@@ -9697,7 +9716,7 @@ w.dataset.taTime="1";w.classList.add("ta-blue");}
     w.setAttribute("aria-label",nm+(kind==="memory"?"（10秒間、得点2倍）":"（10秒間、時間回復2倍・青い言葉が増加）"));
   }
   // ひとひらの花びら：触れると桜吹雪（白）／夜桜（黒）。降る記憶・昇る想いとは同時に出さない
-  const petalW = !opt.plain && !special && !odd && !multi && !pull && !bomb && !glowW && !flood && !glowRemain && !sakuraOn && !field.querySelector(".word.glow:not(.got),.word.petal:not(.got)") && (forceSakura || (Date.now() > nextSakuraAt && Math.random() < SAKURA_P));
+  const petalW = !opt.plain && !special && !odd && !multi && !pull && !bomb && !glowW && !flood && !glowRemain && !sakuraOn && !field.querySelector(".word.glow:not(.got),.word.petal:not(.got)") && (forceSakura || !taBombBoss() && (Date.now() > nextSakuraAt && Math.random() < SAKURA_P));
   if(petalW){ w.textContent = ""; w.dataset.word = "花びら"; w.innerHTML = '<span class="pt"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="skpg" x1="32" y1="60" x2="32" y2="6" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color:var(--pb)"/><stop offset=".6" style="stop-color:var(--pt)"/></linearGradient></defs><path d="' + SK_PETAL_D + '" fill="url(#skpg)" stroke="rgba(255,255,255,.7)" stroke-width="1.2"/></svg></span>';
     w.classList.add("petal"); setTimeout(()=>sfx.prepSakura(), 300); forceSakura = false; nextSakuraAt = Date.now() + SAKURA_CD; w.setAttribute("aria-label", combo < 100 ? "花びら（触れると花の忘却）" : "花びら（触れると花の記憶）"); }
   // 共鳴：触れると、近くの言葉へ光が次々に伝わり、つながった言葉がまとめて違和感になる
@@ -16431,7 +16450,7 @@ const __ta100Start=window.__ta100Profile.start();try {
   const B=taBoss;if(!B||B.warping||!B.w.isConnected)return;const now=performance.now();if(B.dodgeAt&&now-B.dodgeAt<20000)return;
   if(!crossCoreOf(B.w.getBoundingClientRect(),hr,b))return;
   const k=Math.max(0,+B.w.dataset.metalHp||0)/B.max,p=k>.5?0:k>.25?.3:.5;if(Math.random()>=p)return;
-  B.dodgeAt=now;clearTimeout(B.warpTimer);
+  B.dodgeAt=now;clearTimeout(B.warpTimer);try{taYuraSayLater('bossDodge',700);}catch(_){}
   setTimeout(()=>{if(taBoss!==B||B.warping)return;B.w.animate([{filter:'none'},{filter:'blur(1.5px) brightness(1.6)'},{filter:'none'}],{duration:180,easing:'ease-in-out'});   // 予兆：ふっと揺らぐ
    setTimeout(()=>{if(taBoss===B&&!B.warping)taBossWarp({x:hr.left+b.x,y:hr.top+b.y,r:TA_CROSS_CORE_R+24});},170);},90);
  }
@@ -16455,7 +16474,7 @@ const __ta100Start=window.__ta100Profile.start();try {
      if(b.slash&&w.classList.contains('ta-metal')&&!w.classList.contains('ta-boss'))taCrossCut(w,hit.rect,b,hr,cutBeat==null?b.pulses:cutBeat);   // ボスは斬撃で割れた見た目にしない
      {const core=crossCoreOf(hit.rect,hr,b),third=core&&cutBeat==null&&b.pulses===3,isBoss=w.classList.contains('ta-boss'),hp0=isBoss?+w.dataset.metalHp||0:0;
       taMastery.add('ice',w);w.dataset.taCrossHit='1';collect(w,'fire',third?TA_CROSS_CORE_DMG3[(b.lvN||1)-1]:core?TA_CROSS_CORE_DMG:5);if(w.isConnected&&!w.classList.contains('got'))delete w.dataset.taCrossHit;   // 中心（半径60px以内）は15（3発目だけ30）、外側は5
-      if(third&&isBoss&&b.lv5&&(+w.dataset.metalHp||0)<hp0)crossCoreImpact(hp0);}   // 気弾の音・揺れ・ノイズはクロス爆発が最大（Lv5）のときだけ
+      if(third&&isBoss&&(+w.dataset.metalHp||0)<hp0){try{taYuraSayLater('bossCore',900);}catch(_){}if(b.lv5)crossCoreImpact(hp0);}}   // ユラは「全部なかったことに」の黒帯が引いてから   // 気弾の音・揺れ・ノイズはクロス爆発が最大（Lv5）のときだけ
      taCrossRectCache.delete(w);
      if(taPerfEnabled)taPerfCost('logic',performance.now()-phaseLogicStart);
      if(!w.classList.contains('ta-boss'))count++;   // ボスは消えないので、時間（+0.5秒）を数えない（クロスの脈ごとに当たり続けて時間が大きく貯まっていた）
@@ -17491,7 +17510,7 @@ const __ta100Start=window.__ta100Profile.start();try {
   if(now-lastFxPaint<targetMs){scheduleFxIdle(Math.max(8,Math.ceil(targetMs-(now-lastFxPaint))));return;}
   lastFxPaint=now;fxWasDrawing=true;if(canvas.style.display)canvas.style.display='';window.__taFxPaintAt=now;const taPaintStart=taPerfEnabled?performance.now():0;
   const dt=Math.min(.05,(now-last)/1000);last=now;
- const rect=hero.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,taMobileFx?(crossBursts.length?.75:1):(crossBursts.length?1.25:2)),vw=taVW(),vh=taVH(),cw=Math.max(1,Math.round(vw*dpr)),ch=Math.max(1,Math.round(vh*dpr));if(canvas.style.height!==vh+'px'){canvas.style.width=vw+'px';canvas.style.height=vh+'px';}if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}taFxSchedulerStats.canvasPixels=cw*ch;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,vw,vh);ctx.translate(rect.left,rect.top);drawCompletedClock(now);renderSummons(now);
+ const rect=hero.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,taMobileFx?((crossBursts.length||(typeof taBoss!=='undefined'&&taBoss))?.75:1):(crossBursts.length?1.25:2)),vw=taVW(),vh=taVH(),cw=Math.max(1,Math.round(vw*dpr)),ch=Math.max(1,Math.round(vh*dpr));if(canvas.style.height!==vh+'px'){canvas.style.width=vw+'px';canvas.style.height=vh+'px';}if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}taFxSchedulerStats.canvasPixels=cw*ch;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,vw,vh);ctx.translate(rect.left,rect.top);drawCompletedClock(now);renderSummons(now);
  if(gesture&&performance.now()-gesture.started>=GESTURE_MAX_MS){const g=gesture;gesture=null;makeTrace(g)}
  const paused=false; // Elemental traces remain active during time-stop.
 
@@ -18852,7 +18871,7 @@ const taEndRoll=(()=>{
    if(musicWait&&now<musicWait&&t>=0){}else{if(musicWait){musicWait=0;darken();}t+=dt*rate;}   // 曲が鳴り始めるまで待つ
    // 景色は出さない（エンドロールの間はずっと黒のまま）
    // 曲の終わり：タップで閉じなければ、曲の残り5秒で採集の記録が出る。閉じる0.95秒＋「Fin」の文字2.45秒のぶん前（残り8.4秒）から閉じ始める。曲はそのまま最後まで鳴る
-   if(!closing&&musicOn&&!musicWait&&(music?(music.ended||(music.duration>0&&music.duration-music.currentTime<=8.4)):t>=SONG_LEN-8.4))close(true);
+   if(!closing&&musicOn&&!musicWait&&(music?(music.ended||(music.duration>0&&music.duration-music.currentTime<=(final?7.45:8.4))):t>=SONG_LEN-(final?7.45:8.4)))close(true);
    const mt=music&&!musicFail?music.currentTime:t;   // ロゴは曲の再生位置で（曲がないときだけ時計で）
    if(mt>=LOGO_IN&&!logo.dataset.on){logo.dataset.on='1';try{logo.animate([{filter:'drop-shadow(0 0 14px rgba(160,105,230,.28)) brightness(1.9)'},{filter:'drop-shadow(0 0 14px rgba(160,105,230,.28)) brightness(1)'}],{duration:420,easing:'ease-out'});}catch(_){}}   // バンっと出た瞬間だけ明るく光る
    {const k=mt<LOGO_IN?0:t<LOGO_HOLD?1:t<LOGO_OUT?1-(t-LOGO_HOLD)/(LOGO_OUT-LOGO_HOLD):0;   // ロゴ：ゆっくり浮かんで、少し大きくなりながら消える
@@ -18873,10 +18892,18 @@ const taEndRoll=(()=>{
   function fadeMusic(ms){const m=music;if(!m)return;const v0=m.volume,t0=performance.now();const st=()=>{const k=Math.min(1,(performance.now()-t0)/ms);m.volume=v0*(1-k);if(k<1)requestAnimationFrame(st);else{m.pause();m.removeAttribute('src');m.load();}};requestAnimationFrame(st);music=null;}
   function setFast(on){rate=on?4:1;root.classList.toggle('fast',on);}
   function close(auto=false){
-   if(closing)return;closing=true;if(!auto)fadeMusic(900);root.style.transitionDuration='.9s';root.classList.remove('on');   // auto：曲は最後まで鳴らしきる
+   if(closing)return;closing=true;if(!auto)fadeMusic(900);
+   if(final){
+    // ボスのあと：黒い画面のまま先に記録画面への処理（ボスや夜の景色を片づけて初期画面へ）を済ませ、それから黒をほどく（別の夜の景色を一瞬も見せない）
+    if(!opt.test){try{window.taSongUnlock&&taSongUnlock(99);}catch(_){}}   // エンディングを見た：楽曲タブに No Answers を加える
+    try{if(typeof taRunning!=='undefined'&&taRunning){if(opt.test)window.taEndRollTest=true;else taClearFin=true;taFinish();}}catch(e){console.warn('ending finish',e);}   // test：テストモードのボタン。記録画面までの流れは本番と同じだが、クリアとしては記録しない
+    taEnding=false;
+    setTimeout(()=>{if(!root)return;root.style.transitionDuration='.9s';root.classList.remove('on');},420);
+    setTimeout(()=>{running=false;if(root){root.remove();root=null;}clearInterval(freeze);},420+950);
+    return;
+   }
+   root.style.transitionDuration='.9s';root.classList.remove('on');   // auto：曲は最後まで鳴らしきる
    setTimeout(()=>{running=false;root.remove();root=null;clearInterval(freeze);
-    if(final&&!opt.test){try{window.taSongUnlock&&taSongUnlock(99);}catch(_){}}   // エンディングを見た：楽曲タブに No Answers を加える
-    if(final){try{if(typeof taRunning!=='undefined'&&taRunning){if(opt.test)window.taEndRollTest=true;else taClearFin=true;taFinish();}}catch(e){console.warn('ending finish',e);}taEnding=false;return;}   // test：テストモードのボタン。記録画面までの流れは本番と同じだが、クリアとしては記録しない   // ボスを倒したあとのエンドロール：閉じたらプレイを終えて記録へ
     // 試作：ゲーム中に流したときは、その夜の曲を戻す
     try{if(typeof taRunning!=='undefined'&&taRunning){if(taNightActive())taSilverMusic.start();else if(taStoryLevel()>=100||taMusicFromStart(taNightNumber))taCenturyMusic.start();}}catch(_){}
    },950);
@@ -19655,7 +19682,7 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
  const baseSrc=(hero.querySelector(':scope>picture.ta-bg-picture.ta-dark-start img')||{}).getAttribute?.('src')||null;
  if(srcs.length<2)return;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
- const N=9;let box=null,cur=null,strips=[],imgs=[],timers=[],curSrc=null,nextSrc=null,nextReady=null;
+ const N=(typeof taTouchDevice!=='undefined'&&taTouchDevice)?5:9;let box=null,cur=null,strips=[],imgs=[],timers=[],curSrc=null,nextSrc=null,nextReady=null;
  const inBoss=()=>typeof taBoss!=='undefined'&&!!taBoss&&root.dataset.yura==='black';
  function build(){if(box&&box.isConnected)return;box=document.createElement('div');box.className='ta-bg-glitch';box.setAttribute('aria-hidden','true');
   cur=document.createElement('img');cur.className='ta-bg-glitch-cur';cur.alt='';box.appendChild(cur);
