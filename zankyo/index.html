@@ -9672,6 +9672,7 @@ let taSwipeBurstWindow=0,taSwipeBurstCount=0,taSwipeLastTouch=0,taSwipeLastArriv
 // Mobile: a dense sweep needs fewer overlapping visual/audio voices. Gameplay stays synchronous.
 let taMobileSwipeSoundWindow=0;
 function spawnWord(opt = {}){
+  if(window.taBossVoid)return;   // ボスが真っ黒の中にいる間（体力5%以下）は言霊を出さない（最後の撃破をきれいに・軽く見せる）
   if(!taRunning||taTutOn())opt={...opt,plain:true};   // DEMO PLAY・練習中は特殊な言霊を出さない
 const __ta100Start=window.__ta100Profile.start();try {
 
@@ -19678,6 +19679,10 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
 #viewMain>.hero>.ta-bg-glitch.held>img.ta-bg-glitch-cur{opacity:1!important;will-change:transform}
 #viewMain>.hero>.ta-bg-glitch.held:not(.scan)>i{display:none}   /* 切り替わったあとは帯を外す（透明のまま重ね合わせに残ると重い） */
 :root.ta-boss-bg.ta-boss-bg-alt #viewMain#viewMain>.hero>picture.ta-bg-picture.ta-dark-start{visibility:hidden!important}
+/* ボスの体力があとわずか：テレポートすると、景色ではなく真っ黒の中へ（倒すまで戻らない） */
+#viewMain>.hero>.ta-bg-glitch>.ta-bg-void{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+#viewMain>.hero>.ta-bg-glitch.void>.ta-bg-void{opacity:1}
+#viewMain>.hero>.ta-bg-glitch.void>img.ta-bg-glitch-cur{visibility:hidden}
 </style>
 <script id="ta-boss-bg">
 // ボス戦の背景：最初は最初の夜（夜の書斎）。ボスがテレポートするたびに、ホログラムの混線とともに別の景色へ切り替わり、そのまま残る（戻らない）。
@@ -19710,9 +19715,32 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
  const clearT=()=>{timers.forEach(clearTimeout);timers=[];};
  function settle(src){   // 新しい景色を、そのまま残る背景にする
   build();cur.src=src;curSrc=src;box.classList.add('on','held');box.classList.remove('scan');root.classList.add('ta-boss-bg-alt');show(()=>false,0);}
- function reset(){clearT();curSrc=null;root.classList.remove('ta-boss-bg-alt');if(box){box.classList.remove('on','held','scan');show(()=>false,0);cur.removeAttribute('src');}}
+ let voidEl=null;const VOID_K=.05;   // 体力が5%以下でテレポートしたら真っ黒へ
+ const bossLow=()=>{try{return taBoss&&(+taBoss.w.dataset.metalHp||0)/taBoss.max<=VOID_K;}catch(_){return false;}};
+ function voidLayer(){build();if(!voidEl||!voidEl.isConnected){voidEl=document.createElement('div');voidEl.className='ta-bg-void';box.insertBefore(voidEl,cur.nextSibling);}return voidEl;}
+ function warpVoid(){   // 消えていく間に闇が濃くなり、現れる瞬間に真っ黒になって、そのまま残る。黒の上でもノイズが見えるよう、景色の切れ端が帯でちらつき、色の帯と走査線が走る
+  const v=voidLayer();const first=!box.classList.contains('void');box.classList.add('on','scan');
+  if(!layout()){box.classList.remove('scan');}
+  // 景色の切れ端：1〜2本の帯が、ずれながら明滅して消えていく（すでに黒のときは別の景色の切れ端が一瞬のぞく）
+  const flick=k=>{const n=1+(Math.random()<.5?1:0),on=new Set();while(on.size<n)on.add(Math.floor(Math.random()*N));
+   strips.forEach((st,i)=>{if(on.has(i)){st.style.opacity=(.35+.55*Math.random()*(1-k*.6)).toFixed(2);st.style.transform=`translate3d(${((Math.random()-.5)*22).toFixed(0)}px,0,0)`;}else{st.style.opacity='0';st.style.transform='';}});};
+  for(let i=0;i<8;i++)timers.push(setTimeout(()=>{if(inBoss())flick(i/8);},i*62));
+  timers.push(setTimeout(()=>{strips.forEach(st=>{st.style.opacity='0';st.style.transform='';});box.classList.remove('scan');},540));
+  // 色の帯（採集エリアの上を横に走る）
+  try{const r=hero.getBoundingClientRect(),bx=document.createElement('div');bx.className='ta-boss-noisebars';bx.setAttribute('aria-hidden','true');
+   Object.assign(bx.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+   for(let i=0;i<5;i++){const b=document.createElement('i');b.style.top=(Math.random()*92).toFixed(1)+'%';b.style.height=(2+Math.random()*8).toFixed(0)+'px';b.style.animationDelay=(Math.random()*.3).toFixed(2)+'s';bx.append(b);}
+   document.body.append(bx);timers.push(setTimeout(()=>bx.remove(),800));}catch(_){}
+  if(!first){prepare();return;}
+  window.taBossVoid=true;
+  // 漂っている言霊は、闇に溶けるように消える（得点にはしない）
+  try{for(const w of hero.querySelectorAll('#drift .word:not(.got):not(.ta-boss)')){w.classList.add('got');w.style.pointerEvents='none';w.animate([{opacity:getComputedStyle(w).opacity},{opacity:0,filter:'blur(3px)'}],{duration:520,easing:'ease-in',fill:'forwards'}).onfinish=()=>w.remove();}}catch(_){}
+  v.style.transition='none';v.style.opacity='0';void v.offsetWidth;v.style.transition='opacity .54s ease-in';v.style.opacity='1';
+  timers.push(setTimeout(()=>{if(!inBoss()){reset();return;}box.classList.add('void','held');root.classList.add('ta-boss-bg-alt');v.style.transition='';v.style.opacity='';prepare();},560));}
+ function reset(){clearT();curSrc=null;window.taBossVoid=false;root.classList.remove('ta-boss-bg-alt');if(box){box.classList.remove('on','held','scan','void');if(voidEl){voidEl.style.transition='';voidEl.style.opacity='';}show(()=>false,0);cur.removeAttribute('src');}}
  // テレポートの始まりに呼ばれる（ボスが消える約0.52秒 → 0.54秒後に別の場所へ現れる）
  function warp(){if(!inBoss())return;build();clearT();
+  if(bossLow()||box.classList.contains('void')){warpVoid();return;}
   const src=nextSrc||srcs[0];
   if(reduce.matches||!layout()){timers.push(setTimeout(()=>{if(inBoss()){settle(src);prepare();}},540));return;}   // 動きを減らす設定では、現れる瞬間にそのまま切り替えるだけ
   const pick=n=>{const set=new Set();while(set.size<n)set.add(Math.floor(Math.random()*N));return i=>set.has(i);};
@@ -19729,7 +19757,13 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
  }
  window.taBossBgWarp=()=>{try{warp();}catch(_){}};
  // ボスの登場・退場を見張る（0.4秒ごと。重い処理はしない）
- let was=false;setInterval(()=>{const now=inBoss();if(now===was)return;was=now;root.classList.toggle('ta-boss-bg',now);if(now){reset();prepare();}else reset();},400);
+ // 真っ黒（体力あとわずか）のまま倒したときは、エンドロールが終わるまで黒のまま（倒した瞬間に明るい景色へ戻さない）
+ const keepVoid=()=>box&&box.classList.contains('void')&&typeof taEnding!=='undefined'&&taEnding;
+ let was=false,held=false;setInterval(()=>{const now=inBoss();
+  if(held&&!keepVoid()){held=false;root.classList.remove('ta-boss-bg');reset();}
+  if(now===was)return;was=now;
+  if(!now&&keepVoid()){held=true;return;}
+  root.classList.toggle('ta-boss-bg',now);if(now){reset();prepare();}else reset();},400);
 })();
 </script>
 <script id="ta-lowfx-js">
