@@ -8092,29 +8092,29 @@ const taStory={pages:0,chapter:0,inChapter:0,pendingAnnounce:false,theme:null,ti
 //  carrySong：夜のボーナスの曲をフェードアウトせず、次の夜の曲としてそのまま流し続ける（第七夜。次の夜の曲と同じ曲であること）
 //  bonusSong：夜のボーナスの曲（file）と、その盛り上がりの秒（hit）。助走でこの曲を頭から流し、hit で「この夜の物語」
 const TA_NIGHTS={
-  1:{steps:[90,100,110,120],level:[0,100,200,200],eq:[0,3,5,7],scenes:['night_study','lantern_study','meteor_night','festival_night'],
+  1:{steps:[80,90,100,110],level:[0,100,200,200],eq:[0,3,5,7],scenes:['night_study','lantern_study','meteor_night','festival_night'],
      song:{file:'The_Last_March_of_the_Masquerade.mp3',title:'The Last March of the Masquerade'},musicFromOpen:false,kick:false,fireScene:null,blackChapter:null,bombEarly:false,
      bonusSong:{file:'Waltz_for_the_Midnight_Throne.mp3',hit:16.07},
      easy:{blue:1.3,silver:.8,feelingChapter:2}},   // 初めての人への配慮：青い言霊は1.3倍出やすく、白銀玉は0.8倍の間隔で、第二章で昇る想いが必ず出る
-  2:{steps:[175,210,225,300],level:[0,100,200,300],eq:[1,3,5,7],scenes:['festival_night','dawn_castle','sunset_castle','red_sky_castle'],
+  2:{steps:[160,190,200,270],level:[0,100,200,300],eq:[1,3,5,7],scenes:['festival_night','dawn_castle','sunset_castle','red_sky_castle'],
      song:{file:'Beneath_the_Granite_Sky.mp3',v:'20261121',title:'Beneath the Granite Sky'},musicFromOpen:false,kick:false,fireScene:'red_sky_castle',blackChapter:null,bombEarly:false,
      bonusSong:{file:'Waltz_for_the_Midnight_Throne.mp3',hit:16.07}},
-  3:{steps:[210,280,295,310],level:[0,100,300,400],eq:[1,3,6,8],scenes:['red_sky_castle','wasteland_moon','wasteland_moon','dawn_wasteland_study'],
+  3:{steps:[190,250,265,280],level:[0,100,300,400],eq:[1,3,6,8],scenes:['red_sky_castle','wasteland_moon','wasteland_moon','dawn_wasteland_study'],
      song:{file:'Upon_the_Silent_Threshold.mp3',v:'20261102',title:'Upon the Silent Threshold'},musicFromOpen:false,kick:false,fireScene:null,blackChapter:null,bombEarly:false,
      bonusSong:{file:'Waltz_for_the_Midnight_Throne.mp3',hit:16.07}},
-  4:{steps:[215,280,295,310],level:[0,100,500,600],eq:[1,4,7,9],scenes:['dawn_wasteland_study','green_meadow','green_meadow','day_city'],
+  4:{steps:[195,250,265,280],level:[0,100,500,600],eq:[1,4,7,9],scenes:['dawn_wasteland_study','green_meadow','green_meadow','day_city'],
      song:{file:'Requiem_for_the_Iron_Rose.mp3',title:'Requiem for the Iron Rose'},musicFromOpen:true,kick:false,fireScene:null,blackChapter:null,bombEarly:false,
      bonusSong:{file:'Waltz_for_the_Midnight_Throne.mp3',hit:16.07}},
-  5:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['day_city','night_city','burning_city','sepia_ruins'],
+  5:{steps:[215,270,290,305],level:[0,100,600,700],eq:[2,5,7,9],scenes:['day_city','night_city','burning_city','sepia_ruins'],
      song:{file:'Where_the_Pendulum_Rests.mp3',title:'Where the Pendulum Rests'},musicFromOpen:false,kick:false,fireScene:'burning_city',blackChapter:null,bombEarly:true,
      bonusSong:{file:'Waltz_for_the_Midnight_Throne.mp3',hit:16.07}},
-  6:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['sepia_ruins','neon_city','neon_storm','neon_storm'],
+  6:{steps:[215,270,290,305],level:[0,100,600,700],eq:[2,5,7,9],scenes:['sepia_ruins','neon_city','neon_storm','neon_storm'],
      song:{file:'Steel_Waltz_for_the_Lost.mp3',title:'Steel Waltz for the Lost'},musicFromOpen:false,kick:true,fireScene:null,blackChapter:null,bombEarly:true,
      bonusSong:{file:'Waltz_for_the_Midnight_Throne.mp3',hit:16.07}},
-  7:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['neon_storm','white_light_study','above_clouds','night_study'],
+  7:{steps:[215,270,290,305],level:[0,100,600,700],eq:[2,5,7,9],scenes:['neon_storm','white_light_study','above_clouds','night_study'],
      song:{file:'Lament_for_a_Forgotten_King.mp3',title:'Lament for a Forgotten King'},musicFromOpen:true,kick:true,fireScene:null,blackChapter:3,bombEarly:true,
      bonusSong:{file:'Waltz_for_the_Midnight_Throne.mp3',hit:16.07},carrySong:true},   // 夜のボーナスの曲を消さずに、そのまま第八夜へ流し続ける
-  8:{steps:[240,300,320,340],level:[0,100,600,700],eq:[2,5,7,9],scenes:['night_study','*','*','*'],
+  8:{steps:[215,270,290,305],level:[0,100,600,700],eq:[2,5,7,9],scenes:['night_study','*','*','*'],
      song:{file:'Waltz_for_the_Midnight_Throne.mp3',title:'Waltz for the Midnight Throne'},musicFromOpen:true,kick:false,fireScene:null,blackChapter:null,bombEarly:true,
      bossAtMusic:16.0,bossAtMusicCarry:64.0}   // ボス「答えはない」は、曲のこの秒（静かな前奏から一気に盛り上がる所）に姿を現す。
                                                // 第七夜のボーナスから曲を引き継いだときは、64秒（ほぼ無音の「ため」のあとの大きな盛り上がり）
@@ -9295,6 +9295,7 @@ function taMetalRate(){if(taMetalTestRate!=null)return taMetalTestRate;const c=t
 
  // 上限：第四夜までは40%、第五夜からは一夜ごとに +2%（第十夜で52%）
  const r=Math.min(n>=5?.4+.02*(Math.min(n,10)-4):.4,TA_METAL_RATE[Math.max(0,Math.min(TA_METAL_RATE.length-1,c))]+TA_METAL_NIGHT_ADD[Math.max(0,Math.min(TA_METAL_NIGHT_ADD.length-1,n))]);
+ if(window.taBossVoid)return 0;   // ボスの黒い画面（体力30%以下）に入ったら、金属の言霊は新しく出さない
  return typeof taBoss!=='undefined'&&taBoss?r*.75:r;}   // ボス戦中は金属の言霊を少なめ（4分の3）に
 // ───────── ボス「答えはない」（試作）─────────
 // 中央に漂い、一定間隔でまわりに言霊を生み出す。HP100。叩く・玉・奥義で削る（金属の言霊と同じ仕組みで当たる）。
@@ -19727,6 +19728,9 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
 #viewMain>.hero>.ta-bg-glitch>.ta-bg-void{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
 #viewMain>.hero>.ta-bg-glitch.void>.ta-bg-void{opacity:1}
 #viewMain>.hero>.ta-bg-glitch.void>img.ta-bg-glitch-cur{visibility:hidden}
+/* 真っ黒のとき、採集エリアの枠はふだんの状態（夜ごとの色で点灯しない）。技を使ったときの光（.ta-arena-edge-flash）はそのまま */
+:root.ta-boss-dark #viewMain#viewMain>.hero{--ta-stage-strength:0!important}
+:root.ta-boss-dark #viewMain#viewMain>.hero::before{transition:opacity .54s ease-in!important}
 </style>
 <script id="ta-boss-bg">
 // ボス戦の背景：最初は最初の夜（夜の書斎）。ボスがテレポートするたびに、ホログラムの混線とともに別の景色へ切り替わり、そのまま残る（戻らない）。
@@ -19776,7 +19780,7 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
    for(let i=0;i<5;i++){const b=document.createElement('i');b.style.top=(Math.random()*92).toFixed(1)+'%';b.style.height=(2+Math.random()*8).toFixed(0)+'px';b.style.animationDelay=(Math.random()*.3).toFixed(2)+'s';bx.append(b);}
    document.body.append(bx);timers.push(setTimeout(()=>bx.remove(),800));}catch(_){}
   if(!first){prepare();return;}
-  window.taBossVoid=true;
+  window.taBossVoid=true;root.classList.add('ta-boss-dark');   // 枠の点灯を消す
   try{if(taBoss&&(+taBoss.w.dataset.metalHp||0)/taBoss.max<=ZERO_K)window.taBossVoidClear();}catch(_){}
   v.style.transition='none';v.style.opacity='0';void v.offsetWidth;v.style.transition='opacity .54s ease-in';v.style.opacity='1';
   timers.push(setTimeout(()=>{if(!inBoss()){reset();return;}box.classList.add('void','held');root.classList.add('ta-boss-bg-alt');v.style.transition='';v.style.opacity='';prepare();},560));}
@@ -19784,7 +19788,7 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
  window.taBossVoidClear=()=>{window.taBossVoidZero=true;};
  window.taBossVoidZeroK=ZERO_K;window.taBossVoidK=VOID_K;
  // 真っ黒の中（体力30%〜5%）：いま漂っている言霊は消さず、新しく出す数だけを上限（taBossWordCap）で減らしていく
- function reset(){clearT();curSrc=null;window.taBossVoid=false;window.taBossVoidZero=false;root.classList.remove('ta-boss-bg-alt');if(box){box.classList.remove('on','held','scan','void');if(voidEl){voidEl.style.transition='';voidEl.style.opacity='';}show(()=>false,0);cur.removeAttribute('src');}}
+ function reset(){clearT();curSrc=null;window.taBossVoid=false;window.taBossVoidZero=false;root.classList.remove('ta-boss-bg-alt','ta-boss-dark');if(box){box.classList.remove('on','held','scan','void');if(voidEl){voidEl.style.transition='';voidEl.style.opacity='';}show(()=>false,0);cur.removeAttribute('src');}}
  // テレポートの始まりに呼ばれる（ボスが消える約0.52秒 → 0.54秒後に別の場所へ現れる）
  function warp(){if(!inBoss())return;build();clearT();
   if(bossLow()||box.classList.contains('void')){warpVoid();return;}
