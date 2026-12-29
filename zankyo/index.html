@@ -19780,16 +19780,10 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
   try{if(taBoss&&(+taBoss.w.dataset.metalHp||0)/taBoss.max<=ZERO_K)window.taBossVoidClear();}catch(_){}
   v.style.transition='none';v.style.opacity='0';void v.offsetWidth;v.style.transition='opacity .54s ease-in';v.style.opacity='1';
   timers.push(setTimeout(()=>{if(!inBoss()){reset();return;}box.classList.add('void','held');root.classList.add('ta-boss-bg-alt');v.style.transition='';v.style.opacity='';prepare();},560));}
- // 体力5%以下：言霊ゼロ。漂っている言霊は闇に溶けるように消え（得点にはしない）、新しい言霊も出さない
- window.taBossVoidClear=()=>{if(window.taBossVoidZero)return;window.taBossVoidZero=true;
-  try{for(const w of hero.querySelectorAll('#drift .word:not(.got):not(.ta-boss)')){w.classList.add('got');w.style.pointerEvents='none';w.animate([{opacity:getComputedStyle(w).opacity},{opacity:0,filter:'blur(3px)'}],{duration:520,easing:'ease-in',fill:'forwards'}).onfinish=()=>w.remove();}}catch(_){}};
+ // 体力5%以下：新しい言霊を出さない（いま漂っている言霊は消さない。拾うか、寿命で消えるまで残る）
+ window.taBossVoidClear=()=>{window.taBossVoidZero=true;};
  window.taBossVoidZeroK=ZERO_K;window.taBossVoidK=VOID_K;
- // 真っ黒の中（体力30%〜5%）：上限を超えている言霊を、1.2秒にひとつずつ闇に溶かして、少しずつ減らす
- const fadeOne=w=>{w.classList.add('got');w.style.pointerEvents='none';w.animate([{opacity:getComputedStyle(w).opacity},{opacity:0,filter:'blur(3px)'}],{duration:900,easing:'ease-in',fill:'forwards'}).onfinish=()=>w.remove();};
- let lastThin=0;setInterval(()=>{if(!window.taBossVoid||window.taBossVoidZero||typeof taBoss==='undefined'||!taBoss||(typeof taPaused!=='undefined'&&taPaused))return;
-  const now=performance.now();if(now-lastThin<1200)return;
-  const ws=[...hero.querySelectorAll('#drift .word:not(.got):not(.ta-boss)')],cap=typeof taBossWordCap==='function'?taBossWordCap()-1:7;   // 上限はボスを含むので、言霊は1つ少なく
-  if(ws.length>cap){lastThin=now;fadeOne(ws[Math.floor(Math.random()*ws.length)]);}},300);
+ // 真っ黒の中（体力30%〜5%）：いま漂っている言霊は消さず、新しく出す数だけを上限（taBossWordCap）で減らしていく
  function reset(){clearT();curSrc=null;window.taBossVoid=false;window.taBossVoidZero=false;root.classList.remove('ta-boss-bg-alt');if(box){box.classList.remove('on','held','scan','void');if(voidEl){voidEl.style.transition='';voidEl.style.opacity='';}show(()=>false,0);cur.removeAttribute('src');}}
  // テレポートの始まりに呼ばれる（ボスが消える約0.52秒 → 0.54秒後に別の場所へ現れる）
  function warp(){if(!inBoss())return;build();clearT();
