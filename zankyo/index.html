@@ -8409,7 +8409,8 @@ function taStoryAnnounce(){
   taStoryAnnounce.m=setTimeout(()=>{try{window.taMoon?.release();}catch(_){}},3600);   // 月は帯の下で新しい満ち欠けへ戻す
 }
 // 奥義名：章より少し短く表示する
-function taSkillAnnounce(name){if(typeof taRunning!=='undefined'&&!taRunning)return;if(name!=='あの日のままで')taCine.show('top',name,500,2600);   // 「あの日のままで」は上下の帯を出さない（名前は左上のゲージに出る）
+function taSkillAnnounce(name){if(typeof taRunning!=='undefined'&&!taRunning)return;if(document.documentElement.classList.contains('ta-boss-dark'))return;   // ボスの黒い画面では、奥義の上下の黒帯と技名を出さない
+if(name!=='あの日のままで')taCine.show('top',name,500,2600);   // 「あの日のままで」は上下の帯を出さない（名前は左上のゲージに出る）
 taYuraSayLater(name==='あの日のままで'?'skillStop':name==='全部なかったことに'?'skillCross':'skillEclipse',4400);}
 // ユラのひとこと：その場に合った短い言葉を、ヘッダーの顔の右にふわっと浮かべる。
 // 一度話したらしばらく黙る。同じ言葉は1プレイに一度まで。黒帯（章・奥義）が出ている間は話さない。
@@ -19746,6 +19747,7 @@ html,body{transition:background-color .9s ease-in}
 /* 黒い世界：連鎖100以降の枠の点灯（.hero.rush と内側の金の光）も消す。枠が光るのは技を出したとき（taFlashArenaEdge）だけ */
 :root.ta-boss-dark #viewMain#viewMain>figure.hero.hero .drift::after{opacity:0!important;transition:opacity .9s ease-in!important}
 /* 黒い世界：右上の第〇夜、言霊のゲージとレベル、加速Lv・得点Lv も消す */
+:root.ta-boss-dark #taUltimateLabels{opacity:0!important;transition:opacity .3s ease-in!important}   /* 奥義の技名（左上）も出さない */
 :root.ta-boss-dark #taNightStageLabel,:root.ta-boss-dark #taAccelerationLabel,:root.ta-boss-dark #taScoreLevelLabel,:root.ta-boss-dark #taWordMastery{opacity:0!important;transition:opacity .9s ease-in!important}
 /* 黒い世界：連鎖の枠（背景・線・光）を消して数字だけにする */
 :root.ta-boss-dark #viewMain#viewMain>figure.hero.hero #combo.combo{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:border-color .9s ease-in,box-shadow .9s ease-in,background-color .9s ease-in!important}
