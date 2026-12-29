@@ -3269,23 +3269,19 @@ header>.brand.ta-face-header::before{background-position:center,-118px center!im
 
     <div class="testbar" id="testbar" hidden>テスト用
       <button type="button" id="t-all">初期化</button>
-      <button type="button" id="t-thunder-unlock">黄玉解放</button>
-      <button type="button" id="t-c100">連鎖 +9</button>
+      <button type="button" id="t-thunder-unlock">全玉解放</button>
       <button type="button" id="t-c90">連鎖 +90</button>
       <button type="button" id="t-spawn100">言霊100個出現</button>
-      <button type="button" id="t-reward-orb">白銀玉出現</button>
-      <button type="button" id="t-fire-levelup">紅玉Lvアップ</button>
       <button type="button" id="t-word-levelup">言霊Lvアップ</button>
       <button type="button" id="t-pages">頁追加</button>
-      <button type="button" id="t-bomb">爆弾発言出現</button>
       <button type="button" id="t-boss">ボス出現</button>
       <button type="button" id="t-endroll">エンドロール</button>
       <button type="button" id="t-songs">楽曲を全部解放</button>
       <button type="button" id="t-night5">開始：第一夜</button>
-      <button type="button" id="t-density">言霊:章連動< / button>
-      <button type="button" id="t-metal">金属:章連動</button>
-      <button type="button" id="t-orblv">紅蒼の玉Lv +1</button>
-      <button type="button" id="t-fxlv">紅蒼の演出：Lvどおり</button>
+      <button type="button" id="t-orblv">紅蒼翠の玉Lv +1</button>
+      <button type="button" id="t-fxlv">紅蒼翠の演出：Lvどおり</button>
+      <button type="button" id="t-silver5">白銀玉 +5</button>
+      <button type="button" id="t-boss-low">ボス残り体力僅か</button>
     </div>
   </div>
 
@@ -13011,7 +13007,6 @@ window.addEventListener("resize", ()=>{ if(libOpen && !turning) renderShelf(); }
 
 // テスト用
 // 演出テスト用：今の章を「あと1頁」の状態にする（言霊を一つ消せば次の章へ。最後の章なら夜のボーナスへ）
-$("t-metal").onclick=()=>{taMetalTestRate=taMetalTestRate==null?.25:taMetalTestRate===.25?.6:taMetalTestRate===.6?0:null;const lab=taMetalTestRate==null?"章連動":taMetalTestRate===0?"なし":taMetalTestRate===.25?"少し":"多い";$("t-metal").textContent="金属:"+lab;toast(taMetalTestRate==null?"金属文字：章に合わせて出す（第三章から）":taMetalTestRate===0?"金属文字を出さない":"金属文字を出す（約"+Math.round(taMetalTestRate*100)+"%）");};
 // テスト：次のプレイを第五夜から始める（切り替えはこのブラウザに覚えておく）
 // 押すたびに 第一夜 → 第五夜 → 第六夜 … 第八夜（最後の夜） → 第一夜 と切り替わる
 const taTestKanji = n => ["","一","二","三","四","五","六","七","八","九","十"][n] || String(n);
@@ -13024,19 +13019,14 @@ $("t-night5").onclick=()=>{ const cur = window.taTestStartNight >= 2 ? window.ta
 $("t-boss").onclick=()=>{ if(typeof taBossSpawn==="function") taBossSpawn(800); };
 $("t-endroll").onclick=()=>{ if(!window.taEndRoll)return;   // プレイ中：ボスを倒したときと同じ流れ（終わると記録画面へ。クリアとしては記録しない）。タイトルでは見るだけ
   if(typeof taRunning!=="undefined"&&taRunning){ taEnding=true; taEndRoll.start({final:true,test:true}); } else taEndRoll.start(); };
-$("t-density").onclick=()=>{taDensityFlat=!taDensityFlat;$("t-density").textContent=taDensityFlat?"言霊:以前の量":"言霊:章連動";toast(taDensityFlat?"言霊の量を以前の量（スマホ5／PC6）に固定しました":"言霊の量を章に合わせて増やします");};
-$("t-bomb").onclick=()=>{ if(!taRunning){toast("ゲーム中に押すと、爆弾発言が現れます");return;} if(taNightActive()){toast("いまは夜のボーナス中です");return;} if(flood||sakuraOn){toast("時間停止・桜吹雪のあいだは出せません");return;} forceBomb=true; spawnWord({force:true}); if(forceBomb){forceBomb=false;toast("いまは出せませんでした");} };
 $("t-pages").onclick=()=>{ if(!taRunning){toast("ゲーム中に押すと、今の章があと1頁になります");return;} if(taNightActive()){toast("いまは夜のボーナス中です");return;}
   if(taStory.chapter>=taStoryChapters()){toast("この夜の章はすべて読み終えています");return;}
   const need=taStoryStep(taStory.chapter)-taStory.inChapter-1; if(need>0)taStoryAdd(need);
   toast((taStory.chapter?"第"+taNightKanji(taStory.chapter)+"章":"最初の章（序）")+"：あと1頁（言霊を一つ消すと次へ）"); };
 // 紅・蒼の演出の見比べ：Lvどおり → Lv1・2の演出 → Lv3・4の演出 の順に切り替える（見た目だけ。効果・時間・範囲はLvどおり）
-$("t-fxlv").onclick=()=>{ const v=window.taFxLvTest||0, nx=v===0?1:v===1?3:v===3?5:0; window.taFxLvTest=nx; const label=nx===0?"Lvどおり":nx===1?"Lv1・2の演出":nx===3?"Lv3・4の演出":"Lv5の演出"; $("t-fxlv").textContent="紅蒼の演出："+label; toast("紅蒼の演出を「"+label+"」にしました"); };
-$("t-reward-orb").onclick=()=>document.dispatchEvent(new Event("ta-reward-spawn-test"));
-$("t-fire-levelup").onclick=()=>taMastery.testLevelUp();
-$("t-orblv").onclick=()=>{ const lv=taMastery.testCycleOrbs(); $("t-orblv").textContent="紅蒼の玉Lv +1（今 Lv"+lv+"）"; toast("紅玉・蒼玉をLv"+lv+"にしました"); };
+$("t-fxlv").onclick=()=>{ const v=window.taFxLvTest||0, nx=v===0?1:v===1?3:v===3?5:0; window.taFxLvTest=nx; const label=nx===0?"Lvどおり":nx===1?"Lv1・2の演出":nx===3?"Lv3・4の演出":"Lv5の演出"; $("t-fxlv").textContent="紅蒼翠の演出："+label; toast("紅蒼翠の演出を「"+label+"」にしました"); };
+$("t-orblv").onclick=()=>{ const lv=taMastery.testCycleOrbs(); $("t-orblv").textContent="紅蒼翠の玉Lv +1（今 Lv"+lv+"）"; toast("紅玉・蒼玉・翠玉をLv"+lv+"にしました"); };
 $("t-word-levelup").onclick=()=>taWordMastery.testLevelUp();
-$("t-c100").onclick=()=>{ combo += 8; comboAt = Date.now(); bumpCombo(); toast("連鎖を9増やしました"); };
 $("t-c90").onclick=()=>{ combo += 89; comboAt = Date.now(); bumpCombo(); toast("連鎖を90増やしました"); };
 // Stress test: use the normal word creation and collection paths, including
 // the original entrance/exit animations. Overlap is intentionally allowed.
@@ -13063,12 +13053,15 @@ $("t-spawn100").onclick=()=>{
   requestAnimationFrame(addBatch);
 };
 $("t-thunder-unlock").onclick=()=>{
-  // テスト用：黄玉を解放する（星「連鎖の芽 V」を渡す。ふだんの解放と同じ知らせが出る）
-  if(window.taStars?.hasAward?.('orbs4')){toast("黄玉はもう解放されています");return;}
-  try{window.taStars?.awardById('orbs4');}catch(_){}
-  try{taMastery.render();}catch(_){}
-  toast("黄玉を解放しました");
+  // テスト用：全部の玉を解放する（翠玉＝「はじまりの栞」、黄玉＝「雷を招く者」を渡す。ふだんの解放と同じ知らせが出る）
+  const had=['tutorial','orbs4'].filter(id=>window.taStars?.hasAward?.(id));
+  if(had.length===2){toast("全部の玉はもう解放されています");return;}
+  for(const id of ['tutorial','orbs4'])if(!had.includes(id))try{window.taStars?.awardById(id);}catch(_){}
+  try{taMastery.render();}catch(_){}try{document.dispatchEvent(new Event('ta-orbs-sync'));}catch(_){}
+  toast("全部の玉を解放しました");
 };
+$("t-silver5").onclick=()=>{ if(!taRunning){toast("ゲーム中に押すと、白銀玉が5個補充されます");return;} document.dispatchEvent(new Event("ta-test-silver5")); };
+$("t-boss-low").onclick=()=>{ if(!taBoss){toast("ボスがいるときに押すと、体力を10%にします");return;} const hp=Math.max(1,Math.round(taBoss.max*.1)); taBoss.w.dataset.metalHp=String(hp); taBoss.last=hp; try{taBossRender();}catch(_){} toast("ボスの体力を10%（"+hp+"）にしました"); };
 $("t-all").onclick=()=>{
   // テスト用：遊んだ記録をすべて消して、はじめて遊ぶ状態に戻す（音の設定だけ残す）。消したあとページを読み直す
   if(!confirm("遊んだ記録をすべて初期化して、最初から遊べる状態にしますか？\n（ランキング・星の記憶・言霊Lv・玉のLv・黄玉の解放・綴じた物語・楽曲・チュートリアル・開始の夜など。音の設定は残します）"))return;
@@ -13986,7 +13979,7 @@ const taMastery=(()=>{
  const announce=(k,lv,preview=false)=>{levelQueue.push({k,lv,preview});nextLevelFx();};
  const testLevelUp=()=>{render();announce('fire',Math.min(5,level('fire')+1),true);};
  // テスト用：紅玉・蒼玉のLvをそろえて1段ずつ上げる。Lv5の次はLv1に戻る（経験値をその段の下限に合わせる）。
- const testCycleOrbs=()=>{const next=Math.max(level('fire'),level('ice'))>=5?1:Math.max(level('fire'),level('ice'))+1;xp.fire=xp.ice=limits[next-1];try{localStorage.setItem(KEY,JSON.stringify(xp));}catch(_e){}render();return next;};
+ const testCycleOrbs=()=>{const top=Math.max(level('fire'),level('ice'),level('green')),next=top>=5?1:top+1;xp.fire=xp.ice=xp.green=limits[next-1];try{localStorage.setItem(KEY,JSON.stringify(xp));}catch(_e){}render();return next;};
  // Dense elemental clears can award dozens of mastery points in one frame.
  // Coalesce storage, layout measurements and badge animation into one update.
  let masteryFlushRaf=0;
@@ -15735,6 +15728,8 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
   rechargeAnimations.forEach(entry=>{entry.animation.cancel();entry.element.remove();});
   rechargeAnimations.clear();
  }
+ // テストモード「白銀玉 +5」：上限まで、5個を少しずつ補充する
+ document.addEventListener('ta-test-silver5',()=>{for(let i=0;i<5;i++)setTimeout(()=>{if(active()&&usesLeft+pendingRecharges.size<MAX_USES)grantItemWithRing(0,true);},i*220);});
  function grantItemWithRing(visualDelay=0,fromSilverOrb=false){
   if(!(active()||taNightBonus.phase==='collect')||usesLeft+pendingRecharges.size>=MAX_USES)return false;
   const generation=rechargeGeneration;
