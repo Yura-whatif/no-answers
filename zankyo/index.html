@@ -9494,7 +9494,8 @@ function taBossDefeat(){
    for(let i=0;i<5;i++){const a=Math.random()*Math.PI*2,L=140+Math.random()*120;const hr=document.querySelector('#viewMain>.hero').getBoundingClientRect();taBossBolts.add(cx-hr.left,cy-hr.top,cx-hr.left+Math.cos(a)*L,cy-hr.top+Math.sin(a)*L,{life:520,width:1.4,rough:.3,branchy:1});}
   }catch(_){}
   try{vortexFlash({getBoundingClientRect:()=>({left:cx,top:cy,width:0,height:0})});}catch(_){}
-  for(const [d,sc,cls] of [[0,16,''],[120,22,' ta-bomb-red'],[260,28,'']]){const rg=document.createElement('span');rg.className='vx-ring'+cls;rg.style.left=cx+'px';rg.style.top=cy+'px';document.body.append(rg);
+  // 撃破の輪：以前は最大28倍。小さめにして最後の一瞬を軽く
+  for(const [d,sc,cls] of [[0,10,''],[120,13,' ta-bomb-red'],[260,16,'']]){const rg=document.createElement('span');rg.className='vx-ring'+cls;rg.style.left=cx+'px';rg.style.top=cy+'px';document.body.append(rg);
    rg.animate([{transform:'scale(1)',opacity:1},{transform:`scale(${sc})`,opacity:0}],{duration:1100,delay:d,easing:'cubic-bezier(.2,.7,.3,1)',fill:'both'}).onfinish=()=>rg.remove();}
   // ボスを倒したら：残り時間を止め、言霊を出さず、撃破の演出が落ち着いたらエンドロールへ
   if(typeof taRunning!=='undefined'&&taRunning){taEnding=true;
@@ -16521,7 +16522,8 @@ const __ta100Start=window.__ta100Profile.start();try {
      if(b.slash&&w.classList.contains('ta-metal')&&!w.classList.contains('ta-boss'))taCrossCut(w,hit.rect,b,hr,cutBeat==null?b.pulses:cutBeat);   // ボスは斬撃で割れた見た目にしない
      {const core=crossCoreOf(hit.rect,hr,b),third=core&&cutBeat==null&&b.pulses===3,isBoss=w.classList.contains('ta-boss'),hp0=isBoss?+w.dataset.metalHp||0:0;
       taMastery.add('ice',w);w.dataset.taCrossHit='1';collect(w,'fire',third?TA_CROSS_CORE_DMG3[(b.lvN||1)-1]:core?TA_CROSS_CORE_DMG:5);if(w.isConnected&&!w.classList.contains('got'))delete w.dataset.taCrossHit;   // 中心（半径60px以内）は15（3発目だけ30）、外側は5
-      if(third&&isBoss&&(+w.dataset.metalHp||0)<hp0){try{taYuraSayLater('bossCore',900);}catch(_){}if(b.lv5)crossCoreImpact(hp0);}}   // ユラは「全部なかったことに」の黒帯が引いてから   // 気弾の音・揺れ・ノイズはクロス爆発が最大（Lv5）のときだけ
+      if(third&&isBoss&&(+w.dataset.metalHp||0)<hp0){try{taYuraSayLater('bossCore',900);}catch(_){}
+       if(b.lv5){const dead=!w.isConnected||w.classList.contains('got')||(+w.dataset.metalHp||0)<=0;if(dead)taKidanPlay();else crossCoreImpact(hp0);}}}   // とどめの一撃は気弾の音だけ（揺れ・ノイズは出さず、撃破の演出を軽く・きれいに）   // ユラは「全部なかったことに」の黒帯が引いてから   // 気弾の音・揺れ・ノイズはクロス爆発が最大（Lv5）のときだけ
      taCrossRectCache.delete(w);
      if(taPerfEnabled)taPerfCost('logic',performance.now()-phaseLogicStart);
      if(!w.classList.contains('ta-boss'))count++;   // ボスは消えないので、時間（+0.5秒）を数えない（クロスの脈ごとに当たり続けて時間が大きく貯まっていた）
