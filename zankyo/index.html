@@ -1369,6 +1369,18 @@ html.glow-sun .ikan.tm-in{--tmc:245,175,60}html.glow-moon .ikan.tm-in{--tmc:150,
 .testbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.7rem;color:var(--mute);letter-spacing:.08em;border-top:1px dashed var(--line);padding-top:10px}
 .testbar button{font:inherit;font-size:.72rem;letter-spacing:.06em;border:1px solid var(--line);background:var(--paper);color:var(--mute);padding:5px 12px;border-radius:999px;cursor:pointer}
 .testbar button:hover{color:var(--ink);border-color:var(--mute)}
+/* テストモード：左下の丸いボタンで、下から引き出しが出る（カテゴリごと） */
+.ta-test-fab{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483200;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(20,22,32,.82);color:#e8e4da;font-size:10px;letter-spacing:.02em;white-space:nowrap;padding:0;box-shadow:0 2px 10px rgba(0,0,0,.5);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ta-test-fab.on{background:rgba(90,70,140,.9)}
+.ta-test-back{position:fixed;inset:0;z-index:2147483150;background:rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .2s}
+.ta-test-back.on{opacity:1;pointer-events:auto}
+.ta-test-drawer{position:fixed;left:0;right:0;bottom:0;z-index:2147483160;max-height:62vh;overflow:auto;-webkit-overflow-scrolling:touch;background:rgba(16,18,26,.97);border-top:1px solid rgba(255,255,255,.16);border-radius:16px 16px 0 0;padding:14px 14px calc(70px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .24s cubic-bezier(.2,.8,.3,1);color:#cfcab9;font-size:12px}
+.ta-test-drawer.on{transform:none}
+.ta-test-drawer h4{margin:12px 0 6px;font-size:11px;font-weight:500;letter-spacing:.2em;color:#9d97c7}
+.ta-test-drawer h4:first-child{margin-top:0}
+.ta-test-drawer .grp{display:flex;flex-wrap:wrap;gap:8px}
+.ta-test-drawer .grp button{font:inherit;font-size:12px;letter-spacing:.04em;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#e8e4da;padding:8px 13px;border-radius:999px;cursor:pointer}
+.ta-test-drawer .grp button:active{background:rgba(160,130,255,.3)}
 .slip.shake .cover{animation:shake .4s ease}
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:10;background:var(--ink);color:var(--paper);
@@ -13060,7 +13072,9 @@ $("t-thunder-unlock").onclick=()=>{
   try{taMastery.render();}catch(_){}try{document.dispatchEvent(new Event('ta-orbs-sync'));}catch(_){}
   toast("全部の玉を解放しました");
 };
-$("t-silver5").onclick=()=>{ if(!taRunning){toast("ゲーム中に押すと、白銀玉が5個補充されます");return;} document.dispatchEvent(new Event("ta-test-silver5")); };
+$("t-silver5").onclick=()=>{ if(!taRunning){toast("ゲーム中に押すと、白銀玉が5個補充されます");return;}
+  const go=()=>document.dispatchEvent(new Event("ta-test-silver5"));
+  if(typeof taPaused!=="undefined"&&taPaused){toast("引き出しを閉じると、白銀玉が補充されます");const iv=setInterval(()=>{if(!taRunning){clearInterval(iv);return;}if(!taPaused){clearInterval(iv);go();}},200);}else go(); };
 $("t-boss-low").onclick=()=>{ if(!taBoss){toast("ボスがいるときに押すと、体力を10%にします");return;} const hp=Math.max(1,Math.round(taBoss.max*.1)); taBoss.w.dataset.metalHp=String(hp); taBoss.last=hp; try{taBossRender();}catch(_){} toast("ボスの体力を10%（"+hp+"）にしました"); };
 $("t-all").onclick=()=>{
   // テスト用：遊んだ記録をすべて消して、はじめて遊ぶ状態に戻す（音の設定だけ残す）。消したあとページを読み直す
@@ -13083,7 +13097,33 @@ const tut = {start(){}, on(){}, reset(){}};
 
 // テスト用ボタンは、URL の最後に #test を付けて開いたときだけ出す
 if(location.hash.startsWith("#test")){
- $("testbar").hidden = false;
+ // 左下の丸いボタンで下から引き出しを出し、ボタンをカテゴリごとに並べる（ボタン自体は元の testbar から移すので、働きはそのまま）
+ (()=>{
+  const bar=$("testbar");bar.hidden=true;
+  const CATS=[['進行・状態',['t-all','t-night5','t-songs']],['玉・レベル',['t-thunder-unlock','t-orblv','t-word-levelup','t-fxlv']],
+   ['プレイ中の補助',['t-silver5','t-c90','t-pages','t-spawn100']],['ボス戦',['t-boss','t-boss-low']],['エンディング',['t-endroll']]];
+  const fab=document.createElement('button');fab.type='button';fab.className='ta-test-fab';fab.textContent='テスト';fab.setAttribute('aria-label','テスト用のボタンを開く');
+  const back=document.createElement('div');back.className='ta-test-back';
+  const dr=document.createElement('div');dr.className='ta-test-drawer';dr.setAttribute('role','dialog');dr.setAttribute('aria-label','テスト用');
+  const used=new Set();
+  for(const [h,ids] of CATS){const t=document.createElement('h4');t.textContent=h;const g=document.createElement('div');g.className='grp';
+   for(const id of ids){const b=document.getElementById(id);if(b){g.append(b);used.add(id);}}dr.append(t,g);}
+  const rest=[...bar.querySelectorAll('button')].filter(b=>!used.has(b.id));
+  if(rest.length){const t=document.createElement('h4');t.textContent='その他';const g=document.createElement('div');g.className='grp';rest.forEach(b=>g.append(b));dr.append(t,g);}
+  document.body.append(back,dr,fab);
+  let open=false,pausedByMe=false;
+  // 一時停止は動いているアニメーションを全部止めるので、先に止めてから引き出しを動かす（逆だと引き出しの動きも止まる）
+  const setOpen=v=>{if(open===v)return;open=v;fab.classList.toggle('on',v);fab.textContent=v?'閉じる':'テスト';
+   if(v){pausedByMe=!!(window.taPause&&taPause());}   // 開いている間はゲームを一時停止（止められる場面だけ）
+   else if(pausedByMe){pausedByMe=false;try{window.taResume&&taResume();}catch(_){}}
+   requestAnimationFrame(()=>{dr.classList.toggle('on',open);back.classList.toggle('on',open);});};
+  window.taTestDrawer=setOpen;
+  fab.addEventListener('pointerdown',e=>e.stopPropagation());fab.addEventListener('click',e=>{e.stopPropagation();setOpen(!open);});
+  back.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();});back.addEventListener('click',e=>{e.stopPropagation();setOpen(false);});
+  dr.addEventListener('pointerdown',e=>e.stopPropagation());
+  // 画面が切り替わるボタン（開始・エンドロール）は、押したら引き出しを閉じる
+  for(const id of ['t-night5','t-endroll','t-all']){const b=document.getElementById(id);if(b)b.addEventListener('click',()=>setOpen(false),true);}
+ })();
 
 }
 boot();
