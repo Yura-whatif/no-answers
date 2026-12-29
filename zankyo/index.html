@@ -19743,6 +19743,13 @@ html,body{transition:background-color .9s ease-in}
 :root.ta-boss-dark body>.wrap>header>.brand.ta-face-header,:root.ta-boss-dark body>.wrap>header>.ta-yura-say{opacity:0!important;transition:opacity .9s ease-in!important}   /* ユラの顔も消える（セリフも出さない） */
 :root.ta-boss-dark #viewMain#viewMain>.slip.slip,:root.ta-boss-dark #viewMain#viewMain>.ta-items.ta-items{background:#000!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;transition:background-color .9s ease-in,border-color .9s ease-in,box-shadow .9s ease-in!important}
 :root.ta-boss-dark .aura{opacity:0!important;transition:opacity .9s ease-in!important}
+/* 黒い世界：連鎖100以降の枠の点灯（.hero.rush と内側の金の光）も消す。枠が光るのは技を出したとき（taFlashArenaEdge）だけ */
+:root.ta-boss-dark #viewMain#viewMain>figure.hero.hero .drift::after{opacity:0!important;transition:opacity .9s ease-in!important}
+/* 黒い世界：右上の第〇夜、言霊のゲージとレベル、加速Lv・得点Lv も消す */
+:root.ta-boss-dark #taNightStageLabel,:root.ta-boss-dark #taAccelerationLabel,:root.ta-boss-dark #taScoreLevelLabel,:root.ta-boss-dark #taWordMastery{opacity:0!important;transition:opacity .9s ease-in!important}
+/* 黒い世界：連鎖の枠（背景・線・光）を消して数字だけにする */
+:root.ta-boss-dark #viewMain#viewMain>figure.hero.hero #combo.combo{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:border-color .9s ease-in,box-shadow .9s ease-in,background-color .9s ease-in!important}
+:root.ta-boss-dark #viewMain#viewMain>figure.hero.hero #combo.combo>i,:root.ta-boss-dark #viewMain#viewMain>figure.hero.hero #combo.combo>.ta-cglow,:root.ta-boss-dark #viewMain#viewMain>figure.hero.hero #combo.combo::before,:root.ta-boss-dark #viewMain#viewMain>figure.hero.hero #combo.combo::after{opacity:0!important}
 :root.ta-boss-dark body>.wrap>header::before,:root.ta-boss-dark body>.wrap>header::after{opacity:0!important;transition:opacity .9s ease-in!important}
 :root.ta-boss-dark #viewMain#viewMain>.slip #taHud .ta-stats{background:transparent!important;box-shadow:none!important;border-color:transparent!important;transition:box-shadow .9s ease-in,border-color .9s ease-in!important}
 :root.ta-boss-dark #viewMain#viewMain>.slip #taHud .ta-stats::before,:root.ta-boss-dark #viewMain#viewMain>.slip #taHud .ta-stats::after{opacity:0!important;transition:opacity .9s ease-in!important}
