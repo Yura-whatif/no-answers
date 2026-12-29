@@ -8499,6 +8499,7 @@ const taYura={used:new Set(),lastAt:-1e9,lastFireAt:0,startAt:0,el:null,timer:0}
 function taYuraReset(){taYura.used.clear();taYura.lastAt=-1e9;taYura.startAt=taYura.lastFireAt=performance.now();taYura.el?.remove();taYura.el=null;}
 // ひとことを表示する（判定なしで、渡された言葉をそのまま出す）
 function taYuraShow(text,holdMs=5000){
+  if(document.documentElement.classList.contains('ta-boss-dark'))return;   // 黒い世界ではユラの顔が消えるので、セリフも出さない
   try{
     const brand=document.querySelector('header>.brand.ta-face-header');if(!brand)return false;
     taYura.el?.remove();clearTimeout(taYura.timer);
@@ -8524,6 +8525,7 @@ function taYuraSay(key){
     if(taTutOn())return false;   // 練習中はチュートリアルの言葉だけ
     const lines=TA_YURA_LINES[key];if(!lines)return false;
     if(typeof taFinalNight==='function'&&taFinalNight()&&!TA_YURA_BOSS_KEYS.has(key))return false;   // 最後の夜は、ボス戦の言葉だけ
+    if(document.documentElement.classList.contains('ta-boss-dark'))return false;   // 黒い世界では話さない
     const prio=TA_YURA_PRIO[key]??0,now=performance.now(),since=now-taYura.lastAt;
     if(since<(prio>=3?6000:prio===2?15000:25000))return false;                  // 一度話したら、しばらく黙る
     if(document.querySelector('#viewMain>.hero>.ta-story-cine.on'))return false;     // 黒帯の間は話さない（帯が引き始めたら話してよい）
@@ -15969,7 +15971,8 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
   if(!active()&&taNightBonus.phase!=='collect'&&rewardOrb)removeRewardOrb();
   if(active()&&!flood&&!comboPaused){
    if(rewardOrb){rewardVisibleElapsed+=dt;if(rewardVisibleElapsed>=6)removeRewardOrb(true);else rewardOrb.classList.toggle('expiring',rewardVisibleElapsed>5);}
-   else{rewardElapsed+=dt;if(rewardElapsed>=rewardNext){rewardElapsed=0;rewardNext=(32+Math.random()*14)*(typeof taStarRunValue==='function'?taStarRunValue('silverRate')/100:1);spawnRewardOrb();}}
+   // ボスの黒い画面では白銀玉がずっと出やすい（時間を3.5倍で数える：32〜46秒ごと → 9〜13秒ごと）
+   else{rewardElapsed+=dt*(window.taBossVoid?3.5:1);if(rewardElapsed>=rewardNext){rewardElapsed=0;rewardNext=(32+Math.random()*14)*(typeof taStarRunValue==='function'?taStarRunValue('silverRate')/100:1);spawnRewardOrb();}}
   }
   // プレイ中でないときは毎コマ動かさず、0.4秒おきに様子を見るだけにする（待機中の負荷を減らす）
   if(active()||rewardOrb||taNightBonus.phase==='collect')rewardLoopId=requestAnimationFrame(rewardTick);
@@ -19731,6 +19734,19 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
 /* 真っ黒のとき、採集エリアの枠はふだんの状態（夜ごとの色で点灯しない）。技を使ったときの光（.ta-arena-edge-flash）はそのまま */
 :root.ta-boss-dark #viewMain#viewMain>.hero{--ta-stage-strength:0!important}
 :root.ta-boss-dark #viewMain#viewMain>.hero::before{transition:opacity .54s ease-in!important}
+/* 黒い世界：ゲームに必要な情報（文字・数字・玉・ゲージ）以外は黒に沈める。境目が分からないよう、枠・地・欄の背景も黒へ */
+:root.ta-boss-dark,:root.ta-boss-dark body{background-color:#000!important;background-image:none!important}
+html,body{transition:background-color .9s ease-in}
+:root.ta-boss-dark body>.wrap>header{background:#000!important;box-shadow:none!important;border-color:transparent!important;transition:background-color .9s ease-in,box-shadow .9s ease-in!important}
+:root.ta-boss-dark #viewMain#viewMain>figure.hero.hero{border-color:#000!important;box-shadow:none!important;background-color:#000!important;transition:border-color .9s ease-in,box-shadow .9s ease-in,background-color .9s ease-in!important}
+:root.ta-boss-dark #viewMain#viewMain>figure.hero.hero::after{opacity:0!important;transition:opacity .9s ease-in!important}   /* 採集エリアの下のほうのグラデーションも消して真っ黒に */
+:root.ta-boss-dark body>.wrap>header>.brand.ta-face-header,:root.ta-boss-dark body>.wrap>header>.ta-yura-say{opacity:0!important;transition:opacity .9s ease-in!important}   /* ユラの顔も消える（セリフも出さない） */
+:root.ta-boss-dark #viewMain#viewMain>.slip.slip,:root.ta-boss-dark #viewMain#viewMain>.ta-items.ta-items{background:#000!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;transition:background-color .9s ease-in,border-color .9s ease-in,box-shadow .9s ease-in!important}
+:root.ta-boss-dark .aura{opacity:0!important;transition:opacity .9s ease-in!important}
+:root.ta-boss-dark body>.wrap>header::before,:root.ta-boss-dark body>.wrap>header::after{opacity:0!important;transition:opacity .9s ease-in!important}
+:root.ta-boss-dark #viewMain#viewMain>.slip #taHud .ta-stats{background:transparent!important;box-shadow:none!important;border-color:transparent!important;transition:box-shadow .9s ease-in,border-color .9s ease-in!important}
+:root.ta-boss-dark #viewMain#viewMain>.slip #taHud .ta-stats::before,:root.ta-boss-dark #viewMain#viewMain>.slip #taHud .ta-stats::after{opacity:0!important;transition:opacity .9s ease-in!important}
+:root.ta-boss-dark #viewMain#viewMain>.slip.slip::before,:root.ta-boss-dark #viewMain#viewMain>.slip.slip::after,:root.ta-boss-dark #viewMain#viewMain>.ta-items.ta-items::before,:root.ta-boss-dark #viewMain#viewMain>.ta-items.ta-items::after{opacity:0!important;transition:opacity .9s ease-in!important}
 </style>
 <script id="ta-boss-bg">
 // ボス戦の背景：最初は最初の夜（夜の書斎）。ボスがテレポートするたびに、ホログラムの混線とともに別の景色へ切り替わり、そのまま残る（戻らない）。
