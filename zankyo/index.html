@@ -1370,7 +1370,7 @@ html.glow-sun .ikan.tm-in{--tmc:245,175,60}html.glow-moon .ikan.tm-in{--tmc:150,
 .testbar button{font:inherit;font-size:.72rem;letter-spacing:.06em;border:1px solid var(--line);background:var(--paper);color:var(--mute);padding:5px 12px;border-radius:999px;cursor:pointer}
 .testbar button:hover{color:var(--ink);border-color:var(--mute)}
 /* テストモード：左下の丸いボタンで、下から引き出しが出る（カテゴリごと） */
-.ta-test-fab{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483200;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(20,22,32,.82);color:#e8e4da;font-size:10px;letter-spacing:.02em;white-space:nowrap;padding:0;box-shadow:0 2px 10px rgba(0,0,0,.5);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ta-test-fab{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483200;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(20,22,32,.82);color:#e8e4da;font-size:10px;letter-spacing:.02em;white-space:nowrap;padding:0;box-shadow:0 2px 10px rgba(0,0,0,.5);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ta-test-fab.on{background:rgba(90,70,140,.9)}
 .ta-test-back{position:fixed;inset:0;z-index:2147483150;background:rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .2s}
 .ta-test-back.on{opacity:1;pointer-events:auto}
@@ -3293,7 +3293,7 @@ header>.brand.ta-face-header::before{background-position:center,-118px center!im
       <button type="button" id="t-orblv">紅蒼翠の玉Lv +1</button>
       <button type="button" id="t-fxlv">紅蒼翠の演出：Lvどおり</button>
       <button type="button" id="t-silver5">白銀玉 +5</button>
-      <button type="button" id="t-boss-low">ボス残り体力僅か</button>
+      <button type="button" id="t-boss-low">ボス体力半分</button>
     </div>
   </div>
 
@@ -9448,6 +9448,7 @@ function taBossRender(){
    if(!w.isConnected)$("drift").append(w);
   }
   const hp=w.isConnected&&!w.classList.contains('got')?Math.max(0,+w.dataset.metalHp||0):0;
+  try{if(window.taBossVoid&&!window.taBossVoidZero&&hp>0&&hp/taBoss.max<=(window.taBossVoidZeroK||.05))window.taBossVoidClear&&taBossVoidClear();}catch(_){}   // 真っ黒の中で体力5%以下になったら言霊ゼロ
   try{if(hp>0){const k=hp/taBoss.max;if(k<=.25&&!taBoss.saidLow){if(taYuraSay('bossLow'))taBoss.saidLow=taBoss.saidHalf=true;}else if(k<=.5&&!taBoss.saidHalf){if(taYuraSay('bossHalf'))taBoss.saidHalf=true;}}}catch(_){}   // ユラ：半分・残り4分の1（話せるまで待つ）
   taBoss.fill.style.transform=`scaleX(${(hp/taBoss.max).toFixed(3)})`;
   if(hp<taBoss.last){
@@ -9680,15 +9681,21 @@ function spawnLoop(){
 let taSwipeBurstWindow=0,taSwipeBurstCount=0,taSwipeLastTouch=0,taSwipeLastArrivalSound=0;
 // Mobile: a dense sweep needs fewer overlapping visual/audio voices. Gameplay stays synchronous.
 let taMobileSwipeSoundWindow=0;
+// ボス戦の言霊の上限（ボスを含む）：ふだん8。真っ黒（体力30%以下）では、体力30%→5%にかけて8→2へ少しずつ減らす
+function taBossWordCap(){
+  if(!window.taBossVoid||typeof taBoss==='undefined'||!taBoss)return 8;
+  const k=Math.max(0,+taBoss.w.dataset.metalHp||0)/taBoss.max,a=window.taBossVoidZeroK||.05,b=window.taBossVoidK||.3;
+  return Math.max(2,Math.min(8,Math.round(2+6*(k-a)/(b-a))));
+}
 function spawnWord(opt = {}){
-  if(window.taBossVoid)return;   // ボスが真っ黒の中にいる間（体力5%以下）は言霊を出さない（最後の撃破をきれいに・軽く見せる）
+  if(window.taBossVoidZero)return;   // ボスの体力5%以下（真っ黒の中）は言霊を出さない（最後の撃破をきれいに・軽く見せる）
   if(!taRunning||taTutOn())opt={...opt,plain:true};   // DEMO PLAY・練習中は特殊な言霊を出さない
 const __ta100Start=window.__ta100Profile.start();try {
 
   if(taNightActive()&&!opt.nightBonus)return;
   if(!taRunning && !taStarting) opt = {...opt, plain:true}; // DEMO: ordinary / time-extension words only
   const field = $("drift");
-  const max = flood ? 14 : (taRunning ? Math.min(taBombBoss() ? 8 : 10, 7 + Math.ceil(booksNow() * .6)) : Math.min(7, 4 + booksNow()));   // ボス戦中は漂う言霊を最大8つ（ボスを含む）に
+  const max = flood ? 14 : (taRunning ? Math.min(taBombBoss() ? taBossWordCap() : 10, 7 + Math.ceil(booksNow() * .6)) : Math.min(7, 4 + booksNow()));   // ボス戦中は漂う言霊を最大8つ（ボスを含む）。真っ黒の中では体力とともに減らす
   if(shattering || (!opt.force && field.querySelectorAll(".word:not(.got)").length >= max) || document.hidden || libOpen) return;
   const w = document.createElement("button");
   w.type = "button"; w.className = "word" + (flood ? " fast" : ""); w.textContent = taMixedWord();
@@ -13076,7 +13083,7 @@ $("t-thunder-unlock").onclick=()=>{
 $("t-silver5").onclick=()=>{ if(!taRunning){toast("ゲーム中に押すと、白銀玉が5個補充されます");return;}
   const go=()=>document.dispatchEvent(new Event("ta-test-silver5"));
   if(typeof taPaused!=="undefined"&&taPaused){toast("引き出しを閉じると、白銀玉が補充されます");const iv=setInterval(()=>{if(!taRunning){clearInterval(iv);return;}if(!taPaused){clearInterval(iv);go();}},200);}else go(); };
-$("t-boss-low").onclick=()=>{ if(!taBoss){toast("ボスがいるときに押すと、体力を10%にします");return;} const hp=Math.max(1,Math.round(taBoss.max*.1)); taBoss.w.dataset.metalHp=String(hp); taBoss.last=hp; try{taBossRender();}catch(_){} toast("ボスの体力を10%（"+hp+"）にしました"); };
+$("t-boss-low").onclick=()=>{ if(!taBoss){toast("ボスがいるときに押すと、体力を半分にします");return;} const hp=Math.max(1,Math.round(taBoss.max*.5)); taBoss.w.dataset.metalHp=String(hp); taBoss.last=hp; try{taBossRender();}catch(_){} toast("ボスの体力を半分（"+hp+"）にしました"); };
 $("t-all").onclick=()=>{
   // テスト用：遊んだ記録をすべて消して、はじめて遊ぶ状態に戻す（音の設定だけ残す）。消したあとページを読み直す
   if(!confirm("遊んだ記録をすべて初期化して、最初から遊べる状態にしますか？\n（ランキング・星の記憶・言霊Lv・玉のLv・黄玉の解放・綴じた物語・楽曲・チュートリアル・開始の夜など。音の設定は残します）"))return;
@@ -19752,7 +19759,7 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
  const clearT=()=>{timers.forEach(clearTimeout);timers=[];};
  function settle(src){   // 新しい景色を、そのまま残る背景にする
   build();cur.src=src;curSrc=src;box.classList.add('on','held');box.classList.remove('scan');root.classList.add('ta-boss-bg-alt');show(()=>false,0);}
- let voidEl=null;const VOID_K=.05;   // 体力が5%以下でテレポートしたら真っ黒へ
+ let voidEl=null;const VOID_K=.30,ZERO_K=.05;   // 体力が30%以下でテレポートしたら真っ黒へ。そこから言霊を少しずつ減らし、5%以下で言霊ゼロ
  const bossLow=()=>{try{return taBoss&&(+taBoss.w.dataset.metalHp||0)/taBoss.max<=VOID_K;}catch(_){return false;}};
  function voidLayer(){build();if(!voidEl||!voidEl.isConnected){voidEl=document.createElement('div');voidEl.className='ta-bg-void';box.insertBefore(voidEl,cur.nextSibling);}return voidEl;}
  function warpVoid(){   // 消えていく間に闇が濃くなり、現れる瞬間に真っ黒になって、そのまま残る。黒の上でもノイズが見えるよう、景色の切れ端が帯でちらつき、色の帯と走査線が走る
@@ -19770,11 +19777,20 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
    document.body.append(bx);timers.push(setTimeout(()=>bx.remove(),800));}catch(_){}
   if(!first){prepare();return;}
   window.taBossVoid=true;
-  // 漂っている言霊は、闇に溶けるように消える（得点にはしない）
-  try{for(const w of hero.querySelectorAll('#drift .word:not(.got):not(.ta-boss)')){w.classList.add('got');w.style.pointerEvents='none';w.animate([{opacity:getComputedStyle(w).opacity},{opacity:0,filter:'blur(3px)'}],{duration:520,easing:'ease-in',fill:'forwards'}).onfinish=()=>w.remove();}}catch(_){}
+  try{if(taBoss&&(+taBoss.w.dataset.metalHp||0)/taBoss.max<=ZERO_K)window.taBossVoidClear();}catch(_){}
   v.style.transition='none';v.style.opacity='0';void v.offsetWidth;v.style.transition='opacity .54s ease-in';v.style.opacity='1';
   timers.push(setTimeout(()=>{if(!inBoss()){reset();return;}box.classList.add('void','held');root.classList.add('ta-boss-bg-alt');v.style.transition='';v.style.opacity='';prepare();},560));}
- function reset(){clearT();curSrc=null;window.taBossVoid=false;root.classList.remove('ta-boss-bg-alt');if(box){box.classList.remove('on','held','scan','void');if(voidEl){voidEl.style.transition='';voidEl.style.opacity='';}show(()=>false,0);cur.removeAttribute('src');}}
+ // 体力5%以下：言霊ゼロ。漂っている言霊は闇に溶けるように消え（得点にはしない）、新しい言霊も出さない
+ window.taBossVoidClear=()=>{if(window.taBossVoidZero)return;window.taBossVoidZero=true;
+  try{for(const w of hero.querySelectorAll('#drift .word:not(.got):not(.ta-boss)')){w.classList.add('got');w.style.pointerEvents='none';w.animate([{opacity:getComputedStyle(w).opacity},{opacity:0,filter:'blur(3px)'}],{duration:520,easing:'ease-in',fill:'forwards'}).onfinish=()=>w.remove();}}catch(_){}};
+ window.taBossVoidZeroK=ZERO_K;window.taBossVoidK=VOID_K;
+ // 真っ黒の中（体力30%〜5%）：上限を超えている言霊を、1.2秒にひとつずつ闇に溶かして、少しずつ減らす
+ const fadeOne=w=>{w.classList.add('got');w.style.pointerEvents='none';w.animate([{opacity:getComputedStyle(w).opacity},{opacity:0,filter:'blur(3px)'}],{duration:900,easing:'ease-in',fill:'forwards'}).onfinish=()=>w.remove();};
+ let lastThin=0;setInterval(()=>{if(!window.taBossVoid||window.taBossVoidZero||typeof taBoss==='undefined'||!taBoss||(typeof taPaused!=='undefined'&&taPaused))return;
+  const now=performance.now();if(now-lastThin<1200)return;
+  const ws=[...hero.querySelectorAll('#drift .word:not(.got):not(.ta-boss)')],cap=typeof taBossWordCap==='function'?taBossWordCap()-1:7;   // 上限はボスを含むので、言霊は1つ少なく
+  if(ws.length>cap){lastThin=now;fadeOne(ws[Math.floor(Math.random()*ws.length)]);}},300);
+ function reset(){clearT();curSrc=null;window.taBossVoid=false;window.taBossVoidZero=false;root.classList.remove('ta-boss-bg-alt');if(box){box.classList.remove('on','held','scan','void');if(voidEl){voidEl.style.transition='';voidEl.style.opacity='';}show(()=>false,0);cur.removeAttribute('src');}}
  // テレポートの始まりに呼ばれる（ボスが消える約0.52秒 → 0.54秒後に別の場所へ現れる）
  function warp(){if(!inBoss())return;build();clearT();
   if(bossLow()||box.classList.contains('void')){warpVoid();return;}
