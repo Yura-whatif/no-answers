@@ -14778,11 +14778,12 @@ function taFinish(manualExit=false){
   const showResult=finishedQualified;
   const silverRanked=wasSilver && finishedQualified;
   const centuryRanked=!silverRanked && wasCentury && finishedQualified;
+  const taErDirect=!!window.taErDirect;window.taErDirect=false;   // エンディングから：Fin を出さず、すぐに採集の記録
   const taFinShow=taClearFin||!!window.taEndRollTest;   // テストモードのエンドロールから来たときも Fin と出す（クリアとしては記録しない）
   if(taFinShow)taQuietResult=true;window.taEndRollTest=false;
   if(!silverRanked&&!centuryRanked){taSilverMusic.stop(true);taCenturyMusic.stop(true);sfx.resultStart();}
   else{if(silverRanked)taCenturyMusic.stop(true);else taSilverMusic.stop(true);sfx.resultStop(true);}
-  setTimeout(()=>{
+  if(!taErDirect)setTimeout(()=>{
     if(token!==taFinishToken)return;
     flash.textContent=taFinShow?'Fin':'Time Over';flash.hidden=false;   // ボスを倒して終えたときは Fin
     void flash.offsetWidth;flash.classList.add('ta-end-active');
@@ -14813,7 +14814,8 @@ function taFinish(manualExit=false){
     if(silverRanked&&!taQuietResult)taSilverMusic.resultOutro(20000,3000);
     window.taResultPending=false;
     if(qualified)document.getElementById('taResultClose').focus();
-  },2450);
+    if(!qualified&&taErDirect)try{taEndRoll.release();}catch(_){}
+  },taErDirect?60:2450);
 }
 function taTick(now){if(!taRunning)return;const delta=Math.min(0.1,(now-taLast)/1000);taLast=now;if(typeof flood!=='undefined'&&!flood&&!window.taSoumatou?.active()&&!taNightActive()&&!taTutOn()&&!taEnding&&!taPaused){taSeconds-=delta*taNightTimeRate();}if(taSeconds<=0){taSeconds=0;taFinish();}taRender();if(taRunning)taRaf=requestAnimationFrame(taTick)}
 // Android Chrome: prevent a downward field swipe from triggering pull-to-refresh.
@@ -14841,6 +14843,7 @@ function taBeginReady(){
   taCenturyMusic.stop(true);taSilverMusic.stop(true);taSilverDust.sync(false);
   taCancelDemoReturn();
   taCancelVoidReturn();
+  try{window.taEndRoll&&taEndRoll.release();}catch(_){}   // もう一度：エンディングの黒い画面が残っていたら片づける
   taMeteorReset();
   taStoryReset();
   taYuraReset();
@@ -15116,6 +15119,7 @@ function taCloseResultSafely(){
   try{taSilverMusic.stop(false,1800);}catch(e){console.warn('silver audio cleanup',e);}
   try{taReleaseMediaSession();}catch(e){console.warn('media session cleanup',e);}
   // Star awards remain saved; no additional post-game star screen.
+  try{window.taEndRoll&&taEndRoll.release();}catch(_){}   // エンディングの黒い画面から、デモ画面へフェード
   taSyncDemo();
 }
 document.getElementById('taResultClose').addEventListener('click',taCloseResultSafely);
@@ -18761,6 +18765,7 @@ window.taV54Report=function(){const p=window.__taV54Perf;return {
 </script>
 <style id="ta-endroll-style">
 /* エンドロール（試作）：全画面の重ね。背景は景色を第十夜から第一夜へさかのぼり、文字は1枚の巻物を動かすだけ（重いぼかしは使わない） */
+html.ta-er-result #taLaunch:not([hidden]),html.ta-er-result #taStarOutcome:not([hidden]){z-index:20001!important}   /* エンディングの黒い画面の上に採集の記録 */
 .ta-er{position:fixed;inset:0;z-index:20000;overflow:hidden;background:#000;color:#ece6d8;font-family:var(--mincho);opacity:0;transition:opacity .9s ease;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .ta-er img{pointer-events:none;-webkit-user-drag:none;-webkit-touch-callout:none}   /* 長押しで「画像を保存」が出ないように */
 .ta-er.on{opacity:1}
@@ -18824,6 +18829,7 @@ const taEndRoll=(()=>{
  const SPEED=46;            // 巻物の速さ（px/秒）
  const SONG='../audio/No_Answers.mp3?v=20261230c',SONG_TITLE='No Answers';   // エンドロールの曲（the_winter_pier の1分12.72秒目＝盛り上がりの前打ちの立ち上がりから切り出したもの。音の頭から始まるので、つなぎ目が分からない）
  // 曲は前もって読み込んでおく（ボスが現れたとき・テストモードを開いたとき）。読み込みが遅いと、暗転やロゴが曲より先に進んでしまうため
+ let holdRelease=null;   // エンディングのあと、採集の記録を閉じるまで黒い画面を残す
  let preSong=null;function preload(){if(!preSong){preSong=new Audio(SONG);preSong.preload='auto';try{preSong.load();}catch(_){}}}
  function takeSong(){const a=preSong||new Audio(SONG);preSong=null;a.preload='auto';return a;}
  const LOGO_IN=0.55,LOGO_HOLD=9,LOGO_OUT=11.5;   // 盛り上がりの一拍目（0.56秒）にロゴをバンっと出し、9秒から2.5秒で消える
@@ -18940,7 +18946,7 @@ const taEndRoll=(()=>{
    if(musicWait&&now<musicWait&&t>=0){}else{if(musicWait){musicWait=0;darken();}t+=dt*rate;}   // 曲が鳴り始めるまで待つ
    // 景色は出さない（エンドロールの間はずっと黒のまま）
    // 曲の終わり：タップで閉じなければ、曲の残り5秒で採集の記録が出る。閉じる0.95秒＋「Fin」の文字2.45秒のぶん前（残り8.4秒）から閉じ始める。曲はそのまま最後まで鳴る
-   if(!closing&&musicOn&&!musicWait&&(music?(music.ended||(music.duration>0&&music.duration-music.currentTime<=(final?7.45:8.4))):t>=SONG_LEN-(final?7.45:8.4)))close(true);
+   if(!closing&&musicOn&&!musicWait&&(music?(music.ended||(music.duration>0&&music.duration-music.currentTime<=(final?5:8.4))):t>=SONG_LEN-(final?5:8.4)))close(true);
    const mt=music&&!musicFail?music.currentTime:t;   // ロゴは曲の再生位置で（曲がないときだけ時計で）
    if(mt>=LOGO_IN&&!logo.dataset.on){logo.dataset.on='1';try{logo.animate([{filter:'drop-shadow(0 0 14px rgba(160,105,230,.28)) brightness(1.9)'},{filter:'drop-shadow(0 0 14px rgba(160,105,230,.28)) brightness(1)'}],{duration:420,easing:'ease-out'});}catch(_){}}   // バンっと出た瞬間だけ明るく光る
    {const k=mt<LOGO_IN?0:t<LOGO_HOLD?1:t<LOGO_OUT?1-(t-LOGO_HOLD)/(LOGO_OUT-LOGO_HOLD):0;   // ロゴ：ゆっくり浮かんで、少し大きくなりながら消える
@@ -18965,10 +18971,13 @@ const taEndRoll=(()=>{
    if(final){
     // ボスのあと：黒い画面のまま先に記録画面への処理（ボスや夜の景色を片づけて初期画面へ）を済ませ、それから黒をほどく（別の夜の景色を一瞬も見せない）
     if(!opt.test){try{window.taSongUnlock&&taSongUnlock(99);}catch(_){}}   // エンディングを見た：楽曲タブに No Answers を加える
-    try{if(typeof taRunning!=='undefined'&&taRunning){if(opt.test)window.taEndRollTest=true;else taClearFin=true;taFinish();}}catch(e){console.warn('ending finish',e);}   // test：テストモードのボタン。記録画面までの流れは本番と同じだが、クリアとしては記録しない
+    // Fin は出さず、Thank you の黒い画面の上にそのまま採集の記録を出す。黒は記録を閉じるまで残し、閉じたらデモ画面へフェード
+    try{if(typeof taRunning!=='undefined'&&taRunning){if(opt.test)window.taEndRollTest=true;else taClearFin=true;window.taErDirect=true;taFinish();}}catch(e){console.warn('ending finish',e);window.taErDirect=false;}   // test：テストモードのボタン。記録画面までの流れは本番と同じだが、クリアとしては記録しない
     taEnding=false;
-    setTimeout(()=>{if(!root)return;root.style.transitionDuration='.9s';root.classList.remove('on');},420);
-    setTimeout(()=>{running=false;if(root){root.remove();root=null;}clearInterval(freeze);},420+950);
+    try{thanks.animate([{opacity:getComputedStyle(thanks).opacity},{opacity:0}],{duration:500,easing:'ease',fill:'forwards'});hint.style.opacity='0';}catch(_){}
+    root.style.pointerEvents='none';document.documentElement.classList.add('ta-er-result');
+    // 記録が出ない（順位外の）ときは、そのままデモ画面へ
+    setTimeout(()=>{if(document.getElementById('taLaunch')?.hidden)release();},400);
     return;
    }
    root.style.transitionDuration='.9s';root.classList.remove('on');   // auto：曲は最後まで鳴らしきる
@@ -18977,10 +18986,14 @@ const taEndRoll=(()=>{
     try{if(typeof taRunning!=='undefined'&&taRunning){if(taNightActive())taSilverMusic.start();else if(taStoryLevel()>=100||taMusicFromStart(taNightNumber))taCenturyMusic.start();}}catch(_){}
    },950);
   }
+  holdRelease=()=>{if(!root)return;const r=root;running=false;root=null;document.documentElement.classList.remove('ta-er-result');r.style.transitionDuration='.9s';r.classList.remove('on');
+   try{if(music&&!music.paused&&!music.ended)fadeMusic(1200);}catch(_){}   // 記録を閉じたら、残っている曲はそっと消す
+   setTimeout(()=>{r.remove();clearInterval(freeze);},950);};
   root.addEventListener('pointerdown',()=>{if(ended){close();return;}if(t<E&&t>=LOGO_OUT)setFast(true);});   // 早送りもロゴが消えてから
   const off=()=>setFast(false);root.addEventListener('pointerup',off);root.addEventListener('pointercancel',off);root.addEventListener('pointerleave',off);
  }
- return {start,preload,get running(){return running;}};
+ function release(){const f=holdRelease;holdRelease=null;if(f)f();}
+ return {start,preload,release,get running(){return running;}};
 })();
 window.taEndRoll=taEndRoll;
 if(/#test/.test(location.hash))setTimeout(()=>{try{taEndRoll.preload();}catch(_){}},4000);   // テストモード：エンドロールの曲を先に読み込む
@@ -19803,38 +19816,6 @@ html,body{transition:background-color .9s ease-in}
  let voidEl=null;const VOID_K=.40,ZERO_K=.05;   // 体力が40%以下でテレポートしたら真っ黒へ。そこから言霊を少しずつ減らし、5%以下で言霊ゼロ
  const bossLow=()=>{try{return taBoss&&(+taBoss.w.dataset.metalHp||0)/taBoss.max<=VOID_K;}catch(_){return false;}};
  function voidLayer(){build();if(!voidEl||!voidEl.isConnected){voidEl=document.createElement('div');voidEl.className='ta-bg-void';box.insertBefore(voidEl,cur.nextSibling);}return voidEl;}
- // 黒い世界の曲：ボス戦の曲（夜の曲の音声要素）だけを Web Audio に通し、こもり・響き・歪みを掛ける。効果音は別の経路なのでクリアなまま。
- // 入った瞬間に約1秒でこもって歪み始め、体力40%→5%で滑らかに強まる。タイムオーバーで戻るときは約1秒で元の音へ。
- window.taVoidMusic=(()=>{let ctx=null,nodes=null,el=null,timer=0,onAt=0,live=false;const srcs=new WeakMap();
-  const ss=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
-  function curve(){const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.atan(x*3)/Math.atan(3);}return c;}
-  function build(){if(nodes)return true;try{const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();
-   const g=()=>ctx.createGain(),lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=20000;lp.Q.value=.7;
-   const dry=g(),wet=g(),dist=g(),drive=g(),out=g();wet.gain.value=0;dist.gain.value=0;drive.gain.value=2.5;
-   const ws=ctx.createWaveShaper();ws.curve=curve();ws.oversample='2x';
-   const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=120;const dlp=ctx.createBiquadFilter();dlp.type='lowpass';dlp.frequency.value=4500;
-   const wlp=ctx.createBiquadFilter();wlp.type='lowpass';wlp.frequency.value=3000;const sum=g();
-   [[.09,.4],[.17,.3],[.26,.22]].forEach(([t,v])=>{const d=ctx.createDelay(1);d.delayTime.value=t;const k=g();k.gain.value=v;lp.connect(d);d.connect(k);k.connect(sum);});
-   sum.connect(wlp);wlp.connect(wet);
-   lp.connect(dry);lp.connect(drive);drive.connect(ws);ws.connect(hp);hp.connect(dlp);dlp.connect(dist);
-   dry.connect(out);wet.connect(out);dist.connect(out);out.connect(ctx.destination);
-   nodes={lp,dry,wet,dist,drive,out};return true;}catch(e){console.warn('void music',e);nodes=null;return false;}}
-  function attach(){const a=taCenturyMusic._audio&&taCenturyMusic._audio();if(!a)return false;if(a===el)return true;
-   if(!build())return false;try{let s=srcs.get(a);if(!s){s=ctx.createMediaElementSource(a);srcs.set(a,s);}if(el&&srcs.get(el))try{srcs.get(el).disconnect();}catch(_){}s.connect(nodes.lp);el=a;return true;}catch(e){console.warn('void music attach',e);return false;}}
-  function set(a,b,tc){if(!nodes)return;const t=ctx.currentTime,f=a<1?20000*Math.pow(3500/20000,a):3500*Math.pow(1000/3500,b);
-   const drv=2.5*Math.pow(6/2.5,a*.4+b*.6),comp=Math.pow(2.5/drv,.55);
-   nodes.lp.frequency.setTargetAtTime(f,t,tc);nodes.wet.gain.setTargetAtTime(.4*a,t,tc);
-   nodes.dry.gain.setTargetAtTime(1-.25*a-.2*b,t,tc);nodes.dist.gain.setTargetAtTime((.12*a+.1*b)*comp,t,tc);nodes.drive.gain.setTargetAtTime(drv,t,tc);
-   nodes.out.gain.setTargetAtTime((1-a)+a*1.09/(1.4+.3*b),t,tc);}   // 響きと歪みで大きく聞こえる分を下げ、さらに黒い世界では入る前より少し小さく（約-2.5dB）
-  function tick(){if(!live)return;if(!el||el!==(taCenturyMusic._audio&&taCenturyMusic._audio()))attach();
-   if(ctx&&ctx.state==='suspended'&&!document.hidden)ctx.resume().catch(()=>{});
-   const a=ss((performance.now()-onAt)/1000);let hp=.4;try{hp=(+taBoss.w.dataset.metalHp||0)/taBoss.max;}catch(_){}
-   const vk=window.taBossVoidK||.4,zk=window.taBossVoidZeroK||.05;set(a,ss((vk-hp)/(vk-zk)),.12);}
-  return{on(){if(live)return;if(!attach())return;live=true;onAt=performance.now();if(ctx.state==='suspended')ctx.resume().catch(()=>{});clearInterval(timer);timer=setInterval(tick,50);tick();},
-   off(){if(!live)return;live=false;clearInterval(timer);timer=0;set(0,0,.3);},
-   _tap:()=>nodes&&{ctx,out:nodes.out},
-   _rms(){if(!nodes)return -1;const an=ctx.createAnalyser();an.fftSize=2048;nodes.out.connect(an);const d=new Float32Array(2048);return new Promise(r=>setTimeout(()=>{an.getFloatTimeDomainData(d);let q=0;for(const v of d)q+=v*v;try{nodes.out.disconnect(an);}catch(_){}r(Math.sqrt(q/d.length));},300));},
-   _k:()=>nodes&&{f:nodes.lp.frequency.value,dist:nodes.dist.gain.value,dry:nodes.dry.gain.value,drive:nodes.drive.gain.value,state:ctx.state,live}};})();
  // 走査線が下へ抜けたあと、その乱れが下の枠（時間・得点 → 玉）へこぼれ、不規則に点滅する。強く光った瞬間だけ赤と青緑にずれる
  function frameFlick(){try{
   const tg=[['#taTimeBox',150],['#taScoreBox',190],['#viewMain>.ta-items',270]];
@@ -19866,7 +19847,6 @@ html,body{transition:background-color .9s ease-in}
   frameFlick();
   if(!first){prepare();return;}
   window.taBossVoid=true;root.classList.add('ta-boss-dark');   // 枠の点灯を消す
-  try{window.taVoidMusic&&taVoidMusic.on();}catch(_){}
   try{if(taBoss&&(+taBoss.w.dataset.metalHp||0)/taBoss.max<=ZERO_K)window.taBossVoidClear();}catch(_){}
   v.style.transition='none';v.style.opacity='0';void v.offsetWidth;v.style.transition='opacity .54s ease-in';v.style.opacity='1';
   timers.push(setTimeout(()=>{if(!inBoss()){reset();return;}box.classList.add('void','held');root.classList.add('ta-boss-bg-alt');v.style.transition='';v.style.opacity='';prepare();},560));}
@@ -19874,7 +19854,7 @@ html,body{transition:background-color .9s ease-in}
  window.taBossVoidClear=()=>{window.taBossVoidZero=true;};
  window.taBossVoidZeroK=ZERO_K;window.taBossVoidK=VOID_K;
  // 真っ黒の中（体力30%〜5%）：いま漂っている言霊は消さず、新しく出す数だけを上限（taBossWordCap）で減らしていく
- function reset(){clearT();curSrc=null;try{if(window.taBossVoid&&window.taVoidMusic)taVoidMusic.off();}catch(_){}window.taBossVoid=false;window.taBossVoidZero=false;root.classList.remove('ta-boss-bg-alt','ta-boss-dark');if(box){box.classList.remove('on','held','scan','void');if(voidEl){voidEl.style.transition='';voidEl.style.opacity='';}show(()=>false,0);cur.removeAttribute('src');}}
+ function reset(){clearT();curSrc=null;window.taBossVoid=false;window.taBossVoidZero=false;root.classList.remove('ta-boss-bg-alt','ta-boss-dark');if(box){box.classList.remove('on','held','scan','void');if(voidEl){voidEl.style.transition='';voidEl.style.opacity='';}show(()=>false,0);cur.removeAttribute('src');}}
  // テレポートの始まりに呼ばれる（ボスが消える約0.52秒 → 0.54秒後に別の場所へ現れる）
  function warp(){if(!inBoss())return;build();clearT();
   if(bossLow()||box.classList.contains('void')){warpVoid();return;}
