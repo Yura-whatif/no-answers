@@ -7377,7 +7377,11 @@ let nextOddAt = Date.now() + 30000, forceOdd = false;
 let nextMultiAt = Date.now() + 15000, forceMulti = false;
 let nextPullAt = Date.now() + 35000, forcePull = false;   // 引き寄せ：最短55秒おき（以前45秒）
 // 爆弾発言：触れると一拍おいて爆発し、引き寄せと同じ広さの言霊にダメージ2（金属の銀は砕け、金はひびが入る）。範囲内の爆弾発言は誘爆する
-let nextBombAt = Date.now() + 25000, forceBomb = false;   // 爆弾発言：最短25秒おき（引き寄せより出やすい）
+let nextBombAt = Date.now() + 25000, forceBomb = false;
+// 混雑中（奥義・爆弾の爆発・交差の爆発・時間停止・降る記憶／昇る想いの最中と、そのあと少しの間）は、爆弾発言と引き寄せを新しく出さない（あとに回す）
+let taHeavyUntil = 0;
+function taHeavyMark(ms){ taHeavyUntil = Math.max(taHeavyUntil, Date.now() + ms); }
+function taHeavyBusy(){ try{ return Date.now() < taHeavyUntil || (typeof flood!=='undefined' && !!flood) || (typeof glowRemain!=='undefined' && glowRemain > 0) || !!(window.taCrossBusy && taCrossBusy()); }catch(_){ return false; } }   // 爆弾発言：最短25秒おき（引き寄せより出やすい）
 // 爆弾発言の出やすさ：第一〜四夜は8%・最短25秒おき。第五夜は16%・12秒おき。第六夜からは一夜ごとに +3%・1秒ずつ短く（第十夜 31%・7秒おき）
 // ボス戦の間は、爆弾発言を少なく・間隔を空ける（重なると重いため）：出る確率は半分、次までの間隔は最低16秒
 const TA_BOSS_BOMB_RATE=.5,TA_BOSS_BOMB_GAP=16000;
@@ -8976,6 +8980,7 @@ function taUltimateLayout(){
   if(gb&&!gb.hidden)wrap.style.top=Math.max(floodBottom,parseFloat(gb.style.top||10)+gb.offsetHeight+6)+'px';
 }
 function taUltimateShow(kind, text){
+  try{taHeavyMark(4000);}catch(_){}
   const wrap=document.getElementById('taUltimateLabels');if(!wrap)return null;
   const id=++taUltimateSequence, el=document.createElement('div');
   el.className='ta-ultimate-label';el.textContent=text;el.dataset.kind=kind;
@@ -9299,7 +9304,8 @@ function taMetalRate(){if(taMetalTestRate!=null)return taMetalTestRate;const c=t
  // 上限：第四夜までは40%、第五夜からは一夜ごとに +2%（第十夜で52%）
  const r=Math.min(n>=5?.4+.02*(Math.min(n,10)-4):.4,TA_METAL_RATE[Math.max(0,Math.min(TA_METAL_RATE.length-1,c))]+TA_METAL_NIGHT_ADD[Math.max(0,Math.min(TA_METAL_NIGHT_ADD.length-1,n))]);
  if(window.taBossVoid)return 0;   // ボスの黒い画面（体力30%以下）に入ったら、金属の言霊は新しく出さない
- return typeof taBoss!=='undefined'&&taBoss?r*.75:r;}   // ボス戦中は金属の言霊を少なめ（4分の3）に
+ const rr=r*.7;   // 全体に金属の言霊を減らす（どの夜も7割に）
+ return typeof taBoss!=='undefined'&&taBoss?rr*.75:rr;}   // ボス戦中は金属の言霊をさらに少なめ（4分の3）に
 // ───────── ボス「答えはない」（試作）─────────
 // 中央に漂い、一定間隔でまわりに言霊を生み出す。HP100。叩く・玉・奥義で削る（金属の言霊と同じ仕組みで当たる）。
 // HPの表示は採集エリアの上部。倒すと大きな光と輪で砕ける。
@@ -9714,12 +9720,12 @@ w.dataset.taTime="1";w.classList.add("ta-blue");}
   const multi = !opt.plain && !special && !odd && !flood && (forceMulti || (Date.now() > nextMultiAt && Math.random() < .07));
   if(multi){ w.textContent = "芽生え"; w.dataset.word = "芽生え"; w.classList.add("multi"); forceMulti = false; nextMultiAt = Date.now() + 35000; w.setAttribute("aria-label", "芽生え（触れると言葉が芽吹く）"); }
   // 引き寄せ：触れると、画面の言葉をすべて吸い寄せる
-  const pull = !opt.plain && !special && !odd && !multi && !flood && (forcePull || (Date.now() > nextPullAt && Math.random() < .05 && !taBombBoss()));   // ボス戦中は引き寄せを出さない
+  const pull = !opt.plain && !special && !odd && !multi && !flood && (forcePull || (Date.now() > nextPullAt && Math.random() < .05 && !taBombBoss() && !taHeavyBusy()));   // ボス戦中は引き寄せを出さない
   if(pull){ w.textContent = "引き寄せ"; w.dataset.word = "引き寄せ"; w.classList.add("pull"); forcePull = false; nextPullAt = Date.now() + 55000; w.setAttribute("aria-label", "引き寄せ（触れると言葉を吸い寄せる）");
     for(let i=0;i<3;i++) setTimeout(()=>{ if(!flood && !shattering && !libOpen) spawnWord({force:true, plain:true}); }, 120 + i*160 + Math.random()*150); }   // 引き寄せと一緒に、吸い寄せる言葉を数個まいておく
   // 爆弾発言：金属文字が出る章から、まれに現れる（テストモードでは「爆弾発言出現」でいつでも出せる）
   const bomb = !opt.plain && !special && !odd && !multi && !pull && !flood && !sakuraOn && taRunning
-    && (forceBomb || (Date.now() > nextBombAt && taMetalRate() > 0 && !taBombBoss() && Math.random() < taBombChance()));   // ボス戦中は爆弾発言を出さない   // 第五夜からは最初から出やすく、夜が進むほど増える
+    && (forceBomb || (Date.now() > nextBombAt && taMetalRate() > 0 && !taBombBoss() && !taHeavyBusy() && Math.random() < taBombChance()));   // ボス戦中は爆弾発言を出さない   // 第五夜からは最初から出やすく、夜が進むほど増える
   if(bomb){ w.textContent = "爆弾発言"; w.dataset.word = "爆弾発言"; w.classList.add("bomb","ta-metal"); w.dataset.metalHp = "2"; w.style.setProperty("--ta-metal-delay", (-Math.random()*3.4).toFixed(2)+"s"); try{ sfx._bombLoad(); }catch(_){} forceBomb = false; nextBombAt = Date.now() + taBombGap(); w.setAttribute("aria-label", "爆弾発言（黒鉄の金属：2回当てると、まわりの言霊ごと爆発する）"); }
   // 陽だまり（白）・月明かり（黒）：触れると、しばらく違和感が2倍
   // 懐中時計が近いとき（現れる20秒前から、漂っているあいだ）は、降る記憶・昇る想いが来やすい（待ち時間も短く）
@@ -10112,7 +10118,7 @@ const TA_BOMB_BOOM_MP3="SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAA
 let taBombLive = 0;   // いま爆発の効果が続いている爆弾発言の数（誘爆が重なったときに見た目を間引く）
 const TA_BOMB_FORM=300,TA_BOMB_HOLD=1000;   // 爆弾発言：丸くなるまで0.3秒＋溜め（小さく縮む）1秒
 function taBombExplode(x, y, self, chained=false){
-  taRunStat('bomb');
+  taRunStat('bomb');taHeavyMark(2500);
   if(!taRunning) return;
   track("bomb", "爆弾発言");
   taBombLive++; setTimeout(() => { taBombLive = Math.max(0, taBombLive - 1); }, (chained ? 140 : TA_BOMB_FORM + TA_BOMB_HOLD) + 1300);
@@ -14418,12 +14424,21 @@ const taOrbMergeFlights=[];
 const TA_ORB_MERGE_DISTANCE=40, TA_ORB_MERGE_WINDOW=100;
 function taFindMergedRewardFlight(x,y,isTime,boosted){
   const now=performance.now();
+  // 一度にたくさん飛ぶとき（0.3秒に6個以上）は、まとめる範囲を広げる（120px・0.26秒）。
+  // 同時に飛んでいる玉が8個以上なら、距離に関係なく、いちばん新しい同じ種類の玉にまとめる（得点は1語ずつ、いつも通り）
+  let recent=0,live=0;
+  for(let i=taOrbMergeFlights.length-1;i>=0;i--){const f=taOrbMergeFlights[i];
+    if(now-f.at>900 || !f.orb.isConnected){taOrbMergeFlights.splice(i,1);continue;}
+    live++;if(now-f.at<300)recent++;}
+  const dense=recent>=6,win=dense?260:TA_ORB_MERGE_WINDOW,dist=dense?120:TA_ORB_MERGE_DISTANCE,crowd=live>=8;
   for(let i=taOrbMergeFlights.length-1;i>=0;i--){
     const f=taOrbMergeFlights[i];
-    if(now-f.at>TA_ORB_MERGE_WINDOW || !f.orb.isConnected){taOrbMergeFlights.splice(i,1);continue;}
-    if(f.isTime===isTime && f.boosted===boosted && Math.hypot(f.x-x,f.y-y)<=TA_ORB_MERGE_DISTANCE){
+    if(f.isTime!==isTime || f.boosted!==boosted)continue;
+    const near=now-f.at<=win && Math.hypot(f.x-x,f.y-y)<=dist;
+    if(near || (crowd && now-f.at<450)){
       f.count++;
       f.orb.dataset.mergedCount=String(f.count);
+      if(f.count>2)f.orb.style.scale=Math.min(1.6,1+.06*(f.count-2)).toFixed(2);   // まとめた分だけ少し大きく
       return true;
     }
   }
@@ -15456,6 +15471,7 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
  // ボス戦中のスマホは、最初から装飾を一段軽くしておく（火花の数を減らす・線の光のにじみをやめる。当たり判定や得点は同じ）
  function taFxTier(){const t=Math.max(taAdaptiveLevel,taFastLevel);return (taMobileFx&&typeof taBoss!=='undefined'&&taBoss)?Math.max(1,t):t;}
  window.taFxTier=()=>taFxTier();
+ window.taCrossBusy=()=>crossBursts.length>0;   // 交差の爆発の最中（爆弾発言・引き寄せを出さない目安）
  // Stage 6: compound-skill load guard. Only decorative work is reduced.
  // Cross collection pulses, stop rewards, hit tests and +value UI remain intact.
  function taCompoundFxLevel(){
@@ -15979,7 +15995,10 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
  function rewardTick(now){
   const dt=Math.min(.15,(now-rewardLast)/1000);rewardLast=now;
   if(!active()&&taNightBonus.phase!=='collect'&&rewardOrb)removeRewardOrb();
-  if(active()&&!flood&&!comboPaused){
+  // ボスを倒したあと（エンディングへ向かう間）は白銀玉を出さず、漂っているものも消す（採集エリアには何も残さない）
+  const ending=typeof taEnding!=='undefined'&&taEnding;
+  if(ending&&rewardOrb)removeRewardOrb(true);
+  if(active()&&!flood&&!comboPaused&&!ending){
    if(rewardOrb){rewardVisibleElapsed+=dt;if(rewardVisibleElapsed>=6)removeRewardOrb(true);else rewardOrb.classList.toggle('expiring',rewardVisibleElapsed>5);}
    // ボスの黒い画面では白銀玉がずっと出やすい（時間を3.5倍で数える：32〜46秒ごと → 9〜13秒ごと）
    else{rewardElapsed+=dt*(window.taBossVoid?3.5:1);if(rewardElapsed>=rewardNext){rewardElapsed=0;rewardNext=(32+Math.random()*14)*(typeof taStarRunValue==='function'?taStarRunValue('silverRate')/100:1);spawnRewardOrb();}}
@@ -16020,8 +16039,16 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
  // Bulk-clear optimization stage 2: limit simultaneous decorative word echoes.
  // The hit, rewards, mastery and combo logic are deliberately unaffected.
  let taWordFxWindowStart=0,taWordFxWindowCount=0;
+ // 燃える・凍る文字の総数の上限：直近0.7秒で 10個（重いときは8／6個）まで。爆風や交差の爆発で一度に何十個も消すときの山を削る
+ const taWordFxRecent=[];
  function taWordFxAllowed(){
   const now=performance.now();
+  while(taWordFxRecent.length&&now-taWordFxRecent[0]>700)taWordFxRecent.shift();
+  const capT=[10,8,6][taFxTier()]||6;
+  if(taWordFxRecent.length>=capT)return false;
+  const ok=taWordFxAllowedBurst(now);if(ok)taWordFxRecent.push(now);return ok;
+ }
+ function taWordFxAllowedBurst(now){
   if(now-taWordFxWindowStart>=180){taWordFxWindowStart=now;taWordFxWindowCount=0;}
   const n=taWordFxWindowCount++;
   // Keep the first eight impacts visible, then sample echoes during a burst.
@@ -16033,9 +16060,15 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
  // 爆弾発言から使う：紅玉の炎で燃える見た目だけ（火の粉は少なめ：爆発の火花と重なるため）
  let taWordFxSparkK=1;
  window.taFireWordFx=w=>{taWordFxSparkK=.5;try{wordFx(w,'fire');}finally{taWordFxSparkK=1;}wakeFx();};
+ // 上限を超えた分：燃える文字の代わりに、文字の写しが0.25秒で薄れて消えるだけ（火の粉・光のにじみなし）。これも直近0.7秒で30個まで
+ const taWordLiteRecent=[];
+ function wordFxLite(w){try{const now=performance.now();while(taWordLiteRecent.length&&now-taWordLiteRecent[0]>700)taWordLiteRecent.shift();if(taWordLiteRecent.length>=30)return;taWordLiteRecent.push(now);
+  const r=taCrossRectCache.get(w)||w.getBoundingClientRect();if(!r.width)return;const fx=document.createElement('span');fx.className='ta-element-word-fx';fx.textContent=w.textContent;
+  fx.style.left=(r.left+r.width/2)+'px';fx.style.top=(r.top+r.height/2)+'px';fx.style.color='#ffcf9a';fx.style.textShadow='none';fx.style.willChange='transform,opacity';document.body.append(fx);
+  fx.animate([{opacity:.9,transform:'translate(-50%,-50%) scale(1)'},{opacity:0,transform:'translate(-50%,-70%) scale(.85)'}],{duration:250,easing:'ease-out',fill:'forwards'}).onfinish=()=>fx.remove();}catch(_){}}
  function wordFx(w,type){
 const __ta100Start=window.__ta100Profile.start();try {
-if(!taWordFxAllowed())return;const r=taCrossRectCache.get(w)||w.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;const fx=document.createElement('span');fx.className='ta-element-word-fx';fx.textContent=w.textContent;fx.style.left=x+'px';fx.style.top=y+'px';const cross=type==='fire'&&w.dataset.taCrossHit==='1';   // 交差の爆発：動きは紅のまま、紅と蒼のあいだの紫に光り、火の粉は赤と水色を半分ずつ
+if(!taWordFxAllowed()){wordFxLite(w);return;}const r=taCrossRectCache.get(w)||w.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;const fx=document.createElement('span');fx.className='ta-element-word-fx';fx.textContent=w.textContent;fx.style.left=x+'px';fx.style.top=y+'px';const cross=type==='fire'&&w.dataset.taCrossHit==='1';   // 交差の爆発：動きは紅のまま、紅と蒼のあいだの紫に光り、火の粉は赤と水色を半分ずつ
 fx.style.color=cross?'#f0c8ff':type==='fire'?'#ffba69':'#d9faff';fx.style.textShadow=cross?'0 0 10px #b44dff,0 0 20px #6f7bff':type==='fire'?'0 0 10px #ff4b16,0 0 20px #f86a20':'0 0 10px #8ce6ff,0 0 20px #65b9ff';document.body.append(fx);
 const sparkX=(px,py,n)=>{n=Math.max(2,Math.round(n*taWordFxSparkK));if(cross){spark(px,py,'fire',Math.ceil(n/2));spark(px,py,'ice',Math.ceil(n/2));}else spark(px,py,type,n);};
  // 負荷対策（スマホ）：燃える・凍る文字は、明るさ・ぼかしのフィルターを使わず、大きさと透明度だけで消す（フィルターは1文字ごとにGPUで描き直すため）
