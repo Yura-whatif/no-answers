@@ -19723,7 +19723,10 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
 #viewMain>.hero>.ta-bg-glitch{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit;visibility:hidden}
 #viewMain>.hero>.ta-bg-glitch.on{visibility:visible}
 #viewMain>.hero>.ta-bg-glitch>i{position:absolute;left:-16px;right:-16px;overflow:hidden;opacity:0;display:block}
-#viewMain>.hero>.ta-bg-glitch.on>i{will-change:opacity,transform}   /* 帯は描画を分けておき、ちらつかせても描き直さない（ボス戦の間だけ） */
+#viewMain>.hero>.ta-bg-glitch.on>i{will-change:opacity,transform}
+/* 黒い世界のテレポート：消えた得点・時間・玉の枠が、走査線の乱れに合わせて不規則にちらつく */
+.ta-frame-flick{position:fixed;z-index:30;pointer-events:none;box-sizing:border-box;border:1px solid rgba(228,234,255,.85);box-shadow:0 0 6px rgba(200,215,255,.45),inset 0 0 6px rgba(200,215,255,.25);opacity:0;will-change:opacity,transform}
+.ta-frame-flick.rgb{box-shadow:-2px 0 0 rgba(255,50,90,.75),2px 0 0 rgba(40,235,255,.75),0 0 8px rgba(220,230,255,.55),inset 0 0 6px rgba(200,215,255,.3)}   /* 帯は描画を分けておき、ちらつかせても描き直さない（ボス戦の間だけ） */
 #viewMain>.hero>.ta-bg-glitch>i>img{position:absolute;left:16px;right:auto;bottom:auto;display:block;object-fit:cover;object-position:center center;max-width:none;opacity:1!important;transform:none!important;transition:none!important;filter:none!important}   /* .hero img の「薄く入る・少し拡大」を打ち消し、背景の絵と同じ位置・大きさにそろえる */
 /* 色ずれ：帯の端に赤と水色のにじみ（帯ごとに固定の絵なので、出し入れしても描き直さない） */
 #viewMain>.hero>.ta-bg-glitch>i.r::after,#viewMain>.hero>.ta-bg-glitch>i.c::after{content:"";position:absolute;inset:0;pointer-events:none}
@@ -19832,6 +19835,21 @@ html,body{transition:background-color .9s ease-in}
    _tap:()=>nodes&&{ctx,out:nodes.out},
    _rms(){if(!nodes)return -1;const an=ctx.createAnalyser();an.fftSize=2048;nodes.out.connect(an);const d=new Float32Array(2048);return new Promise(r=>setTimeout(()=>{an.getFloatTimeDomainData(d);let q=0;for(const v of d)q+=v*v;try{nodes.out.disconnect(an);}catch(_){}r(Math.sqrt(q/d.length));},300));},
    _k:()=>nodes&&{f:nodes.lp.frequency.value,dist:nodes.dist.gain.value,dry:nodes.dry.gain.value,drive:nodes.drive.gain.value,state:ctx.state,live}};})();
+ // 走査線が下へ抜けたあと、その乱れが下の枠（時間・得点 → 玉）へこぼれ、不規則に点滅する。強く光った瞬間だけ赤と青緑にずれる
+ function frameFlick(){try{
+  const tg=[['#taTimeBox',150],['#taScoreBox',190],['#viewMain>.ta-items',270]];
+  const clips=['inset(0)','inset(0 0 calc(100% - 2px) 0)','inset(0 50% 0 0)','inset(0 0 0 50%)','inset(calc(100% - 2px) 0 0 0)','inset(0 0 40% 0)'];
+  for(const [sel,base] of tg){const el=document.querySelector(sel);if(!el)continue;const r=el.getBoundingClientRect();if(!r.width||!r.height)continue;
+   const f=document.createElement('div');f.className='ta-frame-flick';f.setAttribute('aria-hidden','true');
+   Object.assign(f.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',borderRadius:getComputedStyle(el).borderRadius||'0'});
+   document.body.append(f);
+   const n=2+Math.floor(Math.random()*3);let t=base+Math.random()*90;
+   for(let i=0;i<n;i++){const on=t,len=30+Math.random()*45,op=.15+Math.random()*.85;
+    timers.push(setTimeout(()=>{f.style.opacity=op.toFixed(2);f.style.clipPath=clips[Math.random()<.4?0:1+Math.floor(Math.random()*(clips.length-1))];
+     f.classList.toggle('rgb',op>.7);f.style.transform=op>.7?`translate3d(${((Math.random()-.5)*4).toFixed(0)}px,0,0)`:'';},on));
+    timers.push(setTimeout(()=>{f.style.opacity='0';},on+len));t=on+len+20+Math.random()*80;}
+   setTimeout(()=>f.remove(),900);}
+ }catch(_){}}
  function warpVoid(){   // 消えていく間に闇が濃くなり、現れる瞬間に真っ黒になって、そのまま残る。黒の上でもノイズが見えるよう、景色の切れ端が帯でちらつき、色の帯と走査線が走る
   const v=voidLayer();const first=!box.classList.contains('void');box.classList.add('on','scan');
   if(!layout()){box.classList.remove('scan');}
@@ -19845,6 +19863,7 @@ html,body{transition:background-color .9s ease-in}
    Object.assign(bx.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
    for(let i=0;i<5;i++){const b=document.createElement('i');b.style.top=(Math.random()*92).toFixed(1)+'%';b.style.height=(2+Math.random()*8).toFixed(0)+'px';b.style.animationDelay=(Math.random()*.3).toFixed(2)+'s';bx.append(b);}
    document.body.append(bx);timers.push(setTimeout(()=>bx.remove(),800));}catch(_){}
+  frameFlick();
   if(!first){prepare();return;}
   window.taBossVoid=true;root.classList.add('ta-boss-dark');   // 枠の点灯を消す
   try{window.taVoidMusic&&taVoidMusic.on();}catch(_){}
