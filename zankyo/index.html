@@ -19807,7 +19807,7 @@ html,body{transition:background-color .9s ease-in}
   function curve(){const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.atan(x*3)/Math.atan(3);}return c;}
   function build(){if(nodes)return true;try{const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();
    const g=()=>ctx.createGain(),lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=20000;lp.Q.value=.7;
-   const dry=g(),wet=g(),dist=g(),drive=g(),out=g();wet.gain.value=0;dist.gain.value=0;drive.gain.value=3;
+   const dry=g(),wet=g(),dist=g(),drive=g(),out=g();wet.gain.value=0;dist.gain.value=0;drive.gain.value=2.5;
    const ws=ctx.createWaveShaper();ws.curve=curve();ws.oversample='2x';
    const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=120;const dlp=ctx.createBiquadFilter();dlp.type='lowpass';dlp.frequency.value=4500;
    const wlp=ctx.createBiquadFilter();wlp.type='lowpass';wlp.frequency.value=3000;const sum=g();
@@ -19819,10 +19819,10 @@ html,body{transition:background-color .9s ease-in}
   function attach(){const a=taCenturyMusic._audio&&taCenturyMusic._audio();if(!a)return false;if(a===el)return true;
    if(!build())return false;try{let s=srcs.get(a);if(!s){s=ctx.createMediaElementSource(a);srcs.set(a,s);}if(el&&srcs.get(el))try{srcs.get(el).disconnect();}catch(_){}s.connect(nodes.lp);el=a;return true;}catch(e){console.warn('void music attach',e);return false;}}
   function set(a,b,tc){if(!nodes)return;const t=ctx.currentTime,f=a<1?20000*Math.pow(3500/20000,a):3500*Math.pow(1000/3500,b);
-   const drv=3*Math.pow(12/3,a*.4+b*.6),comp=Math.pow(3/drv,.55);
+   const drv=2.5*Math.pow(6/2.5,a*.4+b*.6),comp=Math.pow(2.5/drv,.55);
    nodes.lp.frequency.setTargetAtTime(f,t,tc);nodes.wet.gain.setTargetAtTime(.4*a,t,tc);
-   nodes.dry.gain.setTargetAtTime(1-.4*a-.3*b,t,tc);nodes.dist.gain.setTargetAtTime((.24*a+.22*b)*comp,t,tc);nodes.drive.gain.setTargetAtTime(drv,t,tc);
-   nodes.out.gain.setTargetAtTime(1/(1+.4*a+.8*b),t,tc);}   // 響きと歪みで大きく聞こえる分を下げ、黒い世界に入る前とほぼ同じ音量に（5%の頃は少しだけ小さく）
+   nodes.dry.gain.setTargetAtTime(1-.25*a-.2*b,t,tc);nodes.dist.gain.setTargetAtTime((.12*a+.1*b)*comp,t,tc);nodes.drive.gain.setTargetAtTime(drv,t,tc);
+   nodes.out.gain.setTargetAtTime((1-a)+a*1.09/(1.4+.3*b),t,tc);}   // 響きと歪みで大きく聞こえる分を下げ、さらに黒い世界では入る前より少し小さく（約-2.5dB）
   function tick(){if(!live)return;if(!el||el!==(taCenturyMusic._audio&&taCenturyMusic._audio()))attach();
    if(ctx&&ctx.state==='suspended'&&!document.hidden)ctx.resume().catch(()=>{});
    const a=ss((performance.now()-onAt)/1000);let hp=.4;try{hp=(+taBoss.w.dataset.metalHp||0)/taBoss.max;}catch(_){}
