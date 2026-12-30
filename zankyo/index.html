@@ -18290,7 +18290,7 @@ body>.ta-dual-clock.clock-persistent{position:fixed!important;z-index:24!importa
  // 曲の一覧は夜ごとの設定（TA_NIGHTS の song）から作る
  const SONGS=Object.keys(TA_NIGHTS).map(Number).map(n=>({night:n,title:TA_NIGHTS[n].song.title,nights:'第'+TA_NIGHT_KANJI[n]+'夜',src:taNightSongSrc(n)}));
  // エンディングの曲：エンドロールを最後まで見ると解放（cleared に 99 を入れる）
- const TA_SONG_ENDING=99;SONGS.push({night:TA_SONG_ENDING,ending:true,title:'No Answers',nights:'エンディング',src:'../audio/No_Answers.mp3?v=20261227c'});
+ const TA_SONG_ENDING=99;SONGS.push({night:TA_SONG_ENDING,ending:true,title:'No Answers',nights:'エンディング',src:'../audio/No_Answers.mp3?v=20261230c'});
  const KANJI=['','一','二','三','四','五','六','七','八'];
  const VOLUME=.3,FADE_IN=700,FADE_OUT=450;
  const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v.filter(n=>Number.isInteger(n)):[];}catch(_){return [];}};
@@ -18822,14 +18822,14 @@ window.taEndLog=taEndLog;
 const taEndRoll=(()=>{
  const BGS=['above_clouds.webp?v=20261127','white_light_study.webp','neon_city.webp','green_meadow.webp','wasteland_moon.webp','red_sky_castle.webp','festival_night.webp','sunset_castle.webp','dawn_castle.webp','meteor_night.webp','lantern_study.webp','night_study.webp'];
  const SPEED=46;            // 巻物の速さ（px/秒）
- const SONG='../audio/No_Answers.mp3?v=20261227c',SONG_TITLE='No Answers';   // エンドロールの曲（The Sitar's Weeping Reel の24.55秒目から切り出したもの）
+ const SONG='../audio/No_Answers.mp3?v=20261230c',SONG_TITLE='No Answers';   // エンドロールの曲（the_winter_pier の1分12.72秒目＝盛り上がりの前打ちの立ち上がりから切り出したもの。音の頭から始まるので、つなぎ目が分からない）
  // 曲は前もって読み込んでおく（ボスが現れたとき・テストモードを開いたとき）。読み込みが遅いと、暗転やロゴが曲より先に進んでしまうため
  let preSong=null;function preload(){if(!preSong){preSong=new Audio(SONG);preSong.preload='auto';try{preSong.load();}catch(_){}}}
  function takeSong(){const a=preSong||new Audio(SONG);preSong=null;a.preload='auto';return a;}
- const LOGO_IN=1.08,LOGO_HOLD=13.5,LOGO_OUT=16.5;   // 曲の最初の盛り上がり（1.10秒）にロゴをバンっと出し、13.5秒から3秒で消える
- const SONG_LEN=156.6;   // No_Answers.mp3 の長さ（秒）。曲を切っているときの終わりの目安
+ const LOGO_IN=0.55,LOGO_HOLD=9,LOGO_OUT=11.5;   // 盛り上がりの一拍目（0.56秒）にロゴをバンっと出し、9秒から2.5秒で消える
+ const SONG_LEN=99.3;   // No_Answers.mp3 の長さ（秒）。曲を切っているときの終わりの目安
  const DARK_LEAD=2.3;   // 暗転（3.4秒）を先に始め、2.3秒後に曲を鳴らす＝暗転しきったところで最初の盛り上がりとロゴ
- const INTRO=17;            // 曲の始まりから：ロゴ → 17秒から巻物
+ const INTRO=12;            // 曲の始まりから：ロゴ → 12秒から巻物
  let root=null,running=false;
  const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
  const fmt=n=>Math.floor(Number(n)||0).toLocaleString('ja-JP');
@@ -18922,7 +18922,7 @@ const taEndRoll=(()=>{
    music.volume=.33;};   // フェードインせず、最初からそのままの音量で
   // 長さ：巻物の高さから決める
   // 曲が終わるときに記録画面が出るので、Thank you for playing が曲の終わりの約12秒前までに出るよう、長いときは少し速く流す
-  const H=innerHeight,RH=roll.offsetHeight,SP=Math.max(SPEED,(RH+H)/Math.max(30,SONG_LEN-20-INTRO-1.5)),R=(RH+H)/SP,E=INTRO+R;   // Thank you は記録画面（残り5秒）の約12秒前までに
+  const H=innerHeight,RH=roll.offsetHeight,SP=Math.max(SPEED,(RH+H)/Math.max(30,SONG_LEN-12-INTRO-1.5)),R=(RH+H)/SP,E=INTRO+R;   // Thank you は記録画面（残り5秒）の約12秒前までに
   // 背景の切り替え時刻：序の始まりから巻物の終わりまでに12枚
   const bgStep=(R-1)/(BGS.length-1);let bgIdx=-1,front=0;   // 景色は巻物が始まってから（それまでは真っ黒）
   const showBg=i=>{bgIdx=i;const img=imgs[front^1];img.onload=()=>{imgs[front].classList.remove('show');img.classList.add('show');front^=1;
