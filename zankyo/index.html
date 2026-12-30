@@ -9858,6 +9858,9 @@ w.dataset.taTime="1";w.classList.add("ta-blue");}
       const at=performance.now();
       if(!taDenseSwipe || at-taSwipeLastArrivalSound>260){sfx.arrive();taSwipeLastArrivalSound=at;}
     };
+    // 爆弾発言の爆風に当たった言霊：紅玉の炎と同じ燃え方で消え、光の玉はいつも通り飛ぶ（言霊の写しは作らない：燃える文字が写しの代わり）
+    const bombBurn = !!(w._bombBurn && window.taFireWordFx);
+    if(bombBurn) try{ window.taFireWordFx(w); }catch(_){}
     // v46 A/B diagnostic: remove ONLY the per-word pickup visual pipeline.
     // Score/time/combo and the original arrival timing are preserved.
     // Default mode remains unchanged; activate with ?fastpickup=1.
@@ -9894,7 +9897,8 @@ w.dataset.taTime="1";w.classList.add("ta-blue");}
     const taV49SkipTextCopy = taV49NormalPickup && thunderPickup;
     const taV49SkipPickupMist = taV49NormalPickup;
     // v47: isolate word-copy/mist effects from the flying reward orb.
-    if(window.__taPickupMode==='orbonly' || taV49SkipTextCopy) w.remove();
+    // 爆弾発言・全部なかったことに（交差の爆発）で燃えた言霊は、燃える文字が写しの代わりになるので写しを作らない（光の玉は飛ぶ）
+    if(window.__taPickupMode==='orbonly' || taV49SkipTextCopy || bombBurn || w.dataset.taCrossHit === '1') w.remove();
     else {
     const f = w.cloneNode(true); f.classList.add("flying");
     if(thunderPickup){f.classList.remove('ta-thunder-bloom');f.style.animation='none';f.style.visibility='hidden';}
@@ -10172,6 +10176,7 @@ function taBombExplode(x, y, self, chained=false){
         if(!w.isConnected || w.classList.contains("got") || !taRunning) return;
         if(w.classList.contains("bomb")){ w._bombChained = true; w.dataset.metalHp = "0"; w._metalBreakDelay = 0; taMuteTouch = true; try{ w.click(); }finally{ taMuteTouch = false; } return; }   // 誘爆（金属でも一度で割れる）
         if(w.classList.contains("ta-metal") && !taMetalStrike(w, 2, "bomb")) return;   // 金はひびが入って残る
+        w._bombBurn = true;   // 爆風に当たった言霊は、紅玉の炎に当たったときと同じように燃えて消える
         taMuteTouch = true; try{ w.click(); }finally{ taMuteTouch = false; }
       }
   };
@@ -16021,11 +16026,14 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
   if(tier===1)return n<6 || (n<20 && n%4===0);
   return n<8 || (n<24 && n%4===0);
  }
+ // 爆弾発言から使う：紅玉の炎で燃える見た目だけ（火の粉は少なめ：爆発の火花と重なるため）
+ let taWordFxSparkK=1;
+ window.taFireWordFx=w=>{taWordFxSparkK=.5;try{wordFx(w,'fire');}finally{taWordFxSparkK=1;}wakeFx();};
  function wordFx(w,type){
 const __ta100Start=window.__ta100Profile.start();try {
 if(!taWordFxAllowed())return;const r=taCrossRectCache.get(w)||w.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;const fx=document.createElement('span');fx.className='ta-element-word-fx';fx.textContent=w.textContent;fx.style.left=x+'px';fx.style.top=y+'px';const cross=type==='fire'&&w.dataset.taCrossHit==='1';   // 交差の爆発：動きは紅のまま、紅と蒼のあいだの紫に光り、火の粉は赤と水色を半分ずつ
 fx.style.color=cross?'#f0c8ff':type==='fire'?'#ffba69':'#d9faff';fx.style.textShadow=cross?'0 0 10px #b44dff,0 0 20px #6f7bff':type==='fire'?'0 0 10px #ff4b16,0 0 20px #f86a20':'0 0 10px #8ce6ff,0 0 20px #65b9ff';document.body.append(fx);
-const sparkX=(px,py,n)=>{if(cross){spark(px,py,'fire',Math.ceil(n/2));spark(px,py,'ice',Math.ceil(n/2));}else spark(px,py,type,n);};
+const sparkX=(px,py,n)=>{n=Math.max(2,Math.round(n*taWordFxSparkK));if(cross){spark(px,py,'fire',Math.ceil(n/2));spark(px,py,'ice',Math.ceil(n/2));}else spark(px,py,type,n);};
  // 負荷対策（スマホ）：燃える・凍る文字は、明るさ・ぼかしのフィルターを使わず、大きさと透明度だけで消す（フィルターは1文字ごとにGPUで描き直すため）
  if(taMobileFx){fx.style.willChange='transform,opacity';const km=type==='fire'?[{opacity:1,transform:'translate(-50%,-50%) scale(1)'},{opacity:.95,transform:'translate(-50%,-75%) scale(1.14)',offset:.4},{opacity:0,transform:'translate(-50%,-145%) scale(.25) rotate(-9deg)'}]:[{opacity:1,transform:'translate(-50%,-50%) scale(1)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.25)',offset:.22},{opacity:0,transform:'translate(-50%,-50%) scale(1.7) rotate(8deg)'}];
   fx.animate(km,{duration:type==='fire'?650:470,easing:'ease-out',fill:'forwards'}).onfinish=()=>fx.remove();const hr0=taCrossHeroRect||hero.getBoundingClientRect();sparkX(x-hr0.left,y-hr0.top,type==='fire'?12:14);return;}
@@ -19715,6 +19723,9 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
 #viewMain>.hero>.ta-bg-glitch{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit;visibility:hidden}
 #viewMain>.hero>.ta-bg-glitch.on{visibility:visible}
 #viewMain>.hero>.ta-bg-glitch>i{position:absolute;left:-16px;right:-16px;overflow:hidden;opacity:0;display:block}
+#viewMain>.hero>.ta-bg-glitch.on>i{will-change:opacity,transform}   /* 帯は描画を分けておき、ちらつかせても描き直さない（ボス戦の間だけ） */
+.ta-yura-ghost{position:fixed;z-index:9001;pointer-events:none;overflow:hidden}
+.ta-yura-ghost>i{position:absolute;inset:0;display:block;opacity:0;will-change:opacity,transform}
 #viewMain>.hero>.ta-bg-glitch>i>img{position:absolute;left:16px;right:auto;bottom:auto;display:block;object-fit:cover;object-position:center center;max-width:none;opacity:1!important;transform:none!important;transition:none!important;filter:none!important}   /* .hero img の「薄く入る・少し拡大」を打ち消し、背景の絵と同じ位置・大きさにそろえる */
 /* 色ずれ：帯の端に赤と水色のにじみ（帯ごとに固定の絵なので、出し入れしても描き直さない） */
 #viewMain>.hero>.ta-bg-glitch>i.r::after,#viewMain>.hero>.ta-bg-glitch>i.c::after{content:"";position:absolute;inset:0;pointer-events:none}
@@ -19788,9 +19799,20 @@ html,body{transition:background-color .9s ease-in}
  const clearT=()=>{timers.forEach(clearTimeout);timers=[];};
  function settle(src){   // 新しい景色を、そのまま残る背景にする
   build();cur.src=src;curSrc=src;box.classList.add('on','held');box.classList.remove('scan');root.classList.add('ta-boss-bg-alt');show(()=>false,0);}
- let voidEl=null;const VOID_K=.30,ZERO_K=.05;   // 体力が30%以下でテレポートしたら真っ黒へ。そこから言霊を少しずつ減らし、5%以下で言霊ゼロ
+ let voidEl=null;const VOID_K=.40,ZERO_K=.05;   // 体力が40%以下でテレポートしたら真っ黒へ。そこから言霊を少しずつ減らし、5%以下で言霊ゼロ
  const bossLow=()=>{try{return taBoss&&(+taBoss.w.dataset.metalHp||0)/taBoss.max<=VOID_K;}catch(_){return false;}};
  function voidLayer(){build();if(!voidEl||!voidEl.isConnected){voidEl=document.createElement('div');voidEl.className='ta-bg-void';box.insertBefore(voidEl,cur.nextSibling);}return voidEl;}
+ // 黒い世界で消えたユラの顔が、テレポートのノイズの隙間に帯の形で一瞬のぞく（顔の絵を写した帯を、ずらしながら明滅させる）
+ function yuraGhost(){try{
+  const br=document.querySelector('body>.wrap>header>.brand.ta-face-header');if(!br)return;const r=br.getBoundingClientRect();if(!r.width||!r.height)return;
+  const cs=getComputedStyle(br,'::before'),g=document.createElement('div');g.className='ta-yura-ghost';g.setAttribute('aria-hidden','true');
+  Object.assign(g.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+  const bands=[];for(let i=0;i<3;i++){const b=document.createElement('i');Object.assign(b.style,{backgroundImage:cs.backgroundImage,backgroundSize:cs.backgroundSize,backgroundPosition:cs.backgroundPosition,backgroundRepeat:cs.backgroundRepeat});g.append(b);bands.push(b);}
+  document.body.append(g);
+  const step=k=>bands.forEach(b=>{if(Math.random()<.55){const t=Math.random()*80,h=8+Math.random()*26;b.style.clipPath=`inset(${t.toFixed(0)}% 0 ${Math.max(0,100-t-h).toFixed(0)}% 0)`;b.style.opacity=(.45+.5*Math.random()*(1-k*.5)).toFixed(2);b.style.transform=`translate3d(${((Math.random()-.5)*18).toFixed(0)}px,0,0)`;}else b.style.opacity='0';});
+  for(let i=0;i<8;i++)timers.push(setTimeout(()=>step(i/8),40+i*60));
+  setTimeout(()=>g.remove(),560);   // 次のテレポートで timers が消されても、必ず片づける
+ }catch(_){}}
  function warpVoid(){   // 消えていく間に闇が濃くなり、現れる瞬間に真っ黒になって、そのまま残る。黒の上でもノイズが見えるよう、景色の切れ端が帯でちらつき、色の帯と走査線が走る
   const v=voidLayer();const first=!box.classList.contains('void');box.classList.add('on','scan');
   if(!layout()){box.classList.remove('scan');}
@@ -19798,6 +19820,7 @@ html,body{transition:background-color .9s ease-in}
   const flick=k=>{const n=1+(Math.random()<.5?1:0),on=new Set();while(on.size<n)on.add(Math.floor(Math.random()*N));
    strips.forEach((st,i)=>{if(on.has(i)){st.style.opacity=(.35+.55*Math.random()*(1-k*.6)).toFixed(2);st.style.transform=`translate3d(${((Math.random()-.5)*22).toFixed(0)}px,0,0)`;}else{st.style.opacity='0';st.style.transform='';}});};
   for(let i=0;i<8;i++)timers.push(setTimeout(()=>{if(inBoss())flick(i/8);},i*62));
+  yuraGhost();
   timers.push(setTimeout(()=>{strips.forEach(st=>{st.style.opacity='0';st.style.transform='';});box.classList.remove('scan');},540));
   // 色の帯（採集エリアの上を横に走る）
   try{const r=hero.getBoundingClientRect(),bx=document.createElement('div');bx.className='ta-boss-noisebars';bx.setAttribute('aria-hidden','true');
