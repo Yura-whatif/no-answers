@@ -19724,8 +19724,6 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
 #viewMain>.hero>.ta-bg-glitch.on{visibility:visible}
 #viewMain>.hero>.ta-bg-glitch>i{position:absolute;left:-16px;right:-16px;overflow:hidden;opacity:0;display:block}
 #viewMain>.hero>.ta-bg-glitch.on>i{will-change:opacity,transform}   /* 帯は描画を分けておき、ちらつかせても描き直さない（ボス戦の間だけ） */
-.ta-yura-ghost{position:fixed;z-index:9001;pointer-events:none;overflow:hidden}
-.ta-yura-ghost>i{position:absolute;inset:0;display:block;opacity:0;will-change:opacity,transform}
 #viewMain>.hero>.ta-bg-glitch>i>img{position:absolute;left:16px;right:auto;bottom:auto;display:block;object-fit:cover;object-position:center center;max-width:none;opacity:1!important;transform:none!important;transition:none!important;filter:none!important}   /* .hero img の「薄く入る・少し拡大」を打ち消し、背景の絵と同じ位置・大きさにそろえる */
 /* 色ずれ：帯の端に赤と水色のにじみ（帯ごとに固定の絵なので、出し入れしても描き直さない） */
 #viewMain>.hero>.ta-bg-glitch>i.r::after,#viewMain>.hero>.ta-bg-glitch>i.c::after{content:"";position:absolute;inset:0;pointer-events:none}
@@ -19802,17 +19800,38 @@ html,body{transition:background-color .9s ease-in}
  let voidEl=null;const VOID_K=.40,ZERO_K=.05;   // 体力が40%以下でテレポートしたら真っ黒へ。そこから言霊を少しずつ減らし、5%以下で言霊ゼロ
  const bossLow=()=>{try{return taBoss&&(+taBoss.w.dataset.metalHp||0)/taBoss.max<=VOID_K;}catch(_){return false;}};
  function voidLayer(){build();if(!voidEl||!voidEl.isConnected){voidEl=document.createElement('div');voidEl.className='ta-bg-void';box.insertBefore(voidEl,cur.nextSibling);}return voidEl;}
- // 黒い世界で消えたユラの顔が、テレポートのノイズの隙間に帯の形で一瞬のぞく（顔の絵を写した帯を、ずらしながら明滅させる）
- function yuraGhost(){try{
-  const br=document.querySelector('body>.wrap>header>.brand.ta-face-header');if(!br)return;const r=br.getBoundingClientRect();if(!r.width||!r.height)return;
-  const cs=getComputedStyle(br,'::before'),g=document.createElement('div');g.className='ta-yura-ghost';g.setAttribute('aria-hidden','true');
-  Object.assign(g.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
-  const bands=[];for(let i=0;i<3;i++){const b=document.createElement('i');Object.assign(b.style,{backgroundImage:cs.backgroundImage,backgroundSize:cs.backgroundSize,backgroundPosition:cs.backgroundPosition,backgroundRepeat:cs.backgroundRepeat});g.append(b);bands.push(b);}
-  document.body.append(g);
-  const step=k=>bands.forEach(b=>{if(Math.random()<.55){const t=Math.random()*80,h=8+Math.random()*26;b.style.clipPath=`inset(${t.toFixed(0)}% 0 ${Math.max(0,100-t-h).toFixed(0)}% 0)`;b.style.opacity=(.45+.5*Math.random()*(1-k*.5)).toFixed(2);b.style.transform=`translate3d(${((Math.random()-.5)*18).toFixed(0)}px,0,0)`;}else b.style.opacity='0';});
-  for(let i=0;i<8;i++)timers.push(setTimeout(()=>step(i/8),40+i*60));
-  setTimeout(()=>g.remove(),560);   // 次のテレポートで timers が消されても、必ず片づける
- }catch(_){}}
+ // 黒い世界の曲：ボス戦の曲（夜の曲の音声要素）だけを Web Audio に通し、こもり・響き・歪みを掛ける。効果音は別の経路なのでクリアなまま。
+ // 入った瞬間に約1秒でこもって歪み始め、体力40%→5%で滑らかに強まる。タイムオーバーで戻るときは約1秒で元の音へ。
+ window.taVoidMusic=(()=>{let ctx=null,nodes=null,el=null,timer=0,onAt=0,live=false;const srcs=new WeakMap();
+  const ss=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+  function curve(){const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.atan(x*3)/Math.atan(3);}return c;}
+  function build(){if(nodes)return true;try{const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();
+   const g=()=>ctx.createGain(),lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=20000;lp.Q.value=.7;
+   const dry=g(),wet=g(),dist=g(),drive=g(),out=g();wet.gain.value=0;dist.gain.value=0;drive.gain.value=3;
+   const ws=ctx.createWaveShaper();ws.curve=curve();ws.oversample='2x';
+   const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=120;const dlp=ctx.createBiquadFilter();dlp.type='lowpass';dlp.frequency.value=4500;
+   const wlp=ctx.createBiquadFilter();wlp.type='lowpass';wlp.frequency.value=3000;const sum=g();
+   [[.09,.4],[.17,.3],[.26,.22]].forEach(([t,v])=>{const d=ctx.createDelay(1);d.delayTime.value=t;const k=g();k.gain.value=v;lp.connect(d);d.connect(k);k.connect(sum);});
+   sum.connect(wlp);wlp.connect(wet);
+   lp.connect(dry);lp.connect(drive);drive.connect(ws);ws.connect(hp);hp.connect(dlp);dlp.connect(dist);
+   dry.connect(out);wet.connect(out);dist.connect(out);out.connect(ctx.destination);
+   nodes={lp,dry,wet,dist,drive,out};return true;}catch(e){console.warn('void music',e);nodes=null;return false;}}
+  function attach(){const a=taCenturyMusic._audio&&taCenturyMusic._audio();if(!a)return false;if(a===el)return true;
+   if(!build())return false;try{let s=srcs.get(a);if(!s){s=ctx.createMediaElementSource(a);srcs.set(a,s);}if(el&&srcs.get(el))try{srcs.get(el).disconnect();}catch(_){}s.connect(nodes.lp);el=a;return true;}catch(e){console.warn('void music attach',e);return false;}}
+  function set(a,b,tc){if(!nodes)return;const t=ctx.currentTime,f=a<1?20000*Math.pow(3500/20000,a):3500*Math.pow(1000/3500,b);
+   const drv=3*Math.pow(12/3,a*.4+b*.6),comp=Math.pow(3/drv,.55);
+   nodes.lp.frequency.setTargetAtTime(f,t,tc);nodes.wet.gain.setTargetAtTime(.4*a,t,tc);
+   nodes.dry.gain.setTargetAtTime(1-.4*a-.3*b,t,tc);nodes.dist.gain.setTargetAtTime((.24*a+.22*b)*comp,t,tc);nodes.drive.gain.setTargetAtTime(drv,t,tc);
+   nodes.out.gain.setTargetAtTime(1/(1+.4*a+.8*b),t,tc);}   // 響きと歪みで大きく聞こえる分を下げ、黒い世界に入る前とほぼ同じ音量に（5%の頃は少しだけ小さく）
+  function tick(){if(!live)return;if(!el||el!==(taCenturyMusic._audio&&taCenturyMusic._audio()))attach();
+   if(ctx&&ctx.state==='suspended'&&!document.hidden)ctx.resume().catch(()=>{});
+   const a=ss((performance.now()-onAt)/1000);let hp=.4;try{hp=(+taBoss.w.dataset.metalHp||0)/taBoss.max;}catch(_){}
+   const vk=window.taBossVoidK||.4,zk=window.taBossVoidZeroK||.05;set(a,ss((vk-hp)/(vk-zk)),.12);}
+  return{on(){if(live)return;if(!attach())return;live=true;onAt=performance.now();if(ctx.state==='suspended')ctx.resume().catch(()=>{});clearInterval(timer);timer=setInterval(tick,50);tick();},
+   off(){if(!live)return;live=false;clearInterval(timer);timer=0;set(0,0,.3);},
+   _tap:()=>nodes&&{ctx,out:nodes.out},
+   _rms(){if(!nodes)return -1;const an=ctx.createAnalyser();an.fftSize=2048;nodes.out.connect(an);const d=new Float32Array(2048);return new Promise(r=>setTimeout(()=>{an.getFloatTimeDomainData(d);let q=0;for(const v of d)q+=v*v;try{nodes.out.disconnect(an);}catch(_){}r(Math.sqrt(q/d.length));},300));},
+   _k:()=>nodes&&{f:nodes.lp.frequency.value,dist:nodes.dist.gain.value,dry:nodes.dry.gain.value,drive:nodes.drive.gain.value,state:ctx.state,live}};})();
  function warpVoid(){   // 消えていく間に闇が濃くなり、現れる瞬間に真っ黒になって、そのまま残る。黒の上でもノイズが見えるよう、景色の切れ端が帯でちらつき、色の帯と走査線が走る
   const v=voidLayer();const first=!box.classList.contains('void');box.classList.add('on','scan');
   if(!layout()){box.classList.remove('scan');}
@@ -19820,7 +19839,6 @@ html,body{transition:background-color .9s ease-in}
   const flick=k=>{const n=1+(Math.random()<.5?1:0),on=new Set();while(on.size<n)on.add(Math.floor(Math.random()*N));
    strips.forEach((st,i)=>{if(on.has(i)){st.style.opacity=(.35+.55*Math.random()*(1-k*.6)).toFixed(2);st.style.transform=`translate3d(${((Math.random()-.5)*22).toFixed(0)}px,0,0)`;}else{st.style.opacity='0';st.style.transform='';}});};
   for(let i=0;i<8;i++)timers.push(setTimeout(()=>{if(inBoss())flick(i/8);},i*62));
-  yuraGhost();
   timers.push(setTimeout(()=>{strips.forEach(st=>{st.style.opacity='0';st.style.transform='';});box.classList.remove('scan');},540));
   // 色の帯（採集エリアの上を横に走る）
   try{const r=hero.getBoundingClientRect(),bx=document.createElement('div');bx.className='ta-boss-noisebars';bx.setAttribute('aria-hidden','true');
@@ -19829,6 +19847,7 @@ html,body{transition:background-color .9s ease-in}
    document.body.append(bx);timers.push(setTimeout(()=>bx.remove(),800));}catch(_){}
   if(!first){prepare();return;}
   window.taBossVoid=true;root.classList.add('ta-boss-dark');   // 枠の点灯を消す
+  try{window.taVoidMusic&&taVoidMusic.on();}catch(_){}
   try{if(taBoss&&(+taBoss.w.dataset.metalHp||0)/taBoss.max<=ZERO_K)window.taBossVoidClear();}catch(_){}
   v.style.transition='none';v.style.opacity='0';void v.offsetWidth;v.style.transition='opacity .54s ease-in';v.style.opacity='1';
   timers.push(setTimeout(()=>{if(!inBoss()){reset();return;}box.classList.add('void','held');root.classList.add('ta-boss-bg-alt');v.style.transition='';v.style.opacity='';prepare();},560));}
@@ -19836,7 +19855,7 @@ html,body{transition:background-color .9s ease-in}
  window.taBossVoidClear=()=>{window.taBossVoidZero=true;};
  window.taBossVoidZeroK=ZERO_K;window.taBossVoidK=VOID_K;
  // 真っ黒の中（体力30%〜5%）：いま漂っている言霊は消さず、新しく出す数だけを上限（taBossWordCap）で減らしていく
- function reset(){clearT();curSrc=null;window.taBossVoid=false;window.taBossVoidZero=false;root.classList.remove('ta-boss-bg-alt','ta-boss-dark');if(box){box.classList.remove('on','held','scan','void');if(voidEl){voidEl.style.transition='';voidEl.style.opacity='';}show(()=>false,0);cur.removeAttribute('src');}}
+ function reset(){clearT();curSrc=null;try{if(window.taBossVoid&&window.taVoidMusic)taVoidMusic.off();}catch(_){}window.taBossVoid=false;window.taBossVoidZero=false;root.classList.remove('ta-boss-bg-alt','ta-boss-dark');if(box){box.classList.remove('on','held','scan','void');if(voidEl){voidEl.style.transition='';voidEl.style.opacity='';}show(()=>false,0);cur.removeAttribute('src');}}
  // テレポートの始まりに呼ばれる（ボスが消える約0.52秒 → 0.54秒後に別の場所へ現れる）
  function warp(){if(!inBoss())return;build();clearT();
   if(bossLow()||box.classList.contains('void')){warpVoid();return;}
