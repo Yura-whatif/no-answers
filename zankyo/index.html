@@ -469,6 +469,7 @@ html[data-view="lib"] #taPlay{display:none!important}
 .ta-center-hit-plus{color:#fff;font:700 15px var(--mincho,serif);font-size:clamp(.85rem,3.6vw,1.45rem)!important;text-shadow:0 0 7px #fff,0 1px 5px #111}
 .ta-ice-shard{position:fixed;z-index:121;pointer-events:none;width:3px;height:7px;background:linear-gradient(#fff,#8cdcff);clip-path:polygon(50% 0,100% 60%,65% 100%,0 70%);box-shadow:0 0 5px #a9edff}
 .ta-ice-frozen-word{color:#d7f4ff;font-weight:bold;text-shadow:0 0 5px #fff,0 0 13px #6dd8ff,0 0 22px #278cce;filter:drop-shadow(0 0 3px #9cecff)}
+.ta-ice-frozen-word.lite{text-shadow:0 0 8px #6dd8ff;filter:none;will-change:opacity}   /* 重なったときの簡略版：光は1重だけ */
 /* スマホ・重いとき：凍った言霊の光は文字の影だけで出し、1語ごとのフィルター処理を省く */
 @media (pointer:coarse){.ta-ice-frozen-word{filter:none}}
 html.ta-lowfx .ta-ice-frozen-word{filter:none}
@@ -1114,9 +1115,10 @@ html.glow-moon .up-fly{color:#bcd0ff;text-shadow:0 0 8px rgba(160,190,255,.85);s
 #viewMain>.hero{transition:border-color 4.5s ease-in-out,box-shadow 4.5s ease-in-out;}
 #viewMain>.hero.rush{animation:none;border-color:var(--accent);box-shadow:0 0 22px 2px color-mix(in srgb,var(--accent) 55%,transparent),0 30px 60px -30px color-mix(in srgb,var(--ink) 45%,transparent);transition-duration:10s;}
 /* 内側の金色の光も同じ時間でフェードする。疑似要素は連鎖終了後も保持してフェードアウトさせる。 */
-#viewMain>.hero .drift::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:6;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 85%,transparent),inset 0 0 34px color-mix(in srgb,var(--accent) 45%,transparent);opacity:0;transition:opacity 4.5s ease-in-out;}
-#viewMain>.hero.rush .drift::after{animation:none;opacity:.7;transition-duration:10s;}
-@media (prefers-reduced-motion:reduce){#viewMain>.hero,#viewMain>.hero.rush,#viewMain>.hero .drift::after,#viewMain>.hero.rush .drift::after{transition:none;}#viewMain>.hero.rush .drift::after{opacity:.42;}}
+/* 連鎖の枠の光：採集エリアの外側の層（hero の直下）に置き、黒帯（z187）より手前に出す。帯の部分とも自然につながる */
+#viewMain>.hero>.ta-rushframe{position:absolute;inset:0;pointer-events:none;z-index:206;border-radius:inherit;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 85%,transparent),inset 0 0 34px color-mix(in srgb,var(--accent) 45%,transparent);opacity:0;transition:opacity 4.5s ease-in-out;}
+#viewMain>.hero.rush>.ta-rushframe{animation:none;opacity:.7;transition-duration:10s;}
+@media (prefers-reduced-motion:reduce){#viewMain>.hero,#viewMain>.hero.rush,#viewMain>.hero>.ta-rushframe,#viewMain>.hero.rush>.ta-rushframe{transition:none;}#viewMain>.hero.rush>.ta-rushframe{opacity:.42;}}
 .combo.hit b{animation:comboHit .3s ease}
 /* 連鎖ボーナス：「連鎖 N」の文字がふわっと金色に光る */
 .combo.bonus{color:color-mix(in srgb,#c8861e 70%,var(--ink))}
@@ -2350,7 +2352,7 @@ html.ta-silver-music-started:not(.ta-800-lit) #viewMain>.hero.rush{
   border-color:rgba(230,243,255,.72);
   box-shadow:0 0 22px 2px rgba(194,224,255,.43),0 30px 60px -30px rgba(160,195,225,.38);
 }
-html.ta-silver-music-started:not(.ta-800-lit) #viewMain>.hero.rush .drift::after{
+html.ta-silver-music-started:not(.ta-800-lit) #viewMain>.hero.rush>.ta-rushframe{
   box-shadow:inset 0 0 0 1.5px rgba(236,247,255,.94),inset 0 0 34px rgba(184,216,245,.5);
 }
 /* At 500 chains extinguish both outer and inner glow, not the game content. */
@@ -2359,7 +2361,7 @@ html.ta-800-lit #viewMain>.hero.rush{
   box-shadow:none;
   transition:border-color 4.5s ease-in-out,box-shadow 4.5s ease-in-out;
 }
-html.ta-800-lit #viewMain>.hero .drift::after{
+html.ta-800-lit #viewMain>.hero>.ta-rushframe{
   opacity:0!important;
 }
 </style>
@@ -2386,14 +2388,14 @@ html.ta-silver-music-started #viewMain>.slip.ta-game-frame{
 html.ta-300-gold-fading:not(.ta-silver-music-started) #viewMain>.hero.rush{
  border-color:transparent;box-shadow:none;transition:border-color 4s ease-in-out,box-shadow 4s ease-in-out;
 }
-html.ta-300-gold-fading:not(.ta-silver-music-started) #viewMain>.hero.rush .drift::after{
+html.ta-300-gold-fading:not(.ta-silver-music-started) #viewMain>.hero.rush>.ta-rushframe{
  opacity:0;transition:opacity 4s ease-in-out;
 }
 /* Silver collection halo fades in with the inventory and the single outer HUD frame. */
 html.ta-silver-music-started:not(.ta-800-lit) #viewMain>.hero.rush{
  transition:border-color 1.35s ease-in-out,box-shadow 1.35s ease-in-out;
 }
-html.ta-silver-music-started:not(.ta-800-lit) #viewMain>.hero.rush .drift::after{
+html.ta-silver-music-started:not(.ta-800-lit) #viewMain>.hero.rush>.ta-rushframe{
  opacity:.7;transition:opacity 1.35s ease-in-out,box-shadow 1.35s ease-in-out;
 }
 /* The existing 500-chain rule still extinguishes the collection frame only. */
@@ -2606,7 +2608,8 @@ html.ta-native-return-all.ta-native-return-800 #viewMain>.hero.ta-active-visual>
  opacity:min(.85,calc(var(--ta-stage-strength) * 2.4))}
 @media(prefers-reduced-motion:reduce){.ta-kickframe{display:none}}
 /* 炎上の枠（第二夜の赤い空の城・第五夜の燃える街）：赤い光の枠が、炎のように不規則に揺らめく。透明度だけを動かす（2層の周期をずらして不規則に見せる） */
-#viewMain>.hero>.ta-fireframe{position:absolute;inset:0;z-index:187;pointer-events:none;border-radius:inherit;opacity:0;transition:opacity 2.4s ease-in-out}
+#viewMain>.hero>.ta-boss-afterimage{position:absolute;z-index:3;pointer-events:none;box-sizing:border-box;border:1px solid rgba(225,232,255,.75);box-shadow:0 0 8px rgba(190,205,255,.35),inset 0 0 8px rgba(190,205,255,.2);opacity:0;will-change:opacity,transform}
+#viewMain>.hero>.ta-fireframe{position:absolute;inset:0;z-index:189;pointer-events:none;border-radius:inherit;opacity:0;transition:opacity 2.4s ease-in-out}
 #viewMain>.hero>.ta-fireframe.on{opacity:1}
 :root.ta-800-lit #viewMain>.hero>.ta-fireframe,:root.ta-boss-bg #viewMain>.hero>.ta-fireframe{opacity:0!important;transition:opacity 1.2s ease!important}   /* 夜のボーナスの黒・ボス戦の間は出さない */
 #viewMain>.hero>.ta-fireframe::before,#viewMain>.hero>.ta-fireframe>i{content:"";position:absolute;inset:0;border-radius:inherit;will-change:opacity}
@@ -7665,7 +7668,7 @@ function comboStepBonus(n){
 }
 // 100-chain BGM.  Keep its state independent of ranking/result music.
 const taCenturyMusic=(()=>{
-  // 夜ごとの曲: 第一夜=The Last March of the Masquerade / 第二夜=Granite / 第三夜=Threshold / 第四夜=Requiem for the Iron Rose / 第五夜=Pendulum / 第六夜=Steel Waltz for the Lost / 第七夜=Waltz for the Midnight Throne / 第八夜=Lament for a Forgotten King
+  // 夜ごとの曲: 第一夜=The Last March of the Masquerade / 第二夜=Granite / 第三夜=Threshold / 第四夜=Requiem for the Iron Rose / 第五夜=Pendulum / 第六夜=Steel Waltz for the Lost / 第七夜=Waltz for the Midnight Throne / 第八夜=Lament for a Forgotten Word
   // 流れ始める章：第一〜五夜は夜明けの城（画面の番号で第三章）から、第六〜八夜は最初の章から
   function srcForNight(){return taNightSongSrc();}   // 夜の曲は夜ごとの設定（TA_NIGHTS の song）から
   let audio=null,curSrc='',active=false,stoppedForTime=false,fadeId=0,fadeTimer=0,serial=0,endedHold=false;
@@ -8116,7 +8119,7 @@ const TA_NIGHTS={
      song:{file:'Steel_Waltz_for_the_Lost.mp3',title:'Steel Waltz for the Lost'},musicFromOpen:false,kick:true,fireScene:null,blackChapter:null,bombEarly:true,
      bonusSong:{file:'Waltz_for_the_Midnight_Throne.mp3',hit:16.07}},
   7:{steps:[215,270,290,305],level:[0,100,600,700],eq:[2,5,7,9],scenes:['neon_storm','white_light_study','above_clouds','night_study'],
-     song:{file:'Lament_for_a_Forgotten_King.mp3',title:'Lament for a Forgotten King'},musicFromOpen:true,kick:true,fireScene:null,blackChapter:3,bombEarly:true,
+     song:{file:'Lament_for_a_Forgotten_Word.mp3',title:'Lament for a Forgotten Word'},musicFromOpen:true,kick:true,fireScene:null,blackChapter:3,bombEarly:true,
      bonusSong:{file:'Waltz_for_the_Midnight_Throne.mp3',hit:16.07},carrySong:true},   // 夜のボーナスの曲を消さずに、そのまま第八夜へ流し続ける
   8:{steps:[215,270,290,305],level:[0,100,600,700],eq:[2,5,7,9],scenes:['night_study','*','*','*'],
      song:{file:'Waltz_for_the_Midnight_Throne.mp3',title:'Waltz for the Midnight Throne'},musicFromOpen:true,kick:false,fireScene:null,blackChapter:null,bombEarly:true,
@@ -8196,6 +8199,8 @@ function taBgPredecodeNext(){
 }
 // 章の景色の板：昔の背景（段階で灯る picture）の上に、夜ごとの景色を2枚の絵の入れ替えで重ねる。
 // 動かすのは透明度だけ（描き直しなし）。板が出ている間は、下の昔の背景は隠して重ね描きを省く。
+// 連鎖の枠の光の層（黒帯より手前）。採集エリアに1つだけ置く
+(function(){const add=()=>{const h=document.querySelector('#viewMain>.hero');if(h&&!h.querySelector(':scope>.ta-rushframe')){const f=document.createElement('div');f.className='ta-rushframe';f.setAttribute('aria-hidden','true');h.appendChild(f);}};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();setTimeout(add,0);})();
 const taScene=(()=>{
   let box=null,layers=[],top=null,curName=null,anim=null;const cache={};
   function ensure(){
@@ -8293,7 +8298,7 @@ function taStoryApply(resumeFromStop){
     if(taNightConf().blackChapter===taStory.chapter&&taScene.current()&&taScene.current()!==name)taScene.showBlack(name);   // 黒を挟んで景色を替える章（TA_NIGHTS の blackChapter。第七夜：光の旅から夜の書斎へ）
     else taScene.show(name);
   }
-  comboRush(lv>=100);   // 採集エリアの縁は章ごとの色だけで光る（連鎖の数は関係しない）。一章めは消灯
+  comboRush(false);   // 連鎖100以上で枠を光らせるのはやめた（2027-01-01）。採集エリアの縁は章ごとの色と技の光だけ
   const taNightNo=typeof taNightNumber==='number'?taNightNumber:1;
   // 夜の曲：第一章（段階100）から。開幕から流す夜は TA_NIGHTS の musicFromOpen
   // ボスを倒したあと（エンドロールへ向かう間）は流し直さない（時止めの解除でここを通ると、エンドロールの曲と重なるため）
@@ -9574,6 +9579,10 @@ function taBossWarp(avoid){   // avoid：{x,y,r}（画面座標）。クロス�
    {opacity:1,clipPath:'inset(0 0 0 0)'},{opacity:.35,clipPath:'inset(0 0 0 0)',offset:.12},{opacity:.95,clipPath:slice(),offset:.22},{opacity:.5,clipPath:'inset(0 0 0 0)',offset:.34},
    {opacity:.85,clipPath:slice(),offset:.46},{opacity:.25,clipPath:'inset(0 0 0 0)',offset:.6},{opacity:.6,clipPath:'inset(46% 0 46% 0)',offset:.78},{opacity:0,clipPath:'inset(50% 0 50% 0)'}],
    {duration:520,easing:'linear',fill:'forwards'});
+ // 逃げた跡：消えた場所に、輪郭だけの残像がうっすら残り、ゆっくり薄れる（「逃げられた」と分かるように）
+ setTimeout(()=>{try{if(taBoss!==b||!hero.isConnected)return;const cs=getComputedStyle(w),g=document.createElement('div');g.className='ta-boss-afterimage';g.setAttribute('aria-hidden','true');
+   Object.assign(g.style,{left:(wr.left-hr.left)+'px',top:(wr.top-hr.top)+'px',width:wr.width+'px',height:wr.height+'px',borderRadius:cs.borderRadius});
+   hero.appendChild(g);g.animate([{opacity:0,transform:'scale(1)'},{opacity:.55,offset:.12},{opacity:.38,offset:.45},{opacity:0,transform:'scale(1.03)'}],{duration:1900,easing:'ease-out',fill:'forwards'}).onfinish=()=>g.remove();}catch(_){}},420);
  setTimeout(()=>{
   if(taBoss!==b)return;
   b.bx=nx;b.by=ny;w.style.setProperty('--bx',nx.toFixed(1)+'%');w.style.setProperty('--by',ny.toFixed(1)+'%');
@@ -15135,6 +15144,7 @@ function taCloseResultSafely(){
   try{taReleaseMediaSession();}catch(e){console.warn('media session cleanup',e);}
   // Star awards remain saved; no additional post-game star screen.
   try{window.taEndRoll&&taEndRoll.release();}catch(_){}   // エンディングの黒い画面から、デモ画面へフェード
+  taQuietResult=false;   // エンディング後の記録画面で止めていた効果音を戻す（デモ画面で言霊を消したときに音が鳴るように）
   taSyncDemo();
 }
 document.getElementById('taResultClose').addEventListener('click',taCloseResultSafely);
@@ -16082,12 +16092,16 @@ const sparkX=(px,py,n)=>{n=Math.max(2,Math.round(n*taWordFxSparkK));if(cross){sp
 }
  // Mobile ice visual budget: keep prominent orbs, avoid one DOM/RAF loop per overlapping word.
  let taIceVisualActive=0,taIceBurstStart=0,taIceBurstCount=0;
+ // 凍る演出が重なったら簡略化（蒼で凍らせながら翠で言霊を増やすときなど）：
+ //  全部の演出（凍った文字＋氷片＋火花＋時間の玉）は、同時に飛んでいる時間の玉が少ないときだけ。
+ //  重なっているときは「凍った文字が薄れるだけ」（光は1重、氷片・火花・玉なし。時間はいつも通り入る）。それも同時に10個まで
+ let taIceLiteLive=0;
  function taIceVisualAllowed(){
-  if(!taMobileFx)return true;
   const now=performance.now();
   if(now-taIceBurstStart>1800){taIceBurstStart=now;taIceBurstCount=0;}
   const index=taIceBurstCount++;
-  return taIceVisualActive<9 && (index<7 || index%3===0);
+  if(!taMobileFx)return taIceVisualActive<8 && (index<10 || index%3===0);
+  return taIceVisualActive<5 && (index<5 || index%4===0);
  }
  let taIceArrivalLastFlash=0;
  function taIceAwardArrival(tx,ty,visual){
@@ -16166,6 +16180,8 @@ if(w.classList.contains('ta-metal')){const fl=type==='fire'?taMastery.level('fir
   // Match the ordinary time-orb flight: 14px orb, 900-1150ms,
   // outward spread, quadratic Bezier arc, and ease-in-out timing.
   if(!showIceVisual){
+   if(taIceLiteLive<10&&w.textContent){taIceLiteLive++;const lf=document.createElement('span');lf.className='ta-ice-frozen-word lite';lf.textContent=w.textContent;lf.style.left=sx+'px';lf.style.top=sy+'px';document.body.append(lf);
+    lf.animate([{opacity:.85},{opacity:.85,offset:.6},{opacity:0}],{duration:800,easing:'ease-out',fill:'forwards'}).onfinish=()=>{lf.remove();taIceLiteLive=Math.max(0,taIceLiteLive-1);};}
    setTimeout(()=>taIceAwardArrival(tx,ty,false),1000+900+Math.random()*250);
    return;
   }
@@ -18327,7 +18343,7 @@ body>.ta-dual-clock.clock-persistent{position:fixed!important;z-index:24!importa
  // 曲の一覧は夜ごとの設定（TA_NIGHTS の song）から作る
  const SONGS=Object.keys(TA_NIGHTS).map(Number).map(n=>({night:n,title:TA_NIGHTS[n].song.title,nights:'第'+TA_NIGHT_KANJI[n]+'夜',src:taNightSongSrc(n)}));
  // エンディングの曲：エンドロールを最後まで見ると解放（cleared に 99 を入れる）
- const TA_SONG_ENDING=99;SONGS.push({night:TA_SONG_ENDING,ending:true,title:'No Answers',nights:'エンディング',src:'../audio/No_Answers.mp3?v=20261230c'});
+ const TA_SONG_ENDING=99;SONGS.push({night:TA_SONG_ENDING,ending:true,title:'No Answers',nights:'エンディング',src:'../audio/No_Answers_Full.mp3?v=20270101'});   // 楽曲タブではフルの版（エンドロール中は短い版 No_Answers.mp3）
  const KANJI=['','一','二','三','四','五','六','七','八'];
  const VOLUME=.3,FADE_IN=700,FADE_OUT=450;
  const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v.filter(n=>Number.isInteger(n)):[];}catch(_){return [];}};
@@ -18754,7 +18770,7 @@ window.taV54Report=function(){const p=window.__taV54Perf;return {
 #viewMain>.ta-items:not(.ta-thunder-locked) .ta-thunder-cost{display:inline-flex}
 </style>
 <script id="ta-kick-frame">
-// 第六夜（Steel Waltz for the Lost）・第七夜（Waltz for the Midnight Throne）・第八夜（Lament for a Forgotten King）の曲のバスドラムに合わせて、採集エリアの枠をほのかに光らせる。
+// 第六夜（Steel Waltz for the Lost）・第七夜（Waltz for the Midnight Throne）・第八夜（Lament for a Forgotten Word）の曲のバスドラムに合わせて、採集エリアの枠をほのかに光らせる。
 // バスドラムの時刻は曲を前もって解析した一覧（第六夜156回・第七夜196回・第八夜241回。第六夜は2026-12-08に拍の位置と低音の立ち上がりから解析）。曲の再生位置を毎コマ見て、時刻が来たら光らせる。
 // 曲が Sora Vatum に替わったら（夜のボーナスから）光らない。曲が流れていない間は、0.5秒おきに様子を見るだけ。
 (()=>{
@@ -18763,8 +18779,8 @@ window.taV54Report=function(){const p=window.__taV54Perf;return {
  const BEATS={
   Steel_Waltz_for_the_Lost:{name:'Steel_Waltz_for_the_Lost',...dec("007901r101l101k201n009q101g001j10fw50ga101a404z902r201n901n903b2039901n201o202r501o501n401m701o601n303b901m401o401o3013301n001o601n701m101o2039801q001l102r301n401p301m901n301n403b901n901n903a201n4032801e101m301m901m901p305g001r201l103a101o001o104x201o504w906m701m104x503e1039404w301o304w101o901n904z901p301l601o101m201o201n301o301n701m801p401m101n901m603c501m101o702q901n901o301o601n701o301n402q201m401p201m901o101o3039901m901o901y901e101m301e901e0039201u201f901q501l201l001n10ee40ed309s301r109760812069901m401m401t206d201n001q601n901o101n404x101o501n903g001i901n304y101n303a101n303g1035301n203a201n806n801l4053101p406j401j2")},
   Waltz_for_the_Midnight_Throne:{name:'Waltz_for_the_Midnight_Throne',...dec("006307m110u701e801e701e801e801e800s100m701e801e801e901e801e901e801e901e901e901e701e801e801e801e801e701e701e701e601d701f801e801e801e801e701e601e501d801f801e801e801e901e801e701d501f801e801e801e801e801e801e801e601e601e601e601e501e501e501e501d601f801e801e901e901e901e900o300q701d31b9901e900q400n801e901e900p100q901e101e801e701e700s100n401d701e601e801e301e601e401e501e101e501e301e601f101d601e601e601f301d700s100m501e601e301e701e701e701e901e600t000l801e701e601e801e801e701e701e701e701e601e601e601e501e501e301e501e401f501d501e700s000m801e601e900o000q601e600t100l30gp100r00fx11kx506w101e112y701e700q300o701e800s100m601e601e101e701f701d701e501e601e701e701e401e601e301f501d201e601f301d301e201e601f401d502q002x101c50b2201e001e101e001e002t101c001f201e001e201e201e002t102t101c001f001e102x001i001n1")},
-  Lament_for_a_Forgotten_King:{name:'Lament_for_a_Forgotten_King',...dec("18m901e701f901d901f801d901e901f701e701d901f701d901e801e801e701e601e701f701d701e701e501e701e601e601f501d701e601e801e801e901f702r701e901e901e901e701e901e901f601e601d901e601e901e601e801e701e601e601e601e601e601e601e701e701e701e501e801e601e806y701e501e701e801e601e701f601d801e701e701e801e601e501e601e601e501e501e701f601d601g701c601e601e701e701e601f701d701f601d7046801e501e601e601e801e701e501e701e501e601e701e501f501d701e601e501e501e601f501d601g801c701f501d701e701e701f701d601e601e701e702s901f901d801e801e801e801e701e601e501d701g501c601f601e601e501e601e601f601d701e701e701e701e701e801f701e901d801e801e801e9046801f801d801e901f601e701d601e701f501d601e501e701e701e601e501f601e601d801f601d701f701e901e601d901e701e901e701e906y518g801e501e601e801d801f601e501e701f601d601e701e501f601d701e701e601e801e801f701d601d901f801e601e901e701e601e701e701e601e702p501h801e501e601e601e701e501e501e601e701e501f601d701f701d601e801f501e801d801f501d801f801d801e701e701e701f501d701e701e601e601f7")}};
- let T=BEATS.Lament_for_a_Forgotten_King.T,S=BEATS.Lament_for_a_Forgotten_King.S,cur=null;
+  Lament_for_a_Forgotten_Word:{name:'Lament_for_a_Forgotten_Word',...dec("18m901e701f901d901f801d901e901f701e701d901f701d901e801e801e701e601e701f701d701e701e501e701e601e601f501d701e601e801e801e901f702r701e901e901e901e701e901e901f601e601d901e601e901e601e801e701e601e601e601e601e601e601e701e701e701e501e801e601e806y701e501e701e801e601e701f601d801e701e701e801e601e501e601e601e501e501e701f601d601g701c601e601e701e701e601f701d701f601d7046801e501e601e601e801e701e501e701e501e601e701e501f501d701e601e501e501e601f501d601g801c701f501d701e701e701f701d601e601e701e702s901f901d801e801e801e801e701e601e501d701g501c601f601e601e501e601e601f601d701e701e701e701e701e801f701e901d801e801e801e9046801f801d801e901f601e701d601e701f501d601e501e701e701e601e501f601e601d801f601d701f701e901e601d901e701e901e701e906y518g801e501e601e801d801f601e501e701f601d601e701e501f601d701e701e601e801e801f701d601d901f801e601e901e701e601e701e701e601e702p501h801e501e601e601e701e501e501e601e701e501f601d701f701d601e801f501e801d801f501d801f801d801e701e701e701f501d701e701e601e601f7")}};
+ let T=BEATS.Lament_for_a_Forgotten_Word.T,S=BEATS.Lament_for_a_Forgotten_Word.S,cur=null;
  const song=()=>{try{const c=taNightConf();return c.kick?BEATS[taNightSongName()]||null:null;}catch(_){return null;}};
  const ATTACK=.03,TAU=.13,SPAN=.6;
  let el=null,raf=0,idx=0,lastT=-1,shown=0;
@@ -19025,7 +19041,7 @@ const taEndRoll=(()=>{
   root.addEventListener('pointerdown',()=>{if(ended){close();return;}if(t<E&&t>=LOGO_OUT)setFast(true);});   // 早送りもロゴが消えてから
   const off=()=>setFast(false);root.addEventListener('pointerup',off);root.addEventListener('pointercancel',off);root.addEventListener('pointerleave',off);
  }
- function release(){const f=holdRelease;holdRelease=null;if(f)f();}
+ function release(){const f=holdRelease;holdRelease=null;if(f)f();try{taQuietResult=false;}catch(_){}}
  return {start,preload,release,get running(){return running;}};
 })();
 window.taEndRoll=taEndRoll;
@@ -19282,11 +19298,11 @@ html.ta-active-moon.ta-final-night #viewMain>.hero .ta-moon{opacity:0!important;
    帯の下に隠れる「枠の内側の縁取り」は、帯の部分にだけ同じ縁取りを描き直す（真ん中は元の縁取りのまま）。
    負荷対策：画面全体に「型抜き（mask）」をかけた1枚で描くと、帯が出ている間ずっと画面全体を別に合成し直すことになるので、
    帯それぞれの中に、採集エリアと同じ高さの縁取りを置き、帯の外にはみ出た分を切り落として描く（見え方は同じ） */
-#viewMain>.hero .ta-story-cine-bar::after{content:"";position:absolute;left:0;right:0;height:769.2308%;pointer-events:none;opacity:0;
+#viewMain>.hero .ta-story-cine-bar::after{display:none;content:"";position:absolute;left:0;right:0;height:769.2308%;pointer-events:none;opacity:0;
  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 85%,transparent),inset 0 0 34px color-mix(in srgb,var(--accent) 45%,transparent)}
 #viewMain>.hero .ta-story-cine-bar.top::after{top:0}
 #viewMain>.hero .ta-story-cine-bar.bottom::after{bottom:0}
-#viewMain>.hero.rush .ta-story-cine-bar::after{opacity:.7}
+
 html.ta-silver-music-started:not(.ta-800-lit) #viewMain>.hero.rush .ta-story-cine-bar::after{box-shadow:inset 0 0 0 1.5px rgba(236,247,255,.94),inset 0 0 34px rgba(184,216,245,.5)}
 html.ta-800-lit #viewMain>.hero .ta-story-cine-bar::after,html.ta-300-gold-fading:not(.ta-silver-music-started) #viewMain>.hero .ta-story-cine-bar::after{opacity:0}
 /* 章の題（前の章でいちばん多く拾った言葉）：採集エリアの中央。黒帯（z187）の奥、言霊より手前。触れられない */
@@ -19803,7 +19819,7 @@ html,body{transition:background-color .9s ease-in}
 :root.ta-boss-dark #viewMain#viewMain>.slip.slip,:root.ta-boss-dark #viewMain#viewMain>.ta-items.ta-items{background:#000!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;transition:background-color .9s ease-in,border-color .9s ease-in,box-shadow .9s ease-in!important}
 :root.ta-boss-dark .aura{opacity:0!important;transition:opacity .9s ease-in!important}
 /* 黒い世界：連鎖100以降の枠の点灯（.hero.rush と内側の金の光）も消す。枠が光るのは技を出したとき（taFlashArenaEdge）だけ */
-:root.ta-boss-dark #viewMain#viewMain>figure.hero.hero .drift::after{opacity:0!important;transition:opacity .9s ease-in!important}
+:root.ta-boss-dark #viewMain#viewMain>figure.hero.hero>.ta-rushframe{opacity:0!important;transition:opacity .9s ease-in!important}
 /* 黒い世界：右上の第〇夜、言霊のゲージとレベル、加速Lv・得点Lv も消す */
 :root.ta-boss-dark #taUltimateLabels{opacity:0!important;transition:opacity .3s ease-in!important}   /* 奥義の技名（左上）も出さない */
 :root.ta-boss-dark #taNightStageLabel,:root.ta-boss-dark #taAccelerationLabel,:root.ta-boss-dark #taScoreLevelLabel,:root.ta-boss-dark #taWordMastery{opacity:0!important;transition:opacity .9s ease-in!important}
