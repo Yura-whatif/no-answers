@@ -15574,7 +15574,7 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
   g.distance+=used;
  }
 
- const elementalSounds={fire:new Audio('../audio/element-fire-cast.wav'),ice:new Audio('../audio/element-ice-cast.wav'),cross:new Audio('../audio/element-cross-burst.wav'),summon:new Audio('../audio/element-summon-cast.wav')};
+ const elementalSounds={fire:new Audio('../audio/element-fire-cast.wav'),ice:new Audio('../audio/element-ice-cast.wav'),cross:new Audio('../audio/element-cross-burst.wav'),crossCharge:new Audio('../audio/cross-charge.mp3?v=20270101'),summon:new Audio('../audio/element-summon-cast.wav')};
  Object.values(elementalSounds).forEach(a=>{a.preload='none';a.volume=.48;});
  // Stage 5.5: report readiness of the same audio elements used during play.
  document.addEventListener('ta-wait-elemental-audio',event=>{
@@ -16660,7 +16660,7 @@ const __ta100Start=window.__ta100Profile.start();try {
   let crossLvN=1;try{crossLvN=Math.max(1,Math.min(5,Math.min(taMastery.level('fire'),taMastery.level('ice'))));}catch(_){}if(crossLv5)crossLvN=5;
   taRunStat('cross');crossBursts.push({lvN:crossLvN,lv5:crossLv5,slash:crossSlash,clip:crossClip,dirs:crossDirs,ultimateId,x:hit.x,y:hit.y,start:now,pulses:0,flashCollected:false,lastAfterCollect:0,whiteTraces:[a,b].map(f=>({points:taCrossBladePoints(f.path)})),rain:Array.from({length:taCompoundFxLevel()===2?12:(taMobileFx?18:105)},(_,i)=>{const depth=Math.random(),layer=depth<.48?0:depth<.84?1:2;return{x:Math.random(),y:Math.random(),depth:layer,speed:[.10,.17,.26][layer]*(.75+Math.random()*.5),drift:(Math.random()-.5)*[.016,.028,.045][layer],r:[.65,1.35,2.5][layer]*(.75+Math.random()*.65),delay:Math.random()*.85,twinkle:Math.random()*6.283,phase:Math.random()*6.283}}),shards:Array.from({length:taCompoundFxLevel()===2?9:(taMobileFx?12:30)},(_,i)=>({angle:i*Math.PI*2/(taMobileFx?12:30)+(Math.random()-.5)*.3,speed:110+Math.random()*250,size:1+Math.random()*3.5,kind:i%3}))});
   spark(hit.x,hit.y,'fire',taMobileFx?5:10);spark(hit.x,hit.y,'ice',taMobileFx?5:10);
-  playElementSound('cross');
+  playElementSound('cross');playElementSound('crossCharge');   // 爆発の音に重ねて、魔力が溜まっていく音（約3.2秒。大爆発の直前で途切れる）
   if(taPerfEnabled)taPerfCost('cross',performance.now()-taCrossStarted);
  }
 // 斬撃の見た目（紅・蒼ともLv4以上）。消すタイミング・範囲は従来の三度の爆発と最後の閃光のまま、上に描く絵だけを替える。
@@ -16776,15 +16776,43 @@ const __ta100Start=window.__ta100Profile.start();try {
     center.addColorStop(0,'rgba(255,255,255,1)');center.addColorStop(.3,'rgba(231,247,255,.75)');center.addColorStop(1,'rgba(156,208,255,0)');
     ctx.fillStyle=center;ctx.beginPath();ctx.arc(b.x,b.y,(taMobileFx?32:44)*thin+1,0,Math.PI*2);ctx.fill();
    }
-   // A soft core that swells with each beat. No costly animated shadow blur.
+   // 中心の球：力がどんどん圧縮されていく。時間とともに小さく・白く・熱く、まわりから光の筋が吸い込まれ、細かく震える。
+   // 拍ごとに一瞬ふくらんでは、前より小さく締まる。3.22秒で一気に解き放って大爆発
    if(orbAlpha>0){
-    const growth=1+Math.min(3,Math.floor(t))*.22;
-    const r=(taMobileFx?22:27)*growth*(1+beat*.65)+forming*18;
-    ctx.globalAlpha=orbAlpha*(.88+beat*.12);
-    if(taCrossHaloCtx)ctx.drawImage(taCrossHaloCanvas,b.x-r*2.5,b.y-r*2.5,r*5,r*5);
-    else {ctx.fillStyle='rgba(180,235,255,.5)';ctx.beginPath();ctx.arc(b.x,b.y,r*1.7,0,Math.PI*2);ctx.fill();}
+    const M=taMobileFx?.82:1,p=Math.min(1,t/3.22),pe=p*p*(3-2*p);
+    const squeeze=1.25-.62*pe;                          // だんだん小さく
+    const r=(27*M)*squeeze*(1+beat*.38)*(t>=2.8?1-.45*Math.min(1,(t-2.8)/.42):1)+forming*18;
+    const jit=(.4+3.2*pe*pe)*M,jx=(Math.random()-.5)*2*jit,jy=(Math.random()-.5)*2*jit;   // 圧が高まるほど震える
+    const cx=b.x+jx,cy=b.y+jy;
+    // 立体的に回る力：炎と氷の光が、傾いた軌道で球のまわりを回る（奥側は暗く細く・手前は明るく太く、球の前後を行き来する）。
+    // だんだん速く・小さく巻きつき、爆発の直前（2.8秒〜）には軌道ごと芯へ吸い込まれて凝縮する
+    const cond=t>=2.8?Math.min(1,(t-2.8)/.42):0,ce=cond*cond;
+    const ORB=b.orbits||(b.orbits=[[0,.32,.5,'255,150,80'],[Math.PI,.32,-.5,'120,210,255'],[Math.PI/2,.55,1.1,'255,190,120'],[Math.PI*1.5,.55,-1.15,'150,225,255']].slice(0,taMobileFx?3:4).map(o=>({ph:o[0],tilt:o[1],rot:o[2],col:o[3]})));
+    const spin=t*(2.4+8.5*pe*pe+14*ce);const OR=r*(2.7-1.25*pe)*(1-ce*.92);
+    const drawOrbits=front=>{for(const o of ORB){const segs=14;for(let i=0;i<segs;i++){const th=spin+o.ph-i*.075*(1+pe),z=Math.sin(th);if((z>=0)!==front)continue;
+      const ex=Math.cos(th)*OR,ey=z*OR*o.tilt,cr=Math.cos(o.rot),sr=Math.sin(o.rot),x=cx+ex*cr-ey*sr,y=cy+ex*sr+ey*cr;
+      const k=1-i/segs,depth=.45+.55*(z*.5+.5);ctx.globalAlpha=orbAlpha*k*depth*(.55+.45*pe);ctx.fillStyle=`rgba(${o.col},1)`;
+      ctx.beginPath();ctx.arc(x,y,(1.2+2.6*k)*M*(.6+.6*depth)*(1+pe*.4),0,Math.PI*2);ctx.fill();
+      if(i===0){ctx.globalAlpha*=.45;ctx.beginPath();ctx.arc(x,y,(6+5*pe)*M*depth,0,Math.PI*2);ctx.fill();}}}};
+    drawOrbits(false);   // 奥側（球の後ろ）
+    // 外側のにじみ（圧縮とともに濃く）
+    ctx.globalAlpha=orbAlpha*(.7+.3*pe)*(.88+beat*.12);
+    if(taCrossHaloCtx)ctx.drawImage(taCrossHaloCanvas,cx-r*2.6,cy-r*2.6,r*5.2,r*5.2);
+    else {ctx.fillStyle='rgba(180,235,255,.5)';ctx.beginPath();ctx.arc(cx,cy,r*1.7,0,Math.PI*2);ctx.fill();}
+    // 白熱する芯（小さく、明るく）
+    const hot=ctx.createRadialGradient(cx,cy,0,cx,cy,r*1.05);
+    hot.addColorStop(0,'rgba(255,255,255,1)');hot.addColorStop(.35+.25*pe,`rgba(255,${Math.round(246-40*pe)},${Math.round(236-70*pe)},${.75+.2*pe})`);hot.addColorStop(1,'rgba(150,215,255,0)');
+    ctx.globalAlpha=orbAlpha*(.55+.45*pe);ctx.fillStyle=hot;ctx.beginPath();ctx.arc(cx,cy,r*1.05,0,Math.PI*2);ctx.fill();
+    drawOrbits(true);    // 手前側（球の前）
+    // 凝縮：爆発の直前、芯に光が集まりきって、小さく強く輝く
+    if(cond>0){const g2=ctx.createRadialGradient(cx,cy,0,cx,cy,r*(1.6-.9*ce)+2);g2.addColorStop(0,`rgba(255,255,255,${.6+.4*ce})`);g2.addColorStop(.5,`rgba(255,235,210,${.5*ce})`);g2.addColorStop(1,'rgba(255,255,255,0)');ctx.globalAlpha=orbAlpha;ctx.fillStyle=g2;ctx.beginPath();ctx.arc(cx,cy,r*(1.6-.9*ce)+2,0,Math.PI*2);ctx.fill();}
+    // 締めつける輪：外から芯へ縮む（拍ごとに）
+    const cph=t-Math.floor(t);
+    if(t>=.3&&t<3.22){const rr2=r*(3.4-2.5*Math.min(1,cph/.8));ctx.globalAlpha=orbAlpha*(.25+.45*pe)*(1-cph);ctx.strokeStyle='#eaf8ff';ctx.lineWidth=(1.2+1.8*pe)*M;ctx.beginPath();ctx.arc(cx,cy,rr2,0,Math.PI*2);ctx.stroke();}
+    // 爆発の直前（2.95秒〜）：芯がさらに縮み、まわりの光が一瞬吸い込まれて暗くなる
+    if(t>=2.95&&t<3.22){const k=(t-2.95)/.27;ctx.globalAlpha=orbAlpha*(.35+.5*k);ctx.strokeStyle='#ffffff';ctx.lineWidth=(2+3*k)*M;ctx.beginPath();ctx.arc(cx,cy,r*(1.9-1.3*k),0,Math.PI*2);ctx.stroke();}
     ctx.globalAlpha=(.5+beat*.35)*orbAlpha;ctx.strokeStyle='#e5f9ff';ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.arc(b.x,b.y,r*.82,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.arc(cx,cy,r*.82,0,Math.PI*2);ctx.stroke();
    }
    if(b.slash&&b.dirs)taDrawCrossSlash(b,t);
    // クロス爆発Lv5：最後の十字が走る瞬間にスマホを震わせる（Android のみ。iPhone・PC は震えない）。「ドッ」と短く強く、続けて「ゴォ」と長めに
@@ -16797,11 +16825,19 @@ const __ta100Start=window.__ta100Profile.start();try {
     ctx.beginPath();ctx.arc(b.x,b.y,rr,0,Math.PI*2);ctx.stroke();
    }
    // Final sharp shatter after the third pulse.
-   if(t>=3.22){const u=Math.min(1,(t-3.22)/.5),flash=Math.max(0,1-u*3);
-    const rr=18+250*u;
-    if(!b.slash){ctx.globalAlpha=Math.pow(1-u,1.4)*.9;ctx.strokeStyle='#ecfbff';ctx.lineWidth=5*(1-u)+.5;
-    ctx.beginPath();ctx.arc(b.x,b.y,rr,0,Math.PI*2);ctx.stroke();}
-    if(flash>0){const glow=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,95+90*u);glow.addColorStop(0,`rgba(255,255,255,${flash*.85})`);glow.addColorStop(1,'rgba(120,225,255,0)');ctx.globalAlpha=1;ctx.fillStyle=glow;ctx.beginPath();ctx.arc(b.x,b.y,95+90*u,0,Math.PI*2);ctx.fill();}
+   if(t>=3.22){const u=Math.min(1,(t-3.22)/.5),flash=Math.max(0,1-u*2.2),M=taMobileFx?.82:1;
+    const rr=18+300*M*(1-(1-u)*(1-u));
+    // 解き放たれた力：太い衝撃波と、少し遅れて細い二重の輪
+    if(!b.slash){ctx.globalAlpha=Math.pow(1-u,1.3)*.95;ctx.strokeStyle='#ecfbff';ctx.lineWidth=(9*(1-u)+.6)*M;
+    ctx.beginPath();ctx.arc(b.x,b.y,rr,0,Math.PI*2);ctx.stroke();
+    const u2=Math.max(0,u-.12);if(u2>0){ctx.globalAlpha=Math.pow(1-u2,1.6)*.7;ctx.strokeStyle='#ffe1b8';ctx.lineWidth=(3*(1-u2)+.5)*M;ctx.beginPath();ctx.arc(b.x,b.y,18+230*M*(1-(1-u2)*(1-u2)),0,Math.PI*2);ctx.stroke();}}
+    // 中心から広がる円（どのLvでも）：明るい縁の輪と、その内側の淡い光の帯が、画面の外まで一気に広がって消える
+    {const uc=Math.min(1,(t-3.22)/.7),ec=1-Math.pow(1-uc,3),Rc=(20+560*ec)*M,fc=Math.pow(1-uc,1.2);
+     if(fc>0){const band=ctx.createRadialGradient(b.x,b.y,Math.max(0,Rc*.72),b.x,b.y,Rc);band.addColorStop(0,'rgba(255,255,255,0)');band.addColorStop(.75,`rgba(225,240,255,${.28*fc})`);band.addColorStop(1,`rgba(255,255,255,${.55*fc})`);
+      ctx.globalAlpha=1;ctx.fillStyle=band;ctx.beginPath();ctx.arc(b.x,b.y,Rc,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=fc*.95;ctx.strokeStyle='#ffffff';ctx.lineWidth=(6*(1-uc)+1)*M;ctx.beginPath();ctx.arc(b.x,b.y,Rc,0,Math.PI*2);ctx.stroke();
+      const ud=Math.max(0,uc-.14);if(ud>0){const Rd=(20+470*(1-Math.pow(1-ud,3)))*M;ctx.globalAlpha=Math.pow(1-ud,1.5)*.6;ctx.strokeStyle='#ffd6a8';ctx.lineWidth=(3*(1-ud)+.6)*M;ctx.beginPath();ctx.arc(b.x,b.y,Rd,0,Math.PI*2);ctx.stroke();}}}
+    if(flash>0){const R=(130+200*u)*M,glow=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,R);glow.addColorStop(0,`rgba(255,255,255,${Math.min(1,flash*1.05)})`);glow.addColorStop(.35,`rgba(255,240,220,${flash*.6})`);glow.addColorStop(1,'rgba(120,225,255,0)');ctx.globalAlpha=1;ctx.fillStyle=glow;ctx.beginPath();ctx.arc(b.x,b.y,R,0,Math.PI*2);ctx.fill();}
     // 両方Lv5のときだけ：2本の線の向きに、十字の光の刃が画面の端まで伸びる（紅の刃は朱、蒼の刃は水色の縁）
     if(b.lv5&&b.dirs&&!b.slash){const S=taMobileFx?.72:1,uu=Math.min(1,(t-3.22)/.6),e=1-Math.pow(1-Math.min(1,uu*2.5),3),fade=Math.pow(1-uu,1.4);
      for(const d of b.dirs){const n={x:-d.y,y:d.x},L=60+760*e,fire=d.type==='fire';
