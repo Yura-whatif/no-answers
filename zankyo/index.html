@@ -15588,7 +15588,7 @@ new MutationObserver(taSyncDemo).observe(document.getElementById('viewLib'),{att
   g.distance+=used;
  }
 
- const elementalSounds={fire:new Audio('../audio/element-fire-cast.wav'),ice:new Audio('../audio/element-ice-cast.wav'),cross:new Audio('../audio/element-cross-burst.wav?v=20270101f'),crossCharge:new Audio('../audio/cross-charge.mp3?v=20270101g'),summon:new Audio('../audio/element-summon-cast.wav')};
+ const elementalSounds={fire:new Audio('../audio/element-fire-cast.wav'),ice:new Audio('../audio/element-ice-cast.wav'),cross:new Audio('../audio/element-cross-burst.wav?v=20270101f'),crossCharge:new Audio('../audio/cross-charge.mp3?v=20270102a'),summon:new Audio('../audio/element-summon-cast.wav')};
  Object.values(elementalSounds).forEach(a=>{a.preload='none';a.volume=.48;});
  // Stage 5.5: report readiness of the same audio elements used during play.
  document.addEventListener('ta-wait-elemental-audio',event=>{
@@ -20008,10 +20008,10 @@ html,body{transition:background-color .9s ease-in}
   if(held&&!keepVoid()){held=false;root.classList.remove('ta-boss-bg');reset();}
   if(now===was)return;was=now;
   if(!now&&keepVoid()){held=true;return;}
-  // 黒い世界のまま（倒さずに）ボス戦が終わったとき（時間切れなど）：画面全体を黒で覆ってから切り替え、ゆっくりフェードして初期画面を見せる
+  // 黒い世界のまま（倒さずに）ボス戦が終わったとき（時間切れなど）：採集エリアの黒だけを残して切り替え、その黒がゆっくり薄れて初期画面が浮かぶ（画面全体は覆わない）
   if(!now&&box&&box.classList.contains('void')){try{const cv=document.createElement('div');cv.setAttribute('aria-hidden','true');
-   Object.assign(cv.style,{position:'fixed',inset:'0',background:'#000',zIndex:'2147483000',pointerEvents:'none'});document.body.append(cv);
-   cv.animate([{opacity:1},{opacity:1,offset:.2},{opacity:0}],{duration:2000,easing:'ease-in-out',fill:'forwards'}).onfinish=()=>cv.remove();}catch(_){}}
+   Object.assign(cv.style,{position:'absolute',inset:'0',background:'#000',zIndex:'40',pointerEvents:'none',borderRadius:'inherit'});hero.append(cv);
+   cv.animate([{opacity:1},{opacity:0}],{duration:1600,easing:'ease-in-out',fill:'forwards'}).onfinish=()=>cv.remove();}catch(_){}}
   root.classList.toggle('ta-boss-bg',now);if(now){reset();prepare();}else reset();},400);
 })();
 </script>
