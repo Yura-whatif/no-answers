@@ -14466,6 +14466,7 @@ let taPlusLastArrival=0,taPlusArrivalCount=0;
 // Score orbs retain the original artwork. Time orbs are blue regardless of the active effect.
 // Bonus orbs get an extra glow without changing their destination color.
 function taStyleRewardOrb(orb,isTime,boosted=false){
+  if(orb&&orb.style)orb.style.visibility=window.taBossVoid?'hidden':'';   // ボスの黒い画面の中では、玉を見せない（2027-01-02）
   if(!orb)return orb;
   if(isTime)orb.classList.add('ta-reward-time');
   if(boosted)orb.classList.add('ta-reward-boost');
@@ -19948,6 +19949,9 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
 :root.ta-boss-bg #viewMain#viewMain>.hero>picture.ta-bg-picture:not(.ta-dark-start),:root.ta-boss-bg #viewMain#viewMain>.hero>.ta-stage9-void{opacity:0!important;transition:opacity 1.2s ease-in-out!important}
 :root.ta-boss-bg #viewMain#viewMain>.hero>picture.ta-bg-picture.ta-dark-start{opacity:1!important}
 /* 混線：ボスのテレポートに合わせて、新しい景色が帯に切れて横にずれながら映り、入れ替わる。動かすのは位置と透明度だけ（描き直しなし） */
+html.ta-boss-dark #drift{opacity:.62;transition:opacity .8s ease}
+#viewMain>.hero>.ta-bg-glitch.void>i{filter:brightness(.58)}   /* 黒の中で切れ目からのぞく絵（景色・ユラ）は少し暗く（2027-01-02） */   /* ボスの黒い画面では、言霊を少し薄く（2027-01-02） */
+#drift{transition:opacity .8s ease}
 #viewMain>.hero>.ta-bg-glitch{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit;visibility:hidden}
 #viewMain>.hero>.ta-bg-glitch.on{visibility:visible}
 #viewMain>.hero>.ta-bg-glitch>i{position:absolute;left:-16px;right:-16px;overflow:hidden;opacity:0;display:block}
@@ -20023,12 +20027,12 @@ html,body{transition:background-color .9s ease-in}
  function layout(){const W=hero.clientWidth,H=hero.clientHeight;if(!W||!H)return false;
   let cuts=[0];for(let i=1;i<N;i++)cuts.push(Math.random());cuts.push(1);cuts.sort((a,b)=>a-b);   // 細い帯と太い帯をまぜる
   strips.forEach((st,i)=>{const y=Math.round(cuts[i]*H),h=Math.max(2,Math.round(cuts[i+1]*H)-y);st.style.top=y+'px';st.style.height=h+'px';st.className=i%3===0?'r':i%3===1?'c':'';
-   const im=imgs[i];im.style.width=W+'px';im.style.height=H+'px';im.style.top=(-y)+'px';});return true;}
+   const im=imgs[i];im.style.width=W+'px';im.style.height=H+'px';im.style.top=(-y)+'px';im.style.left='';});return true;}
  const show=(sel,amp)=>strips.forEach((st,i)=>{const on=sel(i);st.style.opacity=on?(on===true?'1':String(on)):'0';st.style.transform=on?`translate3d(${((Math.random()*2-1)*amp).toFixed(1)}px,0,0)`:'';});
  const clearT=()=>{timers.forEach(clearTimeout);timers=[];};
  function settle(src){   // 新しい景色を、そのまま残る背景にする
   build();cur.src=src;curSrc=src;box.classList.add('on','held');box.classList.remove('scan');root.classList.add('ta-boss-bg-alt');show(()=>false,0);}
- let voidEl=null;const VOID_K=.40,ZERO_K=.05;   // 体力が40%以下でテレポートしたら真っ黒へ。そこから言霊を少しずつ減らし、5%以下で言霊ゼロ
+ let voidEl=null;const VOID_K=.50,ZERO_K=.05;   // 体力が50%以下になって最初のテレポートで真っ黒へ（2027-01-02 40%→50%）。そこから言霊を少しずつ減らし、5%以下で言霊ゼロ
  const bossLow=()=>{try{return taBoss&&(+taBoss.w.dataset.metalHp||0)/taBoss.max<=VOID_K;}catch(_){return false;}};
  function voidLayer(){build();if(!voidEl||!voidEl.isConnected){voidEl=document.createElement('div');voidEl.className='ta-bg-void';box.insertBefore(voidEl,cur.nextSibling);}return voidEl;}
  // 走査線が下へ抜けたあと、その乱れが下の枠（時間・得点 → 玉）へこぼれ、不規則に点滅する。強く光った瞬間だけ赤と青緑にずれる
@@ -20052,9 +20056,16 @@ html,body{transition:background-color .9s ease-in}
    Object.assign(bx.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
    for(let i=0;i<4;i++){const b=document.createElement('i');b.style.top=(Math.random()*92).toFixed(1)+'%';b.style.height=(2+Math.random()*8).toFixed(0)+'px';b.style.animationDelay=(Math.random()*.15).toFixed(2)+'s';bx.append(b);}
    document.body.append(bx);setTimeout(()=>bx.remove(),800);}catch(_){}};
+ // 黒の中のテレポートで、たまに切れ目からユラ（筆をとる姿）の絵がのぞく。絵全体を採集エリアの横幅に合わせ、縦の中央に置く（帯が絵にかかったところだけ見える）
+ const YURA_SRC='../img/bg/void_yura.webp';let yuraImg=null,yuraLast=0;
+ function yuraStrips(){const W=hero.clientWidth,H=hero.clientHeight;if(!W||!H)return false;
+  const ar=1200/628,iw=W,ih=W/ar,ox=0,oy=(H-ih)/2;
+  strips.forEach((st,i)=>{const im=imgs[i],y=parseFloat(st.style.top)||0;im.src=YURA_SRC;im.style.width=iw+'px';im.style.height=ih+'px';im.style.left=(16+ox)+'px';im.style.top=(oy-y)+'px';});return true;}
  function warpVoid(){   // 消えていく間に闇が濃くなり、現れる瞬間に真っ黒になって、そのまま残る。黒の上でもノイズが見えるよう、景色の切れ端が帯でちらつき、色の帯と走査線が走る
   const v=voidLayer();const first=!box.classList.contains('void');box.classList.add('on','scan');
   if(!layout()){box.classList.remove('scan');}
+  else if(!first&&(window.__taYuraVoidTest||(Math.random()<.35&&Date.now()-yuraLast>4000))){if(!yuraImg){yuraImg=new Image();yuraImg.src=YURA_SRC;}if(yuraImg.complete&&yuraStrips()){yuraLast=Date.now();var yuraNow=true;}}
+  if(first&&!yuraImg){yuraImg=new Image();yuraImg.src=YURA_SRC;}   // 黒になった時点で先に読んでおく
   // 景色の切れ端：1〜2本の帯が、ずれながら明滅して消えていく（すでに黒のときは別の景色の切れ端が一瞬のぞく）
   const flick=k=>{const n=1+(Math.random()<.5?1:0),on=new Set();while(on.size<n)on.add(Math.floor(Math.random()*N));
    strips.forEach((st,i)=>{if(on.has(i)){st.style.opacity=(.35+.55*Math.random()*(1-k*.6)).toFixed(2);st.style.transform=`translate3d(${((Math.random()-.5)*22).toFixed(0)}px,0,0)`;}else{st.style.opacity='0';st.style.transform='';}});};
@@ -20066,7 +20077,7 @@ html,body{transition:background-color .9s ease-in}
    for(let i=0;i<5;i++){const b=document.createElement('i');b.style.top=(Math.random()*92).toFixed(1)+'%';b.style.height=(2+Math.random()*8).toFixed(0)+'px';b.style.animationDelay=(Math.random()*.3).toFixed(2)+'s';bx.append(b);}
    document.body.append(bx);timers.push(setTimeout(()=>bx.remove(),800));}catch(_){}
   frameFlick();
-  if(!first){prepare();return;}
+  if(!first){if(typeof yuraNow!=='undefined'&&yuraNow){timers.push(setTimeout(()=>{if(inBoss()){layout();prepare();}},600));}else prepare();return;}   // ユラの絵を見せたときは、ちらつきが終わってから次の景色を読み直す
   window.taBossVoid=true;root.classList.add('ta-boss-dark');   // 枠の点灯を消す
   try{if(taBoss&&(+taBoss.w.dataset.metalHp||0)/taBoss.max<=ZERO_K)window.taBossVoidClear();}catch(_){}
   v.style.transition='none';v.style.opacity='0';void v.offsetWidth;v.style.transition='opacity .54s ease-in';v.style.opacity='1';
