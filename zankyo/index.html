@@ -2936,10 +2936,10 @@ html.ta-thunder-running #viewMain .drift .word{box-shadow:0 0 7px rgba(255,198,9
 html.ta-night-bonus #viewMain .drift .word.ta-night-word{color:#9fd5ff!important;z-index:55;touch-action:none;pointer-events:auto}
 html.ta-night-bonus #viewMain .drift .word.ta-night-word.got{pointer-events:none!important}
 html.ta-night-bonus #viewMain>.hero .ta-night-message{transition:opacity 1.1s ease-in-out!important}
-html.ta-night-bonus #taTimeBox.ta-night-time-paused{position:relative}
-html.ta-night-bonus #taTimeBox.ta-night-time-paused::after{content:'一時停止';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:12px;font-weight:700;letter-spacing:.1em;white-space:nowrap;color:#d7e9ff;text-shadow:0 0 5px #28518a,0 0 10px #6da9ff;pointer-events:none;z-index:5;animation:taNightPauseBlink 1.3s ease-in-out infinite}
+html.ta-night-bonus #taTimeBox.ta-night-time-paused,html.ta-hint-hold #taTimeBox.ta-night-time-paused{position:relative}
+html.ta-night-bonus #taTimeBox.ta-night-time-paused::after,html.ta-hint-hold #taTimeBox.ta-night-time-paused::after{content:'一時停止';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:12px;font-weight:700;letter-spacing:.1em;white-space:nowrap;color:#d7e9ff;text-shadow:0 0 5px #28518a,0 0 10px #6da9ff;pointer-events:none;z-index:5;animation:taNightPauseBlink 1.3s ease-in-out infinite}
 @keyframes taNightPauseBlink{0%,100%{opacity:.95}50%{opacity:.35}}
-html.ta-night-bonus #taTimeBox.ta-night-time-paused #taTime{opacity:.35}
+html.ta-night-bonus #taTimeBox.ta-night-time-paused #taTime,html.ta-hint-hold #taTimeBox.ta-night-time-paused #taTime{opacity:.35}
 
 /* v25: magic circle rotation is handled by GPU compositing, not canvas repaint. */
 .ta-thunder-css-glyph{position:absolute;z-index:10;pointer-events:none;width:0;height:0;transform:translateZ(0);will-change:opacity}
@@ -8402,15 +8402,15 @@ function taChapterTitle(text,inAt,outAt,sub){
 // 下の帯には「第八夜」。ボスのことは直接書かない（クロス爆発は中心が当たると大きく効く：TA_CROSS_CORE_DMG3）
 // STARTから始めたときも、第七夜から進んできたときも出す。出ている間は言霊を出さず、ヒントが消え始めたら出し始める（taHintHold）
 function taLastNightHint(){
-  clearTimeout(taLastNightHint.t);window.taHintHold=false;
+  clearTimeout(taLastNightHint.t);window.taHintHold=false;document.documentElement.classList.remove('ta-hint-hold');
   if(typeof taNightNumber==='undefined'||taNightNumber!==TA_LAST_NIGHT||!taRunning)return;
-  window.taHintHold=true;
+  window.taHintHold=true;document.documentElement.classList.add('ta-hint-hold');
   const IN=1000,OUT=4200;
   try{taCine.show('bottom','第'+taNightKanji(TA_LAST_NIGHT)+'夜',IN,OUT);}catch(_){}
   setTimeout(()=>{try{if(taRunning)taCenturyMusic.chapterDip(OUT-IN+1400,1200);}catch(_){}},IN);   // 章と同じく、文字が出ている間は曲を2割に
   taChapterTitle('交わる一点、重ねて',IN,OUT,'炎と氷が交わる中心こそが、決め手になる');
   // ヒントが消え始めたら、言霊を出し始め、止めていた残り時間と連鎖（夜を越えて止まっていた連鎖メーター）も動かし始める
-  taLastNightHint.t=setTimeout(()=>{window.taHintHold=false;try{if(taRunning&&!taNightActive()){comboWindowMs=taWordMastery.comboGraceMs();resumeCombo();}}catch(_){}},OUT);   // 猶予は言霊Lvに合わせる（夜明けで2.2秒に戻っているため）
+  taLastNightHint.t=setTimeout(()=>{window.taHintHold=false;document.documentElement.classList.remove('ta-hint-hold');try{if(taRunning&&!taNightActive()){comboWindowMs=taWordMastery.comboGraceMs();resumeCombo();}}catch(_){}},OUT);   // 猶予は言霊Lvに合わせる（夜明けで2.2秒に戻っているため）
 }
 function taStoryAnnounce(){
   // 章の番号は、最初の章（前の章がなく題の出ない、序にあたる章）を数えない。2つめの章が「第一章」
@@ -12560,7 +12560,7 @@ const sfx = (()=>{
       if(this._appLoading) return; this._appLoading = true;
       const u = Uint8Array.from(atob(TA_BOSS_APPEAR_MP3), c => c.charCodeAt(0)); a.decodeAudioData(u.buffer, b => { this._appBuf = b; const w=this._appWait||[]; this._appWait=[]; w.forEach(f=>f&&f(b)); }, () => { this._appLoading = false; this._appWait=[]; }); },
     bossAppear(){ const a = ac(); if(!a) return; const asked = a.currentTime;
-      const play = b => { const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; g.gain.value = .6; src.connect(g); g.connect(bus); src.start(a.currentTime); };
+      const play = b => { const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; g.gain.value = .9; src.connect(g); g.connect(bus); src.start(a.currentTime); };
       if(this._appBuf){ play(this._appBuf); return; }
       let done = false; this._appLoad(b => { if(done) return; done = true; if(a.currentTime - asked < .5) play(b); });
       setTimeout(() => { if(done) return; done = true; this.bossAppearSynth(); }, 520); },
@@ -14602,7 +14602,7 @@ function taRender(){if(taSeconds>TA_TIME_MAX){taSessionTimeGain=Math.max(0,taSes
   const seconds=Math.max(0,taSeconds);
   const countdown=taRunning && !taNightActive() && seconds>0 && seconds<=5;
   const timeFramePaused=document.getElementById('taTimeBox');
-  if(timeFramePaused)timeFramePaused.classList.toggle('ta-night-time-paused',taNightActive());
+  if(timeFramePaused)timeFramePaused.classList.toggle('ta-night-time-paused',taNightActive()||!!window.taHintHold);   // 第八夜のヒント中も（第七夜のボーナスから続けて）「一時停止」
   taCenturyMusic.setHeartbeatDuck(taRunning && seconds>0 && seconds<=3);
   taSilverMusic.setHeartbeatDuck(taRunning && seconds>0 && seconds<=3);
   const count=countdown?Math.ceil(seconds):null;
@@ -20008,7 +20008,7 @@ html,body{transition:background-color .9s ease-in}
 (function(){
  const root=document.documentElement;const hero=document.querySelector('#viewMain>.hero');if(!hero)return;
  // 映す景色：同じ書斎の「別の時」。夜の書斎に近すぎる灯りの書斎・流星の夜は外し、燃える城（赤い空）と燃えた後（荒野の月）は多めに
- const W8={'red_sky_castle':3,'wasteland_moon':3,'lantern_study':0,'meteor_night':0};
+ const W8={'red_sky_castle':3,'burning_city':3,'sepia_ruins':3,'neon_storm':3,'lantern_study':0,'meteor_night':0};   // 2027-01-02：燃える城・燃える街・セピアの廃墟・サイバー都市（嵐）を多めに（荒野の月はふつうに）
  const srcs=[...hero.querySelectorAll(':scope>picture.ta-bg-picture img')].map(im=>im.getAttribute('src')).filter(Boolean)
   .concat(['dawn_wasteland_study','day_city','night_city','burning_city','sepia_ruins','neon_storm'].map(n=>TA_SCENE_SRC(n)))   // 2026-12 に足した景色も混線に映す
   .flatMap(u=>{const k=(u.split('/').pop()||'').split('.')[0];const n=k in W8?W8[k]:1;return Array(n).fill(u);});
@@ -20057,15 +20057,16 @@ html,body{transition:background-color .9s ease-in}
    for(let i=0;i<4;i++){const b=document.createElement('i');b.style.top=(Math.random()*92).toFixed(1)+'%';b.style.height=(2+Math.random()*8).toFixed(0)+'px';b.style.animationDelay=(Math.random()*.15).toFixed(2)+'s';bx.append(b);}
    document.body.append(bx);setTimeout(()=>bx.remove(),800);}catch(_){}};
  // 黒の中のテレポートで、たまに切れ目からユラ（筆をとる姿）の絵がのぞく。絵全体を採集エリアの横幅に合わせ、縦の中央に置く（帯が絵にかかったところだけ見える）
- const YURA_SRC='../img/bg/void_yura.webp';let yuraImg=null,yuraLast=0;
+ const YURA_SRC='../img/bg/void_yura.webp';let yuraImg=null,yuraLast=0,yuraN=0,yuraSlot=Math.floor(Math.random()*5);
  function yuraStrips(){const W=hero.clientWidth,H=hero.clientHeight;if(!W||!H)return false;
   const ar=1200/628,iw=W,ih=W/ar,ox=0,oy=(H-ih)/2;
   strips.forEach((st,i)=>{const im=imgs[i],y=parseFloat(st.style.top)||0;im.src=YURA_SRC;im.style.width=iw+'px';im.style.height=ih+'px';im.style.left=(16+ox)+'px';im.style.top=(oy-y)+'px';});return true;}
  function warpVoid(){   // 消えていく間に闇が濃くなり、現れる瞬間に真っ黒になって、そのまま残る。黒の上でもノイズが見えるよう、景色の切れ端が帯でちらつき、色の帯と走査線が走る
   const v=voidLayer();const first=!box.classList.contains('void');box.classList.add('on','scan');
   if(!layout()){box.classList.remove('scan');}
-  else if(!first&&(window.__taYuraVoidTest||(Math.random()<.35&&Date.now()-yuraLast>4000))){if(!yuraImg){yuraImg=new Image();yuraImg.src=YURA_SRC;}if(yuraImg.complete&&yuraStrips()){yuraLast=Date.now();var yuraNow=true;}}
+  else if(!first&&(window.__taYuraVoidTest||(()=>{const hit=yuraN%5===yuraSlot;yuraN++;if(yuraN%5===0)yuraSlot=Math.floor(Math.random()*5);return hit;})())){if(!yuraImg){yuraImg=new Image();yuraImg.src=YURA_SRC;}if(yuraImg.complete&&yuraStrips()){yuraLast=Date.now();var yuraNow=true;}}
   if(first&&!yuraImg){yuraImg=new Image();yuraImg.src=YURA_SRC;}   // 黒になった時点で先に読んでおく
+  // ↑ユラの絵は、黒の中のテレポート5回に1回（5回ごとに、どの回で出るかを選び直す）
   // 景色の切れ端：1〜2本の帯が、ずれながら明滅して消えていく（すでに黒のときは別の景色の切れ端が一瞬のぞく）
   const flick=k=>{const n=1+(Math.random()<.5?1:0),on=new Set();while(on.size<n)on.add(Math.floor(Math.random()*N));
    strips.forEach((st,i)=>{if(on.has(i)){st.style.opacity=(.35+.55*Math.random()*(1-k*.6)).toFixed(2);st.style.transform=`translate3d(${((Math.random()-.5)*22).toFixed(0)}px,0,0)`;}else{st.style.opacity='0';st.style.transform='';}});};
