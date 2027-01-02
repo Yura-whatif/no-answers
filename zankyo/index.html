@@ -8400,11 +8400,17 @@ function taChapterTitle(text,inAt,outAt,sub){
 }
 // 第八夜（最後の夜）が始まったら：章の題と同じ上下の黒帯を出し、真ん中にボスの倒し方のヒントを浮かべる。
 // 下の帯には「第八夜」。ボスのことは直接書かない（クロス爆発は中心が当たると大きく効く：TA_CROSS_CORE_DMG3）
+// STARTから始めたときも、第七夜から進んできたときも出す。出ている間は言霊を出さず、ヒントが消え始めたら出し始める（taHintHold）
 function taLastNightHint(){
-  if(typeof taNightNumber==='undefined'||taNightNumber!==TA_LAST_NIGHT)return;
-  try{taCine.show('bottom','第'+taNightKanji(TA_LAST_NIGHT)+'夜',900,3900);}catch(_){}
-  try{taCenturyMusic.chapterDip(5300,1200);}catch(_){}
-  taChapterTitle('交わる一点、重ねて',900,3900,'炎と氷が交わる中心こそが、決め手になる');
+  clearTimeout(taLastNightHint.t);window.taHintHold=false;
+  if(typeof taNightNumber==='undefined'||taNightNumber!==TA_LAST_NIGHT||!taRunning)return;
+  window.taHintHold=true;
+  const IN=1000,OUT=4200;
+  try{taCine.show('bottom','第'+taNightKanji(TA_LAST_NIGHT)+'夜',IN,OUT);}catch(_){}
+  setTimeout(()=>{try{if(taRunning)taCenturyMusic.chapterDip(OUT-IN+1400,1200);}catch(_){}},IN);   // 章と同じく、文字が出ている間は曲を2割に
+  taChapterTitle('交わる一点、重ねて',IN,OUT,'炎と氷が交わる中心こそが、決め手になる');
+  // ヒントが消え始めたら、言霊を出し始め、止めていた残り時間と連鎖（夜を越えて止まっていた連鎖メーター）も動かし始める
+  taLastNightHint.t=setTimeout(()=>{window.taHintHold=false;try{if(taRunning&&!taNightActive()){comboWindowMs=taWordMastery.comboGraceMs();resumeCombo();}}catch(_){}},OUT);   // 猶予は言霊Lvに合わせる（夜明けで2.2秒に戻っているため）
 }
 function taStoryAnnounce(){
   // 章の番号は、最初の章（前の章がなく題の出ない、序にあたる章）を数えない。2つめの章が「第一章」
@@ -9747,6 +9753,7 @@ function spawnWord(opt = {}){
 const __ta100Start=window.__ta100Profile.start();try {
 
   if(taNightActive()&&!opt.nightBonus)return;
+  if(window.taHintHold&&!opt.force)return;   // 第八夜の始めのヒントが出ている間は、言霊を出さない
   if(!taRunning && !taStarting) opt = {...opt, plain:true}; // DEMO: ordinary / time-extension words only
   const field = $("drift");
   const max = flood ? 14 : (taRunning ? Math.min(taBombBoss() ? taBossWordCap() : 10, 7 + Math.ceil(booksNow() * .6)) : Math.min(7, 4 + booksNow()));   // ボス戦中は漂う言霊を最大8つ（ボスを含む）。真っ黒の中では体力とともに減らす
@@ -13772,6 +13779,7 @@ function taNightReturn(){
       requestAnimationFrame(()=>requestAnimationFrame(()=>document.dispatchEvent(new Event('ta-thunder-unlock-show'))));
      }
      taLast=performance.now();taRender();
+     taLastNightHint();   // 第八夜に入ったら：ヒント（言霊はヒントが消え始めてから）
     },1750);
  },150);
 }
@@ -14876,7 +14884,7 @@ function taFinish(manualExit=false){
     if(!qualified&&taErDirect)try{taEndRoll.release();}catch(_){}
   },taErDirect?60:2450);
 }
-function taTick(now){if(!taRunning)return;const delta=Math.min(0.1,(now-taLast)/1000);taLast=now;if(typeof flood!=='undefined'&&!flood&&!window.taSoumatou?.active()&&!taNightActive()&&!taTutOn()&&!taEnding&&!taPaused){taSeconds-=delta*taNightTimeRate();}if(taSeconds<=0){taSeconds=0;taFinish();}taRender();if(taRunning)taRaf=requestAnimationFrame(taTick)}
+function taTick(now){if(!taRunning)return;const delta=Math.min(0.1,(now-taLast)/1000);taLast=now;if(typeof flood!=='undefined'&&!flood&&!window.taSoumatou?.active()&&!taNightActive()&&!taTutOn()&&!taEnding&&!taPaused&&!window.taHintHold){taSeconds-=delta*taNightTimeRate();}if(taSeconds<=0){taSeconds=0;taFinish();}taRender();if(taRunning)taRaf=requestAnimationFrame(taTick)}
 // Android Chrome: prevent a downward field swipe from triggering pull-to-refresh.
 document.addEventListener('touchmove',e=>{
   if(!taRunning || !e.cancelable)return;
