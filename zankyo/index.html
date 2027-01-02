@@ -17216,6 +17216,82 @@ taBorderGlow(g);if(g.type==='summon'){if(!taGreenTouchesInfinity(g.points))summo
    ],{duration:1000,easing:'ease-out',fill:'forwards'});
    setTimeout(()=>layer.remove(),1050);
   };
+  let thunderCubeKick=()=>{};
+  // ── 2027-01-02：内側の紋の代わりに、立体的に回る金の立方体 ──
+  // 約1.6秒ごとに90度ずつ転がる（軸は長い周期の決まった順番で巡る。溜めてから少し行き過ぎて戻る）。止まっている間も3つの揺れと呼吸でわずかに漂う。
+  // 7〜9秒に一度、内側からもう一つの立方体がせり出し、裏返るように流れて4次元の立方体の影になり、また畳み込まれる。中心の数字は今までどおり（回さない）
+  if(!reduce){
+   glyphEls.inner.el.style.display='none';whiteGlyph.querySelectorAll('canvas.inner').forEach(el=>el.style.display='none');
+   // 外輪の代わりに「光の軌跡」：立方体の角から細い光の尾が伸び、転がるたびに残る軌跡が立方体を包む（枠は描かない）
+   const TRAIL=true,TRAIL_MS=900,hist=[];
+   if(TRAIL){glyphEls.outer.el.style.display='none';whiteGlyph.querySelectorAll('canvas.outer').forEach(el=>el.style.display='none');}
+   const CS=Math.ceil(R*2.3),cube=document.createElement('canvas');cube.className='cube';cube.width=Math.round(CS*dpr);cube.height=Math.round(CS*dpr);
+   cube.style.width=CS+'px';cube.style.height=CS+'px';cube.style.zIndex='1';glyph.insertBefore(cube,waveCount);
+   const cg=cube.getContext('2d');
+   const V=[];for(let i=0;i<16;i++)V.push([i&1?1:-1,i&2?1:-1,i&4?1:-1,i&8?1:-1]);
+   const E=[];for(let i=0;i<16;i++)for(let b=0;b<4;b++){const j=i^(1<<b);if(j>i)E.push([i,j,b]);}
+   const mul=(A,B)=>{const C=[0,0,0,0,0,0,0,0,0];for(let r=0;r<3;r++)for(let c=0;c<3;c++)C[r*3+c]=A[r*3]*B[c]+A[r*3+1]*B[3+c]+A[r*3+2]*B[6+c];return C;};
+   const rot=(ax,a)=>{const c=Math.cos(a),s2=Math.sin(a);return ax===0?[1,0,0,0,c,-s2,0,s2,c]:ax===1?[c,0,s2,0,1,0,-s2,0,c]:[c,-s2,0,s2,c,0,0,0,1];};
+   const AX=[0,1,2,1,0,2,2,0,1,0,2,1,1,2,0],DIR=[1,1,-1,1,-1,1,1,-1,-1,1,1,-1,1,-1,1];   // 転がる軸と向き（15手で一巡）
+   const STEP=1600,ROLL=900,T0=1150;   // 陣が閉じてから転がり始める
+   const MORPH=[7600,8800,7200,8300],MD=1500;   // 変形の間隔（くり返し）と長さ
+   const VIEW=mul(rot(0,-.6155),rot(1,Math.PI/4));   // 角を少しこちらへ向けた見え方（ひし形・六角形に見える）
+   const backOut=u=>{const c1=1.35,c3=c1+1;return 1+c3*Math.pow(u-1,3)+c1*Math.pow(u-1,2);};
+   const ease=u=>u*u*(3-2*u);
+   let base=[1,0,0,0,1,0,0,0,1],done=0,last=-1e9,craf=0;
+   // 最初は、光の筆が立方体を一辺ずつ描く（12辺を一筆書きに近い順で。描き終えた辺から光る）
+   const ORD=[[0,1],[1,3],[3,2],[2,0],[0,4],[4,5],[5,7],[7,6],[6,4],[1,5],[3,7],[2,6]],DRAW0=380,DRAW1=1120,SPAN=(DRAW1-DRAW0)/ORD.length;
+   const ordAt=new Map(ORD.map((e,k)=>[Math.min(e[0],e[1])+'-'+Math.max(e[0],e[1]),k]));
+   const vAt=new Array(8).fill(1e9);ORD.forEach(([a,b],k)=>{vAt[a]=Math.min(vAt[a],DRAW0+k*SPAN);vAt[b]=Math.min(vAt[b],DRAW0+(k+1)*SPAN);});
+   let kickAt=-1e9;thunderCubeKick=()=>{kickAt=now();};   // 稲妻が落ちた瞬間、一瞬ふくらむ
+   const morphAt=t=>{let a=T0+3200,i=0;while(a+MD<t){a+=MORPH[i++%MORPH.length];}return t>=a?(t-a)/MD:-1;};
+   const cdraw=()=>{
+    if(!live()||!cube.isConnected){cancelAnimationFrame(craf);return;}
+    craf=requestAnimationFrame(cdraw);
+    const t=now();if(t-last<33)return;last=t;
+    // 転がり：終わった手を土台に積む（90度ずつなので、積んでも立方体の形は変わらない）
+    const k=Math.max(0,Math.floor((t-T0)/STEP));
+    while(done<k){base=mul(rot(AX[done%AX.length],DIR[done%DIR.length]*Math.PI/2),base);done++;}
+    const u=t>=T0?Math.min(1,((t-T0)%STEP)/ROLL):0,ang=DIR[done%DIR.length]*Math.PI/2*(u>0?backOut(ease(u)):0);
+    let M=mul(rot(AX[done%AX.length],ang),base);
+    // 漂い：周期の違う3つの揺れ
+    const sd=t/1000,dr=mul(rot(0,.10*Math.sin(sd*.71)),mul(rot(1,.13*Math.sin(sd*.53+1.3)),rot(2,.08*Math.sin(sd*.97+2.1))));
+    M=mul(VIEW,mul(dr,M));
+    const breath=1+.035*Math.sin(sd*2*Math.PI/2.6),ap=t>=DRAW0?1:0;
+    const kd=t-kickAt,kick=kd<0||kd>1000?0:(kd<70?kd/70:Math.exp(-(kd-70)/220));
+    const a0=R*.4*breath*(1+.75*kick);   // 角どうしの見かけの幅が外輪の内側に収まる大きさ。稲妻で一瞬ふくらむ
+    // 4次元への変形：内側の立方体がせり出し（w方向の遠近）、xw面で90度まわって裏返り、畳み込まれる
+    const mp=morphAt(t),mo=mp>=0?Math.sin(Math.PI*mp):0,xw=mp>=0?Math.PI/2*ease(mp):0,kw=.42*mo;
+    const cw=Math.cos(xw),sw=Math.sin(xw);
+    const P=V.map(v=>{let x=v[0]*cw-v[3]*sw,w=v[0]*sw+v[3]*cw,y=v[1],z=v[2];const q=(1-kw*.9)/(1-kw*w*.9);x*=q;y*=q;z*=q;   // 外側の立方体は今の大きさのまま、内側が縮んでせり出す
+     const X=M[0]*x+M[1]*y+M[2]*z,Y=M[3]*x+M[4]*y+M[5]*z,Z=M[6]*x+M[7]*y+M[8]*z,f=4.2/(4.2+Z);return [X*a0*f,Y*a0*f,Z];});
+    // 2秒ごとの白い脈打ちに合わせて明るさを揺らす
+    const wp=t>SEAL+600?.5-.5*Math.cos((t-SEAL-600)/2000*Math.PI*2):0,glowK=(.75+.35*wp+.6*mo)*ap;
+    cg.setTransform(1,0,0,1,0,0);cg.clearRect(0,0,cube.width,cube.height);cg.setTransform(dpr,0,0,dpr,CS/2,CS/2);
+    cg.globalCompositeOperation='lighter';cg.lineCap='round';
+    if(TRAIL&&t>DRAW1){hist.push({t,p:P.map(q=>[q[0],q[1],q[2]]),mo});while(hist.length&&t-hist[0].t>TRAIL_MS)hist.shift();
+     const nv=mo<.02?8:16;
+     for(let i=0;i<nv;i++){for(let h=1;h<hist.length;h++){const A=hist[h-1],B=hist[h];if(i>=8&&(A.mo<.02||B.mo<.02))continue;
+       const age=(t-B.t)/TRAIL_MS,k=Math.pow(1-age,1.6),near=Math.max(0,Math.min(1,.5-B.p[i][2]*.38)),a1=A.p[i],b1=B.p[i];
+       if(Math.abs(a1[0]-b1[0])+Math.abs(a1[1]-b1[1])<.15)continue;
+       cg.globalAlpha=k*(.18+.22*near)*ap;cg.strokeStyle='#ffb648';cg.lineWidth=3.2*k+.6;cg.beginPath();cg.moveTo(a1[0],a1[1]);cg.lineTo(b1[0],b1[1]);cg.stroke();
+       cg.globalAlpha=k*(.45+.45*near)*ap;cg.strokeStyle='#fff3cf';cg.lineWidth=1.1*k+.3;cg.beginPath();cg.moveTo(a1[0],a1[1]);cg.lineTo(b1[0],b1[1]);cg.stroke();}}}
+    const edges=E.map(([i,j,b])=>({i,j,b,z:(P[i][2]+P[j][2])/2})).sort((A,B)=>B.z-A.z);
+    for(const e of edges){const A=P[e.i],B=P[e.j];const near=Math.max(0,Math.min(1,.5-e.z*.38)),isW=e.b===3;
+     if(mo<.02&&(isW||(e.i&8)))continue;   // 変形していないときは、内外をつなぐ辺（長さ0）と、重なっている外側の立方体を描かない
+     let Bx=B[0],By=B[1],Ax=A[0],Ay=A[1];
+     if(t<DRAW1+SPAN&&e.i<8&&e.j<8){const k2=ordAt.get(e.i+'-'+e.j),u2=Math.max(0,Math.min(1,(t-DRAW0-k2*SPAN)/SPAN));if(u2<=0)continue;
+      if(u2<1){const fr=ORD[k2][0]===e.i?A:B,to=fr===A?B:A;Ax=fr[0];Ay=fr[1];Bx=fr[0]+(to[0]-fr[0])*u2;By=fr[1]+(to[1]-fr[1])*u2;
+       cg.globalAlpha=1;const gs=16;cg.drawImage(glow,Bx-gs/2,By-gs/2,gs,gs);}}
+     const al=(.4+.6*near)*glowK*(isW?.5+.5*mo:1)*(1+.5*kick);
+     cg.globalAlpha=al*.35;cg.strokeStyle=isW?'#ffe6b0':'#ffb648';cg.lineWidth=(2.6+2.2*near)*(1+.4*mo);cg.beginPath();cg.moveTo(Ax,Ay);cg.lineTo(Bx,By);cg.stroke();
+     cg.globalAlpha=al;cg.strokeStyle=mo>.3||kick>.3?'#fffaf0':'#fff1c2';cg.lineWidth=.7+.9*near;cg.beginPath();cg.moveTo(Ax,Ay);cg.lineTo(Bx,By);cg.stroke();}
+    const seen=mo<.02?8:16;
+    for(let i=0;i<seen;i++){if(i<8&&t<vAt[i])continue;const p2=P[i],near=Math.max(0,Math.min(1,.5-p2[2]*.38)),gs=(5+7*near)*(1+.5*wp);cg.globalAlpha=(.35+.65*near)*glowK;cg.drawImage(glow,p2[0]-gs/2,p2[1]-gs/2,gs,gs);}
+    cg.globalCompositeOperation='source-over';cg.globalAlpha=1;
+   };
+   craf=requestAnimationFrame(cdraw);
+  }
   glyph.style.left=cx+'px';glyph.style.top=cy+'px';
   stage.append(glyph);
   // Darkness comes first; the circle is revealed only after it settles.
@@ -17268,6 +17344,7 @@ taBorderGlow(g);if(g.type==='summon'){if(!taGreenTouchesInfinity(g.points))summo
   const RESTORE_AT=CHARGE+PAUSE,SCATTER1=RESTORE_AT+DARK_OUT+80;
   let darkOutAt=0;
   const strike=(power)=>{
+   try{thunderCubeKick();}catch(_){}
    if(idleWake){thunderCancel(idleWake);idleWake=0;raf=requestAnimationFrame(draw);stage._raf=raf;}
    const t=now();draw.last=-1e9;pillars.push({born:t,power});flashAt=t;flashA=power;circleBoost=1;
    // 縦横比に依存しない同心円の波紋。画面短辺に収めて軽量描画する。
@@ -17318,7 +17395,7 @@ taBorderGlow(g);if(g.type==='summon'){if(!taGreenTouchesInfinity(g.points))summo
 
     /* rotating glyph is now compositor-driven CSS */}
    // 聖なる一筋：天から陣の頂（筆の起点）へ光が降り、筆が描き始めると細くなって消える
-   if(!reduce){const a=t-140;if(a>=0&&a<900){const top=cy-R,reach=Math.min(1,a/240),y1=top*(1-Math.pow(1-reach,2)),fadeB=a<240?1:Math.max(0,1-(a-240)/660);
+   if(!reduce){const a=t-140;if(a>=0&&a<900){const top=cy-R*.5,reach=Math.min(1,a/240),y1=top*(1-Math.pow(1-reach,2)),fadeB=a<240?1:Math.max(0,1-(a-240)/660);
      for(const [lw,al,col] of [[10,.16,'#ffc860'],[4,.45,'#ffe7a8'],[1.4,1,'#fffdf2']]){bx.globalAlpha=al*fadeB;bx.strokeStyle=col;bx.lineWidth=lw*(.6+.4*fadeB);bx.lineCap='round';bx.beginPath();bx.moveTo(cx,0);bx.lineTo(cx,y1);bx.stroke();}
      if(reach>=1){bx.globalAlpha=fadeB;const gs=46*(1+.4*Math.max(0,1-(a-240)/200));bx.drawImage(glow,cx-gs/2,top-gs/2,gs,gs);}}}
    // 封印：陣が閉じた瞬間、中心から12本の光の筋が放たれて消える
