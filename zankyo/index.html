@@ -9259,7 +9259,7 @@ function endFlood(){
       finally{window.__taMergeNextRewardPlus=oldMerge;}
     };
     setTimeout(award, arrivalDelay);
-    if(!shouldDraw)return;
+    if(!shouldDraw||window.taBossVoid)return;   // ボスの黒い画面では玉を描かない（得点・時間は上で入る）
     const launchDelay = flightCount <= 1 ? 0 : Math.round(i * TA_RELEASE_LAUNCH_WINDOW_MS / (flightCount - 1));
     setTimeout(()=>{
       if(awardSession !== taFinishToken || !taRunning)return;
@@ -10028,7 +10028,7 @@ w.dataset.taTime="1";w.classList.add("ta-blue");}
     // If a nearby orb with the same destination launched within 100ms,
     // keep its flight visual and schedule this word's award independently.
     const orbBoosted=taTime ? taFeelingBoost() : (taMemoryBoost() || fireScore);   // 光るのは効いている方の玉だけ（降る記憶＝得点の玉、昇る想い＝時間の玉）
-    if(taFindMergedRewardFlight(cx,cy,taTime,orbBoosted)){
+    if(window.taBossVoid||taFindMergedRewardFlight(cx,cy,taTime,orbBoosted)){   // ボスの黒い画面では玉を作らず、届く時刻に得点・時間だけ入れる
       setTimeout(arrive,(flood?620:900));
       return;
     }
@@ -10429,6 +10429,7 @@ function orbsFromCollected(items, cx, cy, eclipse=false){
   if(totals.time>0)batches.push({isTime:true,value:totals.time});
   sfx.fly(.9);
   batches.forEach(({isTime,value},i)=>{
+    if(window.taBossVoid){setTimeout(()=>{if(!taRunning)return;taAward(isTime,isTime?1:value,false,false,false,isTime?value:null,true);sfx.arrive();},1050);return;}   // ボスの黒い画面：玉を作らない
     const o=document.createElement('span');o.className='orb ta-aggregated-reward'+(eclipse?' ta-eclipse-aggregated-reward':'');
     const moonBoost=isTime ? taFeelingBoost() : taMemoryBoost();   // 光るのは効いている方の玉だけ
     taStyleRewardOrb(o,isTime,moonBoost);
@@ -16141,6 +16142,7 @@ const sparkX=(px,py,n)=>{n=Math.max(2,Math.round(n*taWordFxSparkK));if(cross){sp
  //  重なっているときは「凍った文字が薄れるだけ」（光は1重、氷片・火花・玉なし。時間はいつも通り入る）。それも同時に10個まで
  let taIceLiteLive=0;
  function taIceVisualAllowed(){
+  if(window.taBossVoid)return false;   // ボスの黒い画面：時間の玉を飛ばさない（得点・時間は軽い処理のほうで入る）
   const now=performance.now();
   if(now-taIceBurstStart>1800){taIceBurstStart=now;taIceBurstCount=0;}
   const index=taIceBurstCount++;
@@ -16487,6 +16489,7 @@ const __ta100Start=window.__ta100Profile.start();try {
  let taCrossFlightActive=0;
  let taCrossVisualSequence=0;
  function crossRewardOrbs(w,position){
+  if(window.taBossVoid)return;   // ボスの黒い画面：見た目だけの玉なので出さない
   const now=performance.now();
   // A new burst window starts only after the previous window expires.
   // Flights from consecutive pulses share the same concurrent cap.
@@ -19950,6 +19953,7 @@ html[data-yura="black"].ta-scene-on #viewMain>.hero.ta-active-visual>picture.ta-
 :root.ta-boss-bg #viewMain#viewMain>.hero>picture.ta-bg-picture.ta-dark-start{opacity:1!important}
 /* 混線：ボスのテレポートに合わせて、新しい景色が帯に切れて横にずれながら映り、入れ替わる。動かすのは位置と透明度だけ（描き直しなし） */
 html.ta-boss-dark #drift{opacity:.62;transition:opacity .8s ease}
+html.ta-boss-dark .orb,html.ta-boss-dark .ta-ice-time-orb{visibility:hidden!important}   /* 念のため：黒い画面の中で飛ぶ玉は見せない */
 #viewMain>.hero>.ta-bg-glitch.void>i{filter:brightness(.58)}   /* 黒の中で切れ目からのぞく絵（景色・ユラ）は少し暗く（2027-01-02） */   /* ボスの黒い画面では、言霊を少し薄く（2027-01-02） */
 #drift{transition:opacity .8s ease}
 #viewMain>.hero>.ta-bg-glitch{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit;visibility:hidden}
