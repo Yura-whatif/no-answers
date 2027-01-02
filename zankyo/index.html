@@ -8398,6 +8398,14 @@ function taChapterTitle(text,inAt,outAt,sub){
   };
   taChapterTitle.t=setTimeout(show,Math.max(0,inAt-30));
 }
+// 第八夜（最後の夜）が始まったら：章の題と同じ上下の黒帯を出し、真ん中にボスの倒し方のヒントを浮かべる。
+// 下の帯には「第八夜」。ボスのことは直接書かない（クロス爆発は中心が当たると大きく効く：TA_CROSS_CORE_DMG3）
+function taLastNightHint(){
+  if(typeof taNightNumber==='undefined'||taNightNumber!==TA_LAST_NIGHT)return;
+  try{taCine.show('bottom','第'+taNightKanji(TA_LAST_NIGHT)+'夜',900,3900);}catch(_){}
+  try{taCenturyMusic.chapterDip(5300,1200);}catch(_){}
+  taChapterTitle('交わる一点、重ねて',900,3900,'炎と氷が交わる中心こそが、決め手になる');
+}
 function taStoryAnnounce(){
   // 章の番号は、最初の章（前の章がなく題の出ない、序にあたる章）を数えない。2つめの章が「第一章」
   const n=taStory.chapter,kanji=typeof taNightKanji==='function'?taNightKanji(n):String(n);
@@ -14953,7 +14961,7 @@ function taBeginReady(){
   flash.textContent='START';flash.hidden=false;flash.classList.remove('ta-start-active','ta-end-active');void flash.offsetWidth;flash.classList.add('ta-start-active');
    // START時は音声ボタンと同じ操作音を鳴らす。
    sfx.toggle();
-  const token=taFinishToken;setTimeout(()=>{if(token!==taFinishToken||!taStarting)return;flash.hidden=true;taStarting=false;taRunning=true;document.dispatchEvent(new Event('ta-item-start-activate'));taUpdatePlay();taLast=performance.now();taRaf=requestAnimationFrame(taTick);if(taMusicFromStart(taNightNumber)&&!taCenturyMusic.isActive()&&!taSilverMusic.isActive())taCenturyMusic.start();},1800);   // テストで第五夜から始めたときは、最初から第五夜の曲
+  const token=taFinishToken;setTimeout(()=>{if(token!==taFinishToken||!taStarting)return;flash.hidden=true;taStarting=false;taRunning=true;document.dispatchEvent(new Event('ta-item-start-activate'));taUpdatePlay();taLast=performance.now();taRaf=requestAnimationFrame(taTick);if(taMusicFromStart(taNightNumber)&&!taCenturyMusic.isActive()&&!taSilverMusic.isActive())taCenturyMusic.start();taLastNightHint();},1800);   // テストで第五夜から始めたときは、最初から第五夜の曲
 }
 
 // Prepare the actual viewport assets before the timer starts. No gameplay FX are removed.
